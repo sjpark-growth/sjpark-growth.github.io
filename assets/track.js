@@ -37,6 +37,11 @@
   /* ---------- 맥락(모든 이벤트에 같이 실림 — GTM 데이터 영역 변수) ---------- */
   var path = location.pathname;
   var page = /en\.html$/.test(path) ? 'en' : /resume-pdf\.html$/.test(path) ? 'resume_pdf' : /(^|\/)(index\.html)?$/.test(path) ? 'home' : 'other';
+  /* (2026-11-29 본인 「한 벌로 공유」) 같은 출처의 다른 사이트(프리랜서판 /adtech.sj.park/ 등)도 이 파일 하나를 불러 쓴다 — 복사하지 않는다.
+     사이트는 window.PSJ_TRACK_CONF.site(영문 · 숫자 20자) 또는 주소 앞부분으로 정하고 모든 이벤트에 psj_site 로 싣는다.
+     CONF.sections = [['선택자', '이름'], …] 이면 그 사이트 첫 페이지의 절 목록(없으면 .hero + main > section[id]) */
+  var CONF = W.PSJ_TRACK_CONF || {};
+  var SITE = /^[a-z0-9_-]{1,20}$/.test(CONF.site || '') ? CONF.site : /^\/adtech\.sj\.park(\/|$)/.test(path) ? 'freelance' : 'main';
   /* 유입 표시(src · angle) 정하는 차례 — ① 주소(?src · utm_source · for) ② 이 탭(sessionStorage) ③ 같은 출처에서 넘어온 주소(referrer · 저장 안 함)
      ④ 보낼 때(live) · 같은 출처에서 왔을 때만 — 사이트 안 새 탭 링크를 누를 때 남긴 psj-src-last(30분 안 · 이어받으면 이 탭에도 저장) ⑤ (direct) · default */
   var refQS = '', sameRef = false;
@@ -76,9 +81,10 @@
   // 처음 열린 주소의 # — 절 · 카드로 바로 들어온 링크. 허용 목록 밖(사람 이름 · 번호 같은 임의 값)은 other(2026-11-29 부터)
   var ENTRY_OK = /^(top|main|intro|summary|results|dash|xdash|perf|growth|work|pillars|career|archive|beliefs|contact|role|do|tools|looking)(-\d{1,2})?$|^p-(dashboard|insight|nonad|brand|cp1|cp3|naver|keywords|vertical|automation|geo)$|^p[1-9]$/;
   var rawEntry = clean((/^#([A-Za-z0-9_-]+)/.exec(location.hash || '') || [])[1]);
-  var entry = rawEntry ? (ENTRY_OK.test(rawEntry) ? rawEntry : 'other') : 'top';
+  // 본판은 허용 목록만. 다른 사이트는 목록 대신 「그 페이지에 실제로 있는 id」만(임의 값은 other)
+  var entry = rawEntry ? (ENTRY_OK.test(rawEntry) || (SITE !== 'main' && /^[a-z][a-z0-9-]{0,40}$/.test(rawEntry) && D.getElementById(rawEntry)) ? rawEntry : 'other') : 'top';
   var tagged = {};                                                  // 이미 넣은 「태그=값」 · 도달 이벤트(한 번씩만)
-  var ctx = function () { return { psj_page: page, psj_view: view(), psj_angle: angle, psj_share: share, psj_src: src }; };
+  var ctx = function () { return { psj_site: SITE, psj_page: page, psj_view: view(), psj_angle: angle, psj_share: share, psj_src: src }; };
   var setCtx = function () {
     var c = ctx(); push(Object.assign({ event: 'psj_ctx', psj_entry: page === 'home' ? entry : '(na)' }, c));   // psj_entry 는 GA4 psj_open 에만(GTM v9 데이터 영역 변수)
     Object.keys(c).forEach(function (k) { clarity('set', k.replace('psj_', ''), c[k]); });
@@ -99,7 +105,8 @@
     var base = id.replace(/-\d+$/, '');                            // 장 넘김 work-3 → work (장 번호는 exit_section 과 GA4 에)
     once('section', base);
     for (var b = 25, d = depth(); b <= 100; b += 25) if (d >= b) once('depth_reached', String(b));
-    if (page === 'home' && MILE[base] && !tagged['ev=' + base]) { tagged['ev=' + base] = 1; clarity('event', MILE[base]); }
+    // 도달 이벤트(퍼널)는 본판만
+    if (page === 'home' && SITE === 'main' && MILE[base] && !tagged['ev=' + base]) { tagged['ev=' + base] = 1; clarity('event', MILE[base]); }
   }
   function enter(id, idx, n, via) {
     if (!id || id === cur) return;
@@ -120,7 +127,11 @@
     en: null, resume_pdf: null, other: null
   };
   function marks() {
-    if (page === 'home') return LIST.home.map(function (x) { var n = D.querySelector(x[0]); return n && n.offsetParent !== null ? [n, x[1] || x[0].slice(1)] : null; }).filter(Boolean);
+    if (page === 'home') {
+      var L = SITE === 'main' ? LIST.home : CONF.sections;
+      if (!L) L = [['.hero', 'intro']].concat([].map.call(D.querySelectorAll('main > section[id]'), function (s) { return ['#' + s.id]; }));
+      return L.map(function (x) { var n = D.querySelector(x[0]); return n && n.offsetParent !== null ? [n, clean(x[1] || x[0].slice(1))] : null; }).filter(function (x) { return x && x[1]; });
+    }
     if (page === 'en') return [[D.querySelector('main') || D.body, 'top']].concat([].map.call(D.querySelectorAll('h2[id]'), function (h) { return [h, h.id]; }));
     if (page === 'resume_pdf') return [].map.call(D.querySelectorAll('.pg'), function (p, i) { return [p, 'p' + (i + 1)]; });
     return [[D.body, 'top']];
