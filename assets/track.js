@@ -4,6 +4,8 @@
      → 첫 화면 요청 · 용량은 그대로. GTM_ID 가 비어 있거나 로컬 · 워크트리 · 아티팩트에서는 외부 요청 0
    · 본인 방문 빼기: 주소에 ?notrack 을 한 번 붙여 열면 이 브라우저는 계속 빠진다(?notrack=0 이면 다시 셈)
    · 개인 정보는 보내지 않는다 — 메일 · 전화 글자, 입력값 없음. 유입 표시(?src= · utm_source)는 영문 · 숫자 · _ - 40자만
+   · (2026-11-29) 유입 표시는 사이트 안에서 연 새 탭(이력서 보기)까지 30분 안이면 이어 간다(localStorage psj-src-last · 추적 거부 · 본인 브라우저는 안 씀).
+     처음 열린 주소의 #(entry)는 허용 목록 밖이면 other. 바닥글 안내에 받는 곳 · 화면 재생 · 쿠키와 두 회사 개인정보 안내 링크
    · 인쇄 · PDF 에는 아무것도 더하지 않는다(안내 문구는 인쇄에서 숨김) */
 (function () {
   'use strict';
@@ -13,8 +15,8 @@
   var T = W.PSJ_TRACK_TEST || null;                  // 헤드리스 시험용(페이지보다 먼저 넣는다) — { gtm: 'GTM-TEST' }
   var gtm = (T && T.gtm) || GTM_ID;
   var now = function () { return Date.now(); };
-  var arg = function (name) {
-    var m = new RegExp('[?&]' + name + '(?:=([^&#]*))?(?:&|#|$)').exec(location.search);
+  var arg = function (name, qs) {                                  // qs 를 주면 그 쿼리(같은 출처 referrer)에서 읽는다
+    var m = new RegExp('[?&]' + name + '(?:=([^&#]*))?(?:&|#|$)').exec(qs === undefined ? location.search : qs);
     if (!m) return null; try { return m[1] === undefined ? '' : decodeURIComponent(m[1]); } catch (e) { return ''; }
   };
   var store = function (s, k, v) {
@@ -29,14 +31,32 @@
   // 자동 점검 · 봇 빼기 — 새 헤드리스 크롬은 webdriver 가 false 로 나와(11-25 실측) 이름(UA)도 본다
   var bot = navigator.webdriver === true || /HeadlessChrome|Lighthouse|PageSpeed|bot\b|crawl|spider|slurp/i.test(navigator.userAgent || '');
   var live = !!gtm && /^GTM-[A-Z0-9]+$/.test(gtm) && !optout && (T ? true : HOST.test(location.hostname) && !bot);
+  var LAST = 'psj-src-last', LAST_MS = 30 * 60 * 1000;            // 사이트 안에서 연 새 탭(이력서 보기)에 유입 표시를 넘기는 칸(2026-11-29)
+  if (nt !== null || optout) store('localStorage', LAST, null);    // 본인 · 추적 거부 브라우저에는 남기지 않는다
 
   /* ---------- 맥락(모든 이벤트에 같이 실림 — GTM 데이터 영역 변수) ---------- */
   var path = location.pathname;
   var page = /en\.html$/.test(path) ? 'en' : /resume-pdf\.html$/.test(path) ? 'resume_pdf' : /(^|\/)(index\.html)?$/.test(path) ? 'home' : 'other';
-  var src = clean(arg('src') || arg('utm_source')); if (src) store('sessionStorage', 'psj-src', src);
-  src = store('sessionStorage', 'psj-src') || '(direct)';
-  var angle = clean(arg('for')); if (angle) store('sessionStorage', 'psj-for', angle);
-  angle = store('sessionStorage', 'psj-for') || 'default';
+  /* 유입 표시(src · angle) 정하는 차례 — ① 주소(?src · utm_source · for) ② 이 탭(sessionStorage) ③ 같은 출처에서 넘어온 주소(referrer · 저장 안 함)
+     ④ 보낼 때(live) · 같은 출처에서 왔을 때만 — 사이트 안 새 탭 링크를 누를 때 남긴 psj-src-last(30분 안 · 이어받으면 이 탭에도 저장) ⑤ (direct) · default */
+  var refQS = '', sameRef = false;
+  try { var rf = D.referrer ? new URL(D.referrer) : null; if (rf && rf.host === location.host) { sameRef = true; refQS = rf.search; } } catch (e) {}
+  var last = null;
+  if (live && sameRef) {
+    try { last = JSON.parse(store('localStorage', LAST) || 'null'); } catch (e) { last = null; }
+    if (last && !(now() - (+last.t || 0) < LAST_MS)) { store('localStorage', LAST, null); last = null; }
+  }
+  var pick = function (names, sKey, lastKey, special, dflt) {
+    var v = clean(arg(names[0]) || (names[1] ? arg(names[1]) : ''));
+    if (v) { store('sessionStorage', sKey, v); return v; }
+    v = store('sessionStorage', sKey); if (v) return v;
+    v = clean(arg(names[0], refQS) || (names[1] ? arg(names[1], refQS) : '')); if (v) return v;
+    v = last && last[lastKey] !== special ? clean(last[lastKey]) : '';
+    if (v) { store('sessionStorage', sKey, v); return v; }
+    return dflt;
+  };
+  var src = pick(['src', 'utm_source'], 'psj-src', 's', '(direct)', '(direct)');
+  var angle = pick(['for'], 'psj-for', 'a', 'default', 'default');
   var share = root.classList.contains('share-view') ? 'on' : 'off';
   var view = function () { return page !== 'home' ? 'page' : root.classList.contains('tabmode') ? 'deck' : 'scroll'; };
 
@@ -53,11 +73,14 @@
      그래서 태그는 「한 번만 넣는 것」(page · angle · share · src · entry) · 「쌓여서 뜻이 되는 것」(view = 써 본 보기, section = 본 곳,
      depth_reached = 지난 깊이 구간 25 · 50 · 75 · 100) · 「떠날 때만 넣는 것」(exit_section)으로 나눈다 — 필터 「section = work」 = 주요 업무를 본 세션.
      옛 이름 last_section · max_depth(11-25 ~ 11-28)는 지나친 곳이 모두 쌓여 「나간 곳」으로 쓸 수 없었다 — tools/analytics/GTM_설정.md 11절 */
-  var entry = clean((/^#([A-Za-z0-9_-]+)/.exec(location.hash || '') || [])[1]) || 'top';   // 처음 열린 주소의 # — 절 · 카드로 바로 들어온 링크
+  // 처음 열린 주소의 # — 절 · 카드로 바로 들어온 링크. 허용 목록 밖(사람 이름 · 번호 같은 임의 값)은 other(2026-11-29 부터)
+  var ENTRY_OK = /^(top|main|intro|summary|results|dash|xdash|perf|growth|work|pillars|career|archive|beliefs|contact|role|do|tools|looking)(-\d{1,2})?$|^p-(dashboard|insight|nonad|brand|cp1|cp3|naver|keywords|vertical|automation|geo)$|^p[1-9]$/;
+  var rawEntry = clean((/^#([A-Za-z0-9_-]+)/.exec(location.hash || '') || [])[1]);
+  var entry = rawEntry ? (ENTRY_OK.test(rawEntry) ? rawEntry : 'other') : 'top';
   var tagged = {};                                                  // 이미 넣은 「태그=값」 · 도달 이벤트(한 번씩만)
   var ctx = function () { return { psj_page: page, psj_view: view(), psj_angle: angle, psj_share: share, psj_src: src }; };
   var setCtx = function () {
-    var c = ctx(); push(Object.assign({ event: 'psj_ctx' }, c));
+    var c = ctx(); push(Object.assign({ event: 'psj_ctx', psj_entry: page === 'home' ? entry : '(na)' }, c));   // psj_entry 는 GA4 psj_open 에만(GTM v9 데이터 영역 변수)
     Object.keys(c).forEach(function (k) { clarity('set', k.replace('psj_', ''), c[k]); });
     clarity('set', 'entry', entry);
     tagged['view=' + c.psj_view] = 1;                               // 처음 보기 — 「장 → 스크롤」로 돌아올 때 scroll 이 두 번 쌓이지 않게
@@ -157,6 +180,8 @@
   D.addEventListener('click', function (e) {
     var el = e.target && e.target.closest && e.target.closest('a,button'); if (!el) return;
     var h = el.getAttribute('href') || '', m;
+    // 사이트 안 새 탭(이력서 보기 등)으로 유입 표시 넘기기 — 보낼 때만 · (direct) 여도 덮어써 옛 값이 새 탭에 붙지 않게
+    if (live && el.tagName === 'A' && el.target === '_blank' && el.host === location.host) store('localStorage', LAST, JSON.stringify({ s: src, a: angle, t: now() }));
     if (el.id === 'printBtn') return act('print_click', 'full');
     if (el.id === 'shortBtn') return act('print_click', 'short');
     if (el.id === 'demoNewTab') return act('demo_newtab', (/([a-z]+)-demo\.html/.exec(h) || [])[1]);
@@ -195,11 +220,17 @@
   function note() {
     if (!live) return;
     var st = D.createElement('style');
-    st.textContent = '.trk-note{font-size:12px;line-height:1.5;color:var(--ink-3,#5d6b80);margin:6px 0 0}@media print{.trk-note{display:none!important}}';
+    st.textContent = '.trk-note{font-size:12px;line-height:1.5;color:var(--ink-3,#5d6b80);margin:6px 0 0}.trk-note a{color:inherit;text-decoration:underline;text-underline-offset:2px}@media print{.trk-note{display:none!important}}';
     D.head.appendChild(st);
     var en = page === 'en', p = D.createElement(en ? 'span' : 'p'); p.className = 'trk-note';
-    p.textContent = en ? 'This site uses Google Analytics and Microsoft Clarity to collect anonymous visit data (sections viewed, clicks) to improve the page. Opt out: add ?notrack to the address.'
-      : '읽기 쉽게 고치려고 Google 애널리틱스 · Microsoft Clarity 로 익명 방문 기록(본 화면 · 누른 곳)을 모읍니다. 빼려면 주소 끝에 ?notrack';
+    // (2026-11-29) 받는 곳(Google · Microsoft) · 화면 재생 · 쿠키를 밝히고 두 회사 개인정보 안내로 잇는다 — innerHTML 없이 조립
+    var a = function (label, href) { var l = D.createElement('a'); l.href = href; l.target = '_blank'; l.rel = 'noopener noreferrer'; l.textContent = label; return l; };
+    var t = function (s) { return D.createTextNode(s); };
+    var MS = 'https://www.microsoft.com/privacy/privacystatement', GG = 'https://policies.google.com/technologies/partner-sites';
+    (en ? [t('This site uses Google Analytics and Microsoft Clarity to collect visit data (sections viewed, clicks, session replay; uses cookies) to improve the page; Google and Microsoft receive this data. Privacy: '),
+      a('Microsoft', MS), t(' · '), a('Google', GG), t(' · Opt out: add ?notrack to the address.')]
+      : [t('읽기 쉽게 고치려고 Google 애널리틱스 · Microsoft Clarity 로 방문 기록(본 화면 · 누른 곳 · 화면 재생, 쿠키 사용)을 모으며 Google · Microsoft 가 이를 받습니다. 개인정보 안내: '),
+      a('Microsoft', MS), t(' · '), a('Google', GG), t(' · 빼려면 주소 끝에 ?notrack')]).forEach(function (n) { p.appendChild(n); });
     var host = en ? D.querySelector('.en-foot') : D.querySelector('.foot .shell') || D.querySelector('.rp-end') || D.body;
     if (en && host) { host.appendChild(D.createElement('br')); p.style.display = 'inline-block'; }
     host.appendChild(p);
