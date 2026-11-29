@@ -13,6 +13,7 @@
  *   4. 글자 대비 — 첫 화면 글자를 투명하게 만든 뒤 그 자리 바탕을 찍어 실제 글자색과 대비를 잰다(효과 켬 / 끔). 4.5:1 아래가 새로 생기면 ✗
  *   4-1. 글자 — 끝까지 굴린 뒤 절 머리 · 첫 화면 글자가 효과 끔과 같은지(꼬리표 해독 같은 글자 효과가 원래 글자로 돌아왔는지)
  *   5. 스크롤 프레임 — 4초 동안 페이지를 끝까지 굴리며 rAF 간격(25ms 넘는 비율 · 가장 긴 프레임)을 효과 켬 / 끔으로
+ *      (2026-11-29) 켬 · 끔을 번갈아 3번씩 재 가운데 값(--quick 은 1번) — 한 번 · 늘 켬 먼저일 때 라이트 1463 이 ✗ 를 오갔다
  *   6. 동작 줄이기(reduced motion) — fx 가 루프를 돌리지 않는지(FX.info().loops === 0)
  *   6-1. endless — 끝없이 도는 CSS · 스크립트 애니메이션(iterations Infinity)이 페이지에 하나도 없는지(2026-11-26 본인 「장식 애니메이션은 한 번만」 — 화면마다 · 장 넘김에서도)
  *   7. 장 넘김 — 「장으로 보기」를 켠 뒤 → 키 5번 · 오류 0
@@ -131,6 +132,16 @@ async function frames(page) {
   }));
 }
 
+/* (2026-11-29) 효과 켬 · 끔을 번갈아 n 번씩(켬 끔 끔 켬 켬 끔) 재 가운데 값으로 — 예전엔 4초 한 번 · 늘 켬 먼저라,
+   열어 둔 다른 페이지의 뒷일 · 순서에 따라 라이트 1463 이 ✗ 를 오갔다(같은 판을 하나씩 열어 번갈아 5번 재면 켬 48.7% · 끔 46.7% — 효과 비용 아님) */
+async function framesAB(a, b, n = 3) {
+  const A = [], B = [];
+  for (let i = 0; i < n; i++) { const [p, q, P, Q] = i % 2 ? [b, a, B, A] : [a, b, A, B]; P.push(await frames(p)); Q.push(await frames(q)); }
+  const med = xs => xs.slice().sort((x, y) => x - y)[xs.length >> 1];
+  const pack = R => ({ n: med(R.map(r => r.n)), longPct: med(R.map(r => r.longPct)), max: med(R.map(r => r.max)), runs: R.map(r => r.longPct) });
+  return [pack(A), pack(B)];
+}
+
 async function pdfPages(browser, q) {
   const out = {};
   for (const kind of ['full', 'short']) {
@@ -158,7 +169,7 @@ async function pdfPages(browser, q) {
     const [ra, rb] = [await rects(on.page), await rects(off.page)];
     const mb = new Map(rb);
     const shifts = ra.length !== rb.length ? [`요소 수가 다름 ${ra.length} ≠ ${rb.length}`] : ra.map(([s, a]) => { const b = mb.get(s); if (!a || !b) return a || b ? `${s} 없음` : null; const d = Math.max(...a.map((v, j) => Math.abs(v - b[j]))); return d > 0.5 ? `${s} ${d}px` : null; }).filter(Boolean).slice(0, 12);
-    const fOn = await frames(on.page), fOff = await frames(off.page);
+    const [fOn, fOff] = await framesAB(on.page, off.page, QUICK ? 1 : 3);
     // 글자 효과(꼬리표 해독 등)는 끝나면 원래 글자로 돌아와야 한다 — 끝까지 굴린 뒤 본문 글자를 효과 끔과 비교
     await on.page.waitForTimeout(1500); await off.page.waitForTimeout(1500);
     const txt = p => p.evaluate(() => Array.from(document.querySelectorAll('.sec-h, .growth-h, .hero-l, .mb-h')).map(n => n.innerText.replace(/\s+/g, ' ').trim()));

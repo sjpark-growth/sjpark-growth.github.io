@@ -22,7 +22,7 @@ description: 박성준 포트폴리오(이 저장소)의 모션 · 시각 효과
 | 무엇 | 어디 | 메모 |
 |---|---|---|
 | 첫 화면 빛(WebGL) + 점 격자 | `fx.js aurora()` · CSS `.fx-stage` `.fx-grid` | 「핵심 과업」 칸(#mboard) 둘레를 도는 빛 4개 + 흐르는 잡음. 4초 안에 잦아들어 멈춤(`REST_AFTER` 1.5초 · 첫 그리기 뒤 한가할 때 만듦), 마우스 · 테마 · 탭 복귀가 깨움. 소개 · 「핵심 성과」 머리 · 「핵심 과업」 머리 자리는 `--fx-a-text` 만큼 옅게(글자 대비). 해상도 0.5배 · 40fps, 소프트웨어 GL(SwiftShader 등)은 0.25배 · 20fps, 1초 평균 28ms 넘으면 한 단계씩 낮추다 멈춘 한 장. 넓은 화면 장 넘김은 무대를 그 장 전체(`.tm-inner` 한 단)로 넓힌다(`fit()` · 2026-11-29 — .hero 크기면 장 안쪽 여백에서 빛이 잘렸다). 이때 인라인 `inset` 이 CSS 의 `inset: 0` 을 덮으므로 CSS 쪽에 `!important` 를 걸지 않는다 |
-| 화면 전체 마우스 빛 | `fx.js spot()` · CSS `.fx-spot` `.fx-spot-stage` · `html.fx-spot-lit` | (2026-11-28) 첫 화면 밖 페이지 전체에서 마우스 둘레 점 격자 · 옅은 빛. 페이지 층(body fixed z −1) + 바탕 칠한 절마다 절 층(절 = relative · isolation, 스크롤판만) — 늘 바탕 위 · 내용 아래, translate 만. 같은 화면 22px 격자라 경계에서 이어짐. 첫 화면 · iframe 위 꺼짐. 절 바탕을 바꾸면 절 층 붙는 곳도 바뀐다(처음 열 때 computed 배경으로 찾음) |
+| 화면 전체 마우스 빛 | `fx.js spot()` · CSS `.fx-spot` `.fx-spot-stage` · `html.fx-spot-lit` | (2026-11-28) 첫 화면 밖 페이지 전체에서 마우스 둘레 점 격자 · 옅은 빛. 페이지 층(body fixed z −1) + 바탕 칠한 절마다 절 층(절 = relative · isolation, 스크롤판만) — 늘 바탕 위 · 내용 아래, translate 만. 같은 화면 22px 격자라 경계에서 이어짐. 첫 화면 빛 구역(`heroAt` — .hero 안, 넓은 화면 장 넘김은 넓힌 무대 전체 · 2026-11-29) · iframe 위 꺼짐 — 첫 화면 빛의 마우스 효과와 같은 경계 함수를 쓴다. 절 바탕을 바꾸면 절 층 붙는 곳도 바뀐다(처음 열 때 computed 배경으로 찾음) |
 | 카드 기울기 · 단추 끌림 | `fx.js pointerFx()` (`TILT` · `MAG` 선택자) | `rotate` · `translate` **개별 속성**을 JS 가 직접 lerp — hover 의 `transform` 과 따로 겹친다. CSS `transition` 을 더하지 않는다(카드마다 있던 transition 목록을 덮어쓴다) |
 | 맞춤 화살표(옛 따라오는 고리 · 점 표시) | `fx.js cursor()`(`html.fx-cur` 만) · style.css 맨 끝 「맞춤 화살표」 | **(2026-11-28 본인 「파란 점 너무 별로」 → 「맞춤 화살표로」) 마우스 커서 = 사이트 글자색 화살표 그림(SVG 1x · 2x `image-set`, 끝점 5 3)** — 라이트 먹색 + 흰 테두리 · 다크 밝은 글자색 + 바탕색 테두리. 브라우저가 그려 늦거나 멈추지 않음 · 스크립트 없음 · 동작 줄이기에서도 씀. 손 모양(pointer · grab)은 쓰지 않음(2026-11-26), 입력 칸만 I자. 테마 색을 바꾸면 이 그림 세 곳(라이트 · `data-theme=dark` · 시스템 다크)도 같이 |
 | 꼬리표 해독 | `fx.js scramble()` (`SCR`) | 영문 · 숫자만 바꾸고 한글은 그대로, 고정폭 글꼴이라 폭이 안 바뀐다. 장 넘김에서는 안 돈다(장 넘김이 절 머리를 복사 · 줄바꿈 공백을 바꿈) |
@@ -110,9 +110,11 @@ python -m http.server 8765
 node .claude/skills/web-motion/scripts/fx-audit.js --pdf            # 결과 표 + _fx-audit/ 에 그림 · json (✗ 있으면 종료 코드 1)
 node .claude/skills/web-motion/scripts/fx-audit.js --quick          # 빠르게(1463 · 390 라이트만, PDF 없음)
 ```
-- `errors` 스크립트 · 콘솔 오류 0 · `overflow` 가로 넘침 0 · `layout` 효과 끔과 위치 같음 · `text` 끝난 뒤 글자 같음 · `contrast` 첫 화면 글자 대비(효과 켬이 4.5 이상이거나 끔보다 안 나쁨) · `frames` 스크롤 중 25ms 넘는 프레임 비율(끔보다 8%p 넘게 나쁘면 △/✗ — 헤드리스는 GPU 없이 그려서 실제보다 무겁고 들쭉날쭉하다) · `endless` 끝없이 도는 CSS · 스크립트 애니메이션(iterations Infinity) 0(화면마다 · 장 넘김 — 2026-11-26) · `loops` 동작 줄이기에서 루프 0 · `deck` 장 넘김 켜짐 · `pdf` 장 수 같음.
+- `errors` 스크립트 · 콘솔 오류 0 · `overflow` 가로 넘침 0 · `layout` 효과 끔과 위치 같음 · `text` 끝난 뒤 글자 같음 · `contrast` 첫 화면 글자 대비(효과 켬이 4.5 이상이거나 끔보다 안 나쁨) · `frames` 스크롤 중 25ms 넘는 프레임 비율(끔보다 8%p 넘게 나쁘면 △/✗ — 켬 · 끔을 번갈아 3번씩 재 가운데 값, 2026-11-29 부터. 한 번씩 재면 같은 판도 23~56% 를 오간다. 가운데 값이라 첫 굴림 한 번의 비용 — 늦게 받는 데모 · 차트 첫 그리기 — 은 빠지고 효과 켬 / 끔의 차이만 본다) · `endless` 끝없이 도는 CSS · 스크립트 애니메이션(iterations Infinity) 0(화면마다 · 장 넘김 — 2026-11-26) · `loops` 동작 줄이기에서 루프 0 · `deck` 장 넘김 켜짐 · `pdf` 장 수 같음.
 - playwright 가 필요하다(`npm i -D playwright` 뒤 `npx playwright install chromium`). 작업 폴더의 다른 점검(`node tools/demo-wash.js --check` · `check-numbers.js` · `site-gate.js`)도 그대로 돌린다.
 - 눈으로: 화면 기록(playwright `recordVideo`)으로 첫 화면 마우스 이동 · 테마 전환 · 스크롤을 찍어 본다. 실제 휴대폰 · 트랙패드 손맛은 `미검증` 으로 적는다.
+- (2026-11-29) **이 PC 의 설치된 Chrome 은 헤드리스에서도 실제 그래픽 카드(Intel Arc 140T · Direct3D11)로 WebGL 을 그린다** — `executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe'` 에 인자 없이(`FX.info().aurora.soft === false` · level 0). 회사 PC 같은 소프트웨어 GL 을 흉내 내려면 `--use-angle=swiftshader --enable-unsafe-swiftshader`. 빛이 「멈춘 한 장(still)」으로 내려간 상태는 프레임마다 38ms 바쁜 일을 끼우고 첫 화면 위에서 마우스를 움직이면 재현된다.
+- (2026-11-29) 장 넘김 시험에서 `page.click('#modeBtn')` 은 상단 바가 접혀 있으면(`html.mast-off`) 단추를 보이게 하려고 **페이지를 위로 굴린 뒤** 누른다 — 「장으로 보기」가 엉뚱한 장(1,000px 넘게 위의 절)으로 열린 것처럼 보인다. 스크롤 위치를 지키려면 `page.evaluate(() => document.getElementById('modeBtn').click())`.
 
 ## 7. 손잡이
 
