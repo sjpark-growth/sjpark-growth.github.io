@@ -1,11 +1,11 @@
 {
  "exportFormatVersion": 2,
- "exportTime": "2026-11-27 18:52:45",
+ "exportTime": "2026-11-29 19:44:04",
  "containerVersion": {
   "accountId": "6407836635",
   "containerId": "288652423",
-  "path": "accounts/6407836635/containers/288652423/versions/7",
-  "containerVersionId": "7",
+  "path": "accounts/6407836635/containers/288652423/versions/8",
+  "containerVersionId": "8",
   "container": {
    "accountId": "6407836635",
    "containerId": "288652423",
@@ -28,6 +28,57 @@
       "type": "template",
       "key": "tagId",
       "value": "G-D1KF2MWKJW"
+     },
+     {
+      "type": "list",
+      "key": "configSettingsTable",
+      "list": [
+       {
+        "type": "map",
+        "map": [
+         {
+          "type": "template",
+          "key": "parameter",
+          "value": "campaign_source"
+         },
+         {
+          "type": "template",
+          "key": "parameterValue",
+          "value": "{{CJS - src landing}}"
+         }
+        ]
+       },
+       {
+        "type": "map",
+        "map": [
+         {
+          "type": "template",
+          "key": "parameter",
+          "value": "campaign_medium"
+         },
+         {
+          "type": "template",
+          "key": "parameterValue",
+          "value": "{{CJS - src medium}}"
+         }
+        ]
+       },
+       {
+        "type": "map",
+        "map": [
+         {
+          "type": "template",
+          "key": "parameter",
+          "value": "debug_mode"
+         },
+         {
+          "type": "template",
+          "key": "parameterValue",
+          "value": "{{CJS - qa debug}}"
+         }
+        ]
+       }
+      ]
      }
     ],
     "firingTriggerId": [
@@ -60,6 +111,9 @@
      "2147479573"
     ],
     "tagFiringOption": "oncePerLoad",
+    "blockingTriggerId": [
+     "25"
+    ],
     "consentSettings": {
      "consentStatus": "notSet"
     }
@@ -667,6 +721,37 @@
       ]
      }
     ]
+   },
+   {
+    "accountId": "6407836635",
+    "containerId": "288652423",
+    "triggerId": "25",
+    "name": "예외 — 미리보기(Debug Mode)",
+    "type": "init",
+    "filter": [
+     {
+      "type": "equals",
+      "parameter": [
+       {
+        "type": "template",
+        "key": "arg0",
+        "value": "{{Debug Mode}}"
+       },
+       {
+        "type": "template",
+        "key": "arg1",
+        "value": "true"
+       }
+      ]
+     }
+    ],
+    "parameter": [
+     {
+      "type": "boolean",
+      "key": "supportLegacyConfigBehavior",
+      "value": "false"
+     }
+    ]
    }
   ],
   "variable": [
@@ -1053,6 +1138,51 @@
       "value": "psj_section_sec"
      }
     ]
+   },
+   {
+    "accountId": "6407836635",
+    "containerId": "288652423",
+    "variableId": "26",
+    "name": "CJS - src landing",
+    "type": "jsm",
+    "parameter": [
+     {
+      "type": "template",
+      "key": "javascript",
+      "value": "function(){var s=location.search||'';if(!/[?&]src=[^&#]/.test(s))return undefined;if(/[?&]utm_source=/.test(s))return undefined;var v;try{v=sessionStorage.getItem('psj-src')||''}catch(e){return undefined}if(!/^[a-z0-9_-]{1,40}$/.test(v)||/\\d{7,}/.test(v))return undefined;return v}"
+     }
+    ],
+    "formatValue": {}
+   },
+   {
+    "accountId": "6407836635",
+    "containerId": "288652423",
+    "variableId": "27",
+    "name": "CJS - src medium",
+    "type": "jsm",
+    "parameter": [
+     {
+      "type": "template",
+      "key": "javascript",
+      "value": "function(){return {{CJS - src landing}}?'referral':undefined}"
+     }
+    ],
+    "formatValue": {}
+   },
+   {
+    "accountId": "6407836635",
+    "containerId": "288652423",
+    "variableId": "28",
+    "name": "CJS - qa debug",
+    "type": "jsm",
+    "parameter": [
+     {
+      "type": "template",
+      "key": "javascript",
+      "value": "function(){try{return sessionStorage.getItem('psj-src')==='qa-test'?true:undefined}catch(e){return undefined}}"
+     }
+    ],
+    "formatValue": {}
    }
   ],
   "builtInVariable": [
@@ -1085,6 +1215,12 @@
     "containerId": "288652423",
     "type": "event",
     "name": "Event"
+   },
+   {
+    "accountId": "6407836635",
+    "containerId": "288652423",
+    "type": "debugMode",
+    "name": "Debug Mode"
    }
   ]
  }
