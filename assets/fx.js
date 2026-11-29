@@ -91,6 +91,8 @@
   (sysDark.addEventListener ? sysDark.addEventListener('change', () => themeSubs.forEach(f => f())) : sysDark.addListener(() => themeSubs.forEach(f => f())));
 
   /* =========================================================== aurora */
+  // 셰이더 색 = 빛 덩어리 넷(b1~b4)의 가중 평균. 넷이 모두 멀면(가중치 합 w → 0) 색이 검정으로 떨어지므로 그곳은 투명하게(a *= smoothstep(0, .003, w)) —
+  // 안 하면 「핵심 과업」 칸 둘레 테두리 빛(halo)이 라이트 테마에서 회색 얼룩이 된다(2026-11-29 교차 검증, CLAUDE.md 5-8)
   const VS = 'attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}';
   const FS = `precision mediump float;
 varying vec2 v;
@@ -116,6 +118,7 @@ void main(){
   vec3 col=(C1*b1+C2*b2+C3*b3+C1*b4*.8)/w;
   col=mix(col,C3,smoothstep(.45,.9,f)*.35);
   float a=clamp(w*.85+halo*.45,0.,1.)*(.6+.55*smoothstep(.28,.82,f));
+  a*=smoothstep(0.,.003,w);
   vec2 mp=vec2(M.x*asp,M.y); float ml=exp(-dot(p-mp,p-mp)/.05)*M.z;
   col=mix(col,C2,ml*.45); a=max(a,ml*.65);
   float pr=max(inside(P[0],v),max(inside(P[1],v),inside(P[2],v)));
@@ -212,7 +215,7 @@ void main(){
       const g = (fb || host).getBoundingClientRect();
       stage.style.setProperty('--fx-fx', ((g.left + g.width / 2 - hr.left) / hr.width * 100).toFixed(1) + '%');
       stage.style.setProperty('--fx-fy', ((g.top + g.height / 2 - hr.top) / hr.height * 100).toFixed(1) + '%');
-      if (RM.matches || !S.vis || S.rest) draw(performance.now());   // 캔버스 크기를 바꾸면 지워지므로 쉬는 중에도 한 장 다시
+      if (RM.matches || !S.vis || S.rest || still) draw(performance.now());   // 캔버스 크기를 바꾸면 지워지므로 쉬는 중에도 한 장 다시 — 성능이 모자라 멈춘 한 장(still)도(2026-11-29 교차 검증: 창 크기 · 보기 전환 뒤 빛이 사라졌다)
     };
     function draw(now) {
       if (!S.col || gl.isContextLost()) return;
@@ -256,7 +259,7 @@ void main(){
     if ('ResizeObserver' in window) new ResizeObserver(() => requestAnimationFrame(place)).observe(host);
     addEventListener('resize', () => requestAnimationFrame(place));
     ['tm:mode', 'tm:ready', 'tm:stop'].forEach(ev => document.addEventListener(ev, () => setTimeout(place, 60)));   // 장 넘김 켜고 끄기 · 넓은/좁은 배치 바뀜 — 무대 넓이(fit)도 다시
-    onTheme(() => requestAnimationFrame(() => { colors(); if (S.rest) draw(performance.now()); wake(); }));
+    onTheme(() => requestAnimationFrame(() => { colors(); if (S.rest || still) draw(performance.now()); wake(); }));   // still 은 루프가 다시 돌지 않으므로 새 색으로 한 장
     RM.addEventListener && RM.addEventListener('change', () => { colors(); place(); wake(); });
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); stage.classList.add('fx-nogl'); });
     cv.addEventListener('webglcontextrestored', () => { stage.classList.remove('fx-nogl'); if (build()) { colors(); place(); wake(); } });
