@@ -7,14 +7,16 @@
 
 | 도구 | ID | 계정 · 이름 |
 |---|---|---|
-| GTM | `GTM-P9NRDTDV` (계정 6407836635 · 컨테이너 288652423) | 계정 sjpark-growth · 컨테이너 sjpark-growth.github.io · 게시본 **버전 8** 「v8 · 2026-11-29 · 미리보기 Clarity 예외 · ?src 세션 소스 · 시험 debug_mode」(2026-11-29 GTM API 로 확인 · 태그 4 · 트리거 3 · 변수 19 · 그 전 v7 「v7 맥락은 psj_open 이벤트로 · page_view 는 기본」 — 처음 게시는 버전 2 「v1 방문 흐름 분석」) |
+| GTM | `GTM-P9NRDTDV` (계정 6407836635 · 컨테이너 288652423) | 계정 sjpark-growth · 컨테이너 sjpark-growth.github.io · 게시본 **버전 9** 「v9 · 2026-11-29 · psj_site · psj_entry · 효과 없는 구성 정리」(2026-11-29 GTM API 로 확인 · 태그 4 · 트리거 3 · 변수 18 · 그 전 v8 「미리보기 Clarity 예외 · ?src 세션 소스 · 시험 debug_mode」 · v7 「v7 맥락은 psj_open 이벤트로 · page_view 는 기본」 — 처음 게시는 버전 2 「v1 방문 흐름 분석」) |
 | GA4 | 측정 ID `G-D1KF2MWKJW` · 스트림 16410100727 | 계정 sjpark-growth · 속성 sjpark-growth portfolio(대한민국 시간) · 데이터 공유 4개 모두 끔 · 「브라우저 기록 기반 페이지 변경」 끔 |
 | Clarity | `zizzedwvba` | 프로젝트 sjpark-growth portfolio |
 
 GTM 컨테이너 설정은 `gtm-container.json`(이 폴더)을 「관리자 → 컨테이너 가져오기 → 병합」으로 넣었다 — 다시 만들 때도 이 파일. 아래 1~3 은 손으로 할 때의 설명이다.
 (2026-11-27 · 2026-11-29 v8 로 다시 만듦) 이 파일은 게시본을 GTM API(읽기 전용 서비스 계정 — 컨테이너 사용자 관리 「읽기」)로 받아 작업 폴더 도구 `gtm_export.py` 로 옮긴 판이다 — 계정 메일 · 로그인 주소 · 지문(fingerprint)은 빼고, 메일 꼴 값이 있으면 쓰지 않는다. 게시본을 바꾸면 이 파일도 같은 도구로 다시 만든다(매일 점검 「저장소 사본 ↔ 게시본」 — 게시본을 gtm_export 규칙으로 정리한 값 = 사본(전체 비교)이 어긋나면 ✕ · API 로 게시본을 못 읽은 날만 태그 수 비교(확인 필요). 같은 블록에 「게시 안 한 변경(작업공간 변경 · 만들고 게시 안 한 버전)」 · 「debug_mode 는 qa 변수로만(debug_mode 가 게시본에 있을 때)」 줄 — 2026-11-29).
 
-**(2026-11-29) v8 게시(본인 「그대로 진행」)** — Tag Assistant 미리보기는 새 창을 여러 개 띄워 건너뛰고, 게시 직후 수집 요청을 막은 헤드리스 · 읽기 전용 API 로 확인했다. 확인됨: Clarity 태그 실행 트리거 그대로 + 예외 트리거 · 내장 변수 debugMode(API) · 일반 방문에 디버그 표시 없음 · Clarity 스크립트 정상 요청. **확인 안 됨(원인 조사 중)**: `?src` 시험 방문의 page_view 에 campaign_source(cs) · debug_mode(_dbg) 가 실리지 않았다 — 변수 값은 페이지에서 맞게 나오고, 같은 값을 이벤트에 직접 실으면 cs 가 붙는다. 해가 없어(일반 방문 그대로) v8 은 둔다. 바뀐 것: 기본 제공 변수 Debug Mode 켬 · 트리거 「예외 — 미리보기(Debug Mode)」(초기화 · 일부 초기화 이벤트 · {{Debug Mode}} 같음 true) → Microsoft Clarity 태그의 예외(실행 트리거 Initialization - All Pages 는 그대로) · 맞춤 JS 변수 3개(CJS - src landing · CJS - src medium · CJS - qa debug) · Google 태그 구성 매개변수 3행(campaign_source · campaign_medium · debug_mode). 게시하면 미리보기에서 Clarity 는 차단됨이 정상이다 — Clarity 태그를 고칠 때는 게시 뒤 공개 gtm.js · clarity.ms 요청으로 확인한다. debug_mode 는 시험 방문(작업 폴더 문서의 시험 표시)일 때만 true, 그 밖에는 칸 자체가 없어야 한다(「undefined」 글자가 실려 가면 모든 방문이 디버그로 표시되니 바로 v7 재게시). 되돌리기: 버전 7 다시 게시. 그 다음 v9(psj_entry 데이터 영역 변수 · 이벤트 설정 변수 「psj 매개변수」)는 v8 게시 · 사본 갱신 뒤.
+**(2026-11-29) v9 게시(본인 「A로 정리」 · 「한 벌로 공유」 · 「진행」)** — ① v8 의 Google 태그 구성 3행(campaign_source · campaign_medium · debug_mode)과 그것만 쓰던 맞춤 JS 변수 3개를 뺐다: Tag Assistant 로 보니 변수 · 태그 값은 정상인데 **Google 태그의 「구성 설정」 · 「공유 이벤트 설정」 표 값이 GA4 요청에 아예 실리지 않았다**(시험 상수까지 — 이유 미확정, GA4 쪽 연결 Google 태그와의 관계로 추정). GA4 이벤트 태그의 매개변수 표는 실린다 — **새 매개변수는 이벤트 태그 표에 넣는다.** ?src 지원처는 psj_src · 새 utm 링크 규칙(7절)으로 본다. ② 데이터 영역 변수 psj_site · psj_entry → 「GA4 psj_open — 페이지 맥락」 표에 psj_site · psj_entry, 「GA4 이벤트 — psj」 표에 psj_site. 계획의 「이벤트 설정 변수 하나로 묶기」는 ①을 본 뒤라 하지 않았다. 확인(게시 직후 · 수집 막은 헤드리스): psj_open 에 psj_site=main · psj_entry=p-cp1, psj_section 에 psj_site=main, 기존 매개변수 그대로, Clarity 정상. 되돌리기: 버전 8 다시 게시.
+
+(아래는 v8 기록) **(2026-11-29) v8 게시(본인 「그대로 진행」)** — Tag Assistant 미리보기는 새 창을 여러 개 띄워 건너뛰고, 게시 직후 수집 요청을 막은 헤드리스 · 읽기 전용 API 로 확인했다. 확인됨: Clarity 태그 실행 트리거 그대로 + 예외 트리거 · 내장 변수 debugMode(API) · 일반 방문에 디버그 표시 없음 · Clarity 스크립트 정상 요청. **확인 안 됨(원인 조사 중)**: `?src` 시험 방문의 page_view 에 campaign_source(cs) · debug_mode(_dbg) 가 실리지 않았다 — 변수 값은 페이지에서 맞게 나오고, 같은 값을 이벤트에 직접 실으면 cs 가 붙는다. 해가 없어(일반 방문 그대로) v8 은 둔다. 바뀐 것: 기본 제공 변수 Debug Mode 켬 · 트리거 「예외 — 미리보기(Debug Mode)」(초기화 · 일부 초기화 이벤트 · {{Debug Mode}} 같음 true) → Microsoft Clarity 태그의 예외(실행 트리거 Initialization - All Pages 는 그대로) · 맞춤 JS 변수 3개(CJS - src landing · CJS - src medium · CJS - qa debug) · Google 태그 구성 매개변수 3행(campaign_source · campaign_medium · debug_mode). 게시하면 미리보기에서 Clarity 는 차단됨이 정상이다 — Clarity 태그를 고칠 때는 게시 뒤 공개 gtm.js · clarity.ms 요청으로 확인한다. debug_mode 는 시험 방문(작업 폴더 문서의 시험 표시)일 때만 true, 그 밖에는 칸 자체가 없어야 한다(「undefined」 글자가 실려 가면 모든 방문이 디버그로 표시되니 바로 v7 재게시). 되돌리기: 버전 7 다시 게시. 그 다음 v9(psj_entry 데이터 영역 변수 · 이벤트 설정 변수 「psj 매개변수」)는 v8 게시 · 사본 갱신 뒤.
 
 **재점검 (2026-11-25 밤)** — 공개 3쪽(index · en · resume-pdf) track.js 포함 · 공개 track.js = 저장소 · GTM 게시본 v2 에 GA4 · Clarity · psj 트리거 있음. GA4 스트림 「최근 48시간 동안 수신」, Clarity 「세션 0 · 봇 세션 3 제외」(헤드리스 점검 방문 — 봇 감지 켜짐이라 정상). 이때 더한 것:
 - GA4 이벤트 데이터 보관 2개월 → **14개월**(탐색 · 유입경로 보고서가 2개월까지만 거슬러 올라가서).
@@ -90,7 +92,7 @@ GTM 은 **공개 주소에서만** 받는다(로컬 · 워크트리 · 아티팩
 - linkedin(아마 kakao 도)은 매체가 referral 이어도 GA4 기본 채널이 Organic Social 이 된다. naver · daum · google · bing 은 Organic Search 로 묶이므로 검색엔진 이름은 코드로 쓰지 않는다. 지원처 기준 표는 psj_src(srcs)이고 세션 소스 표는 참고다.
 - 같은 지원처가 세션 소스 표에서 세 줄로 갈라질 수 있다: 옛 리퍼러 · 옛 ?src(GTM v8 전에는 직접) · 새 utm. 「직접이 줄고 추천이 늘었다」를 개선으로 읽지 않는다. utm 링크를 처음 뿌린 날 · GTM v8 게시일을 여기 적는다(지금은 둘 다 없음).
 - 시험 방문 링크는 작업 폴더 문서의 규칙대로 — 대시보드는 세션 · 방문자 단위로도 뺀다(2026-11-29~).
-- (GTM v8 — 2026-11-29 게시 · 실제 반영은 확인 안 됨, 0절) `?src` 만 붙은 방문은 GA4 세션 소스 = 그 코드 · 매체 referral 로도 들어가게 했다(Google 태그 campaign_source · campaign_medium = 맞춤 JS 변수 — utm_source 가 함께 있으면 덮지 않음).
+- (v8 에서 시도 → v9 에서 뺌, 0절) `?src` 만 붙은 방문을 GA4 세션 소스로도 넣으려 했으나 Google 태그 설정 표가 요청에 실리지 않아 효과가 없었다 — 세션 소스로 나누려면 utm 링크를 쓴다. 옛 설명:(Google 태그 campaign_source · campaign_medium = 맞춤 JS 변수 — utm_source 가 함께 있으면 덮지 않음).
 
 ## 8. 보내는 이벤트
 

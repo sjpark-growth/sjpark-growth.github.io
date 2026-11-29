@@ -1,11 +1,11 @@
 {
  "exportFormatVersion": 2,
- "exportTime": "2026-11-29 19:44:04",
+ "exportTime": "2026-11-29 20:17:11",
  "containerVersion": {
   "accountId": "6407836635",
   "containerId": "288652423",
-  "path": "accounts/6407836635/containers/288652423/versions/8",
-  "containerVersionId": "8",
+  "path": "accounts/6407836635/containers/288652423/versions/9",
+  "containerVersionId": "9",
   "container": {
    "accountId": "6407836635",
    "containerId": "288652423",
@@ -28,57 +28,6 @@
       "type": "template",
       "key": "tagId",
       "value": "G-D1KF2MWKJW"
-     },
-     {
-      "type": "list",
-      "key": "configSettingsTable",
-      "list": [
-       {
-        "type": "map",
-        "map": [
-         {
-          "type": "template",
-          "key": "parameter",
-          "value": "campaign_source"
-         },
-         {
-          "type": "template",
-          "key": "parameterValue",
-          "value": "{{CJS - src landing}}"
-         }
-        ]
-       },
-       {
-        "type": "map",
-        "map": [
-         {
-          "type": "template",
-          "key": "parameter",
-          "value": "campaign_medium"
-         },
-         {
-          "type": "template",
-          "key": "parameterValue",
-          "value": "{{CJS - src medium}}"
-         }
-        ]
-       },
-       {
-        "type": "map",
-        "map": [
-         {
-          "type": "template",
-          "key": "parameter",
-          "value": "debug_mode"
-         },
-         {
-          "type": "template",
-          "key": "parameterValue",
-          "value": "{{CJS - qa debug}}"
-         }
-        ]
-       }
-      ]
      }
     ],
     "firingTriggerId": [
@@ -373,6 +322,21 @@
           "value": "{{psj_target}}"
          }
         ]
+       },
+       {
+        "type": "map",
+        "map": [
+         {
+          "type": "template",
+          "key": "parameter",
+          "value": "psj_site"
+         },
+         {
+          "type": "template",
+          "key": "parameterValue",
+          "value": "{{psj_site}}"
+         }
+        ]
        }
       ]
      },
@@ -648,6 +612,36 @@
           "type": "template",
           "key": "parameterValue",
           "value": "{{psj_target}}"
+         }
+        ]
+       },
+       {
+        "type": "map",
+        "map": [
+         {
+          "type": "template",
+          "key": "parameter",
+          "value": "psj_site"
+         },
+         {
+          "type": "template",
+          "key": "parameterValue",
+          "value": "{{psj_site}}"
+         }
+        ]
+       },
+       {
+        "type": "map",
+        "map": [
+         {
+          "type": "template",
+          "key": "parameter",
+          "value": "psj_entry"
+         },
+         {
+          "type": "template",
+          "key": "parameterValue",
+          "value": "{{psj_entry}}"
          }
         ]
        }
@@ -1142,14 +1136,24 @@
    {
     "accountId": "6407836635",
     "containerId": "288652423",
-    "variableId": "26",
-    "name": "CJS - src landing",
-    "type": "jsm",
+    "variableId": "30",
+    "name": "psj_site",
+    "type": "v",
     "parameter": [
      {
+      "type": "integer",
+      "key": "dataLayerVersion",
+      "value": "2"
+     },
+     {
+      "type": "boolean",
+      "key": "setDefaultValue",
+      "value": "false"
+     },
+     {
       "type": "template",
-      "key": "javascript",
-      "value": "function(){var s=location.search||'';if(!/[?&]src=[^&#]/.test(s))return undefined;if(/[?&]utm_source=/.test(s))return undefined;var v;try{v=sessionStorage.getItem('psj-src')||''}catch(e){return undefined}if(!/^[a-z0-9_-]{1,40}$/.test(v)||/\\d{7,}/.test(v))return undefined;return v}"
+      "key": "name",
+      "value": "psj_site"
      }
     ],
     "formatValue": {}
@@ -1157,29 +1161,24 @@
    {
     "accountId": "6407836635",
     "containerId": "288652423",
-    "variableId": "27",
-    "name": "CJS - src medium",
-    "type": "jsm",
+    "variableId": "31",
+    "name": "psj_entry",
+    "type": "v",
     "parameter": [
      {
-      "type": "template",
-      "key": "javascript",
-      "value": "function(){return {{CJS - src landing}}?'referral':undefined}"
-     }
-    ],
-    "formatValue": {}
-   },
-   {
-    "accountId": "6407836635",
-    "containerId": "288652423",
-    "variableId": "28",
-    "name": "CJS - qa debug",
-    "type": "jsm",
-    "parameter": [
+      "type": "integer",
+      "key": "dataLayerVersion",
+      "value": "2"
+     },
+     {
+      "type": "boolean",
+      "key": "setDefaultValue",
+      "value": "false"
+     },
      {
       "type": "template",
-      "key": "javascript",
-      "value": "function(){try{return sessionStorage.getItem('psj-src')==='qa-test'?true:undefined}catch(e){return undefined}}"
+      "key": "name",
+      "value": "psj_entry"
      }
     ],
     "formatValue": {}
