@@ -179,7 +179,26 @@ void main(){
       S.alpha = [parseFloat(tok('--fx-a-max')) || .9, parseFloat(tok('--fx-a-text')) || .4];
       if (RM.matches) draw(performance.now());
     };
+    // (2026-11-29 본인 「장으로 볼 때 첫 페이지 흐린 광원 효과 우측이 짤린다」) 넓은 화면 장 넘김(html.tm-wide)은 .tm-inner 가 장 안쪽 여백(--px · --py)을 두고
+    // 첫 화면(.hero)을 그 안에 넣어, 무대(.hero 크기)가 여백 띠에서 잘렸다 — 1463×800 은 「핵심 과업」 칸 오른쪽 끝과 무대 오른쪽 끝이 같은 1420px 라
+    // 빛이 칼로 자른 듯 끊기고 오른쪽 43px · 위아래 27px 가 비었다. 그래서 무대를 그 장(.tm-inner 테두리 상자 — 여러 단이라 .hero 가 든 단 한 칸) 전체로 넓힌다.
+    // 덧그림(absolute · 장 상자 안)이라 장 나눔 · 배치는 그대로. 절 배율(zoom)이 걸리면 화면 px ÷ 배율 = 무대 안 px. 스크롤판 · 좁은 화면 장 넘김은 inset 0(원래대로)
+    const fit = () => {
+      let ins = '';
+      const inner = root.classList.contains('tm-wide') && host.closest('.tm-inner');
+      if (inner && stage.clientWidth) {
+        const pr = inner.getBoundingClientRect(), hb = host.getBoundingClientRect(), z = stage.getBoundingClientRect().width / stage.clientWidth;
+        if (pr.width && pr.height && z > 0) {
+          const L = pr.left + Math.max(0, Math.floor((hb.left - pr.left + 1) / pr.width)) * pr.width;   // .hero 가 든 단(장)의 왼쪽 끝
+          const o = v => (-Math.max(0, v) / z).toFixed(1) + 'px';
+          ins = [o(hb.top - pr.top), o(L + pr.width - hb.right), o(pr.bottom - hb.bottom), o(hb.left - L)].join(' ');
+        }
+      }
+      if (stage.style.inset !== ins) stage.style.inset = ins;
+      if (tabmode() && cv.style.transform) cv.style.transform = '';   // 스크롤판 시차(아래 scroll)로 밀어 둔 캔버스 — 장 넘김에서는 scroll 처리가 건너뛰어 그대로 남았다
+    };
     const place = () => {
+      fit();
       const hr = stage.getBoundingClientRect(); if (!hr.width || !hr.height) return;
       const w = Math.max(2, Math.round(cv.clientWidth * SCALE)), h = Math.max(2, Math.round(cv.clientHeight * SCALE));
       if (w !== S.w || h !== S.h) { S.w = cv.width = w; S.h = cv.height = h; gl.viewport(0, 0, w, h); }
@@ -236,7 +255,7 @@ void main(){
     afterPrint(run);
     if ('ResizeObserver' in window) new ResizeObserver(() => requestAnimationFrame(place)).observe(host);
     addEventListener('resize', () => requestAnimationFrame(place));
-    document.addEventListener('tm:mode', () => setTimeout(place, 60));
+    ['tm:mode', 'tm:ready', 'tm:stop'].forEach(ev => document.addEventListener(ev, () => setTimeout(place, 60)));   // 장 넘김 켜고 끄기 · 넓은/좁은 배치 바뀜 — 무대 넓이(fit)도 다시
     onTheme(() => requestAnimationFrame(() => { colors(); if (S.rest) draw(performance.now()); wake(); }));
     RM.addEventListener && RM.addEventListener('change', () => { colors(); place(); wake(); });
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); stage.classList.add('fx-nogl'); });
