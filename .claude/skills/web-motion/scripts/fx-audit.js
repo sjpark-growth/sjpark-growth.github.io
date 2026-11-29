@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /* fx-audit — 모션 · 시각 효과(assets/fx.js)를 고친 뒤 돌리는 헤드리스 점검 (2026-11-23)
  *
- *   node .claude/skills/web-motion/scripts/fx-audit.js [--url http://localhost:8765/] [--out <폴더>] [--pdf] [--quick] [--json]
+ *   node .claude/skills/web-motion/scripts/fx-audit.js [--url http://localhost:8765/] [--out <폴더>] [--pdf] [--quick] [--soft] [--json]
  *
  *   먼저 저장소 루트에서 정적 서버를 띄운다(예: python -m http.server 8765 · npx http-server -p 8765).
- *   필요한 것: playwright(또는 playwright-core) + 크로미움. 외부 요청 없음.
+ *   필요한 것: playwright(또는 playwright-core — 저장소 · NODE_PATH · npx 캐시 순으로 찾음) + 크로미움(없으면 설치된 Chrome, FX_CHROME 으로 지정 가능). 외부 요청 없음.
+ *   --soft: 소프트웨어 GL 로(그래픽 가속 없는 PC 흉내 — 넓은 화면은 효과 켬 · 끔 모두 프레임 100% 라 frames 는 참고만)
  *
  * 하는 일 (화면마다 — 1463×800 · 1280×720 · 390×844, 라이트 · 다크)
  *   1. 스크립트 오류 · 콘솔 오류 0 인지
@@ -17,14 +18,30 @@
  *   6. 동작 줄이기(reduced motion) — fx 가 루프를 돌리지 않는지(FX.info().loops === 0)
  *   6-1. endless — 끝없이 도는 CSS · 스크립트 애니메이션(iterations Infinity)이 페이지에 하나도 없는지(2026-11-26 본인 「장식 애니메이션은 한 번만」 — 화면마다 · 장 넘김에서도)
  *   7. 장 넘김 — 「장으로 보기」를 켠 뒤 → 키 5번 · 오류 0
+ *   7-1. stage — 넓은 화면 장 넘김 첫 장의 빛 무대가 장 상자(.tm-inner)를 꼭 덮는지(어긋남 1px 이하, 2026-11-29 — .hero 크기면 빛이 장 여백에서 잘렸다)
  *   8. --pdf: 전체 · 요약 PDF 장 수(효과 켬 / 끔이 같아야 한다)
  *   결과: 표 + <out>/fx-audit.json, 화면 그림 <out>/*.png
  *   종료 코드: ✗ 가 하나라도 있으면 1
  */
 'use strict';
 const fs = require('fs'), path = require('path');
-let pw;
-try { pw = require('playwright'); } catch (e) { try { pw = require('playwright-core'); } catch (e2) { console.error('playwright 가 없습니다 — npm i -D playwright 후 npx playwright install chromium'); process.exit(2); } }
+/* playwright 찾기 — 저장소 · NODE_PATH 에 없으면 npx 캐시(%LOCALAPPDATA%\npm-cache\_npx\*\node_modules\playwright — npx playwright 를 한 번 쓴 PC 에 있다).
+   브라우저는 playwright 전용 크로미움이 없으면 설치된 Chrome 으로(2026-11-29 — 이 PC 는 전용 크로미움이 없어 매번 감싸개를 붙였다).
+   설치된 Chrome 은 헤드리스에서도 실제 그래픽 카드로 WebGL 을 그린다. --soft 면 소프트웨어 GL(그래픽 가속 없는 PC 흉내) */
+function loadPw() {
+  for (const n of ['playwright', 'playwright-core']) { try { return require(n); } catch (e) {} }
+  const base = process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'npm-cache', '_npx');
+  try { for (const d of fs.readdirSync(base)) { const p = path.join(base, d, 'node_modules', 'playwright'); if (fs.existsSync(p)) return require(p); } } catch (e) {}
+  return null;
+}
+const pw = loadPw();
+if (!pw) { console.error('playwright 가 없습니다 — npm i -D playwright (브라우저는 설치된 Chrome 을 쓴다)'); process.exit(2); }
+const CHROME = process.env.FX_CHROME || ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome'].find(p => { try { return fs.existsSync(p); } catch (e) { return false; } });
+async function launch() {
+  const o = arg('soft', false) ? { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } : {};
+  try { return await pw.chromium.launch(o); } catch (e) { if (!CHROME) throw e; return pw.chromium.launch(Object.assign({ executablePath: CHROME }, o)); }
+}
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : (process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : true); };
 const BASE = String(arg('url', 'http://localhost:8765/')).replace(/\/?$/, '/');
@@ -157,7 +174,7 @@ async function pdfPages(browser, q) {
 }
 
 (async () => {
-  const browser = await pw.chromium.launch();
+  const browser = await launch();
   for (const [w, h] of VIEWS) for (const scheme of SCHEMES) {
     const tag = `${w}x${h}-${scheme}`;
     const on = await open(browser, w, h, scheme, '');
@@ -181,7 +198,7 @@ async function pdfPages(browser, q) {
     row.verdict = {
       errors: mark(!row.errors.length), overflow: mark(overflow <= 0), layout: mark(!shifts.length), text: mark(!textDiff.length),
       contrast: mark(cOn.min >= 4.5 || cOn.min >= cOff.min - 0.05, cOn.min >= 4.0),
-      frames: mark(fOn.longPct <= fOff.longPct + 8, fOn.longPct <= fOff.longPct + 20),
+      frames: mark(fOn.longPct <= fOff.longPct + 8, QUICK || fOn.longPct <= fOff.longPct + 20),   // --quick 은 한 번 잰 값이라 △ 까지만(한 번씩 재면 같은 판도 23~56% 를 오간다)
       endless: mark(!loopsLeft.length),
     };
     results.push(row);
@@ -200,11 +217,19 @@ async function pdfPages(browser, q) {
     await r.page.click('#modeBtn').catch(() => {});
     await r.page.waitForTimeout(2500);
     const deck = await r.page.evaluate(() => !!(window.TopicsDeck && window.TopicsDeck.active));
+    // (2026-11-29) 넓은 화면 장 넘김 첫 장 — 빛 무대(.fx-stage)가 장 상자(.tm-inner)를 꼭 덮는지(어긋난 px · 좁은 화면은 해당 없음 null).
+    // .hero 크기로 두면 장 안쪽 여백에서 빛이 잘렸다(fx.js fit — CLAUDE.md 5-8)
+    const stage = await r.page.evaluate(() => {
+      const st = document.querySelector('.fx-stage'), inner = st && st.closest('.tm-inner');
+      if (!st || !inner || !document.documentElement.classList.contains('tm-wide')) return null;
+      const a = st.getBoundingClientRect(), c = inner.getBoundingClientRect();
+      return +Math.max(Math.abs(a.left - c.left), Math.abs(a.top - c.top), Math.abs(a.right - c.right), Math.abs(a.bottom - c.bottom)).toFixed(1);
+    });
     for (let i = 0; i < 5; i++) { await r.page.keyboard.press('ArrowRight'); await r.page.waitForTimeout(900); }
     await r.page.screenshot({ path: path.join(OUT, `deck-${w}x${h}.png`) });
     const info = await r.page.evaluate(() => window.FX && window.FX.info ? window.FX.info() : null);
     const loopsLeft = await endless(r.page);
-    results.push({ view: `deck ${w}x${h}`, deck, info, errors: r.errs, endless: loopsLeft, verdict: { errors: mark(!r.errs.length), deck: mark(deck), endless: mark(!loopsLeft.length) } });
+    results.push({ view: `deck ${w}x${h}`, deck, stage, info, errors: r.errs, endless: loopsLeft, verdict: { errors: mark(!r.errs.length), deck: mark(deck), endless: mark(!loopsLeft.length), stage: mark(stage === null || stage <= 1) } });
     await r.ctx.close();
   }
   if (PDF) {
@@ -218,6 +243,7 @@ async function pdfPages(browser, q) {
     const v = Object.entries(r.verdict).map(([k, x]) => `${x} ${k}`).join('  ');
     let extra = '';
     if (r.frames) extra = `  프레임 25ms+ ${r.frames.on.longPct}% (끔 ${r.frames.off.longPct}%) 최장 ${r.frames.on.max}ms · 대비 최저 ${r.contrast.on.min} (끔 ${r.contrast.off.min}, ${r.contrast.on.at})`;
+    if (r.view.startsWith('deck')) extra = r.stage === null ? '  빛 무대 — 좁은 화면(해당 없음)' : `  빛 무대 − 장 상자 ${r.stage}px`;
     if (r.view === 'pdf') extra = `  전체 ${r.on.full}장 · 요약 ${r.on.short}장 (끔 ${r.off.full} · ${r.off.short})`;
     console.log(`${r.view.padEnd(26)} ${v}${extra}`);
     if (r.errors && r.errors.length) r.errors.slice(0, 5).forEach(e => console.log('    ' + e));
