@@ -37,7 +37,8 @@
   /* ---------- 맥락(모든 이벤트에 같이 실림 — GTM 데이터 영역 변수) ---------- */
   var path = location.pathname;
   var page = /en\.html$/.test(path) ? 'en' : /resume-pdf\.html$/.test(path) ? 'resume_pdf' : /(^|\/)(index\.html)?$/.test(path) ? 'home' : 'other';
-  /* (2026-11-29 본인 「한 벌로 공유」) 같은 출처의 다른 사이트(프리랜서판 /adtech.sj.park/ 등)도 이 파일 하나를 불러 쓴다 — 복사하지 않는다.
+  /* (2026-11-29) 같은 출처의 다른 사이트가 이 파일을 불러 쓸 수 있게 만든 사이트 구분 — 같은 날 밤 본인 「따로 유지」로 프리랜서판은
+     자기 사본 · 자기 GTM(GTM-5B373SWM)을 쓴다(이 파일을 불러 쓰지 않음 · 개선은 공유 파일 대조로 옮김). 그래서 지금은 늘 main.
      사이트는 window.PSJ_TRACK_CONF.site(영문 · 숫자 20자) 또는 주소 앞부분으로 정하고 모든 이벤트에 psj_site 로 싣는다.
      CONF.sections = [['선택자', '이름'], …] 이면 그 사이트 첫 페이지의 절 목록(없으면 .hero + main > section[id]) */
   var CONF = W.PSJ_TRACK_CONF || {};
@@ -67,7 +68,12 @@
 
   var dl = W.dataLayer = W.dataLayer || [];
   if (live) dl.push({ 'gtm.start': now(), event: 'gtm.js' });     // 표준 GTM 조각과 같은 순서(먼저 시작 표시 → 스크립트는 나중에)
-  var push = function (o) { dl.push(o); };
+  // (2026-11-30) 클릭 값(psj_click · psj_target)은 그 클릭 이벤트에만 싣는다 — GTM 데이터 영역은 앞서 넣은 값을 기억해,
+  // 비우지 않으면 클릭 뒤의 절 보기 · 떠남 이벤트에도 마지막 클릭 값이 실렸다(헤드리스 실측 3건)
+  var push = function (o) {
+    if (o.event && o.event !== 'psj_click' && !('psj_click' in o)) { o.psj_click = undefined; o.psj_target = undefined; }
+    dl.push(o);
+  };
   // Clarity — GTM 의 Clarity 태그(공식 조각)가 같은 대기열(window.clarity.q)을 이어받는다
   var clarity = function () {
     if (!live) return;
@@ -208,12 +214,16 @@
     // (2026-11-28 「UI/UX 개선 자동화」) 화면 안 이동(#링크 — 상단 메뉴 · 레일 · 바로 가기 칩 · 사례 링크)과 화면 제어 단추 — 어떤 장치가 실제로 쓰이는지.
     // GA4 는 기존 psj_click(종류 nav · ui, 대상 = 영문 이름)이라 GTM 을 바꾸지 않는다. Clarity 는 이벤트를 늘리지 않고 태그(nav · ui)로만 쌓는다
     if (el.tagName === 'A' && /^#[A-Za-z]/.test(h)) return ui('nav', h.slice(1));
+    // (2026-11-30) 테마 창(app.js wireChrome — 11-28 다크 기본) 안 고르기 — theme_dark · theme_light · theme_system. 창 열기는 아래 theme
+    if (el.tagName === 'BUTTON' && el.hasAttribute('data-t') && el.closest('#themePop')) return ui('ui', 'theme_' + el.getAttribute('data-t'));
     var u = el.tagName !== 'BUTTON' ? '' : el.id === 'themeBtn' ? 'theme' : el.id === 'labelBtn' ? 'perf_labels' : el.id === 'tableBtn' ? 'perf_table'
       : el.getAttribute('data-view') ? 'perf_view_' + el.getAttribute('data-view') : el.id === 'toolMoreBtn' ? 'tools_more'
       : el.classList.contains('how-tg') ? 'how_toggle' : el.classList.contains('tip-chip') ? 'tip_chip' : el.classList.contains('sk-more') ? 'skills_more'
       : el.classList.contains('pbtn') || el.classList.contains('bigplay') ? 'motion_play' : el.classList.contains('pg-help') ? 'guide' : '';
     if (u) ui('ui', u);
   }, true);
+  // (2026-11-30) 테마 창 「바탕 밝기」 막대 — 손을 뗄 때(change) 한 번: dim_0 어둡게 · dim_1 기본 · dim_2 밝게 · dim_3 더 밝게
+  D.addEventListener('change', function (e) { var t = e.target; if (t && t.id === 'tpDim') ui('ui', 'dim_' + t.value); }, true);
   function ui(type, target) {
     target = clean(target); if (!target) return;
     push({ event: 'psj_click', psj_click: type, psj_target: target, psj_section: cur || '', psj_view: view() });
