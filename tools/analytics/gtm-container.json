@@ -1,11 +1,11 @@
 {
  "exportFormatVersion": 2,
- "exportTime": "2026-11-29 20:17:11",
+ "exportTime": "2026-11-29 22:25:08",
  "containerVersion": {
   "accountId": "6407836635",
   "containerId": "288652423",
-  "path": "accounts/6407836635/containers/288652423/versions/9",
-  "containerVersionId": "9",
+  "path": "accounts/6407836635/containers/288652423/versions/10",
+  "containerVersionId": "10",
   "container": {
    "accountId": "6407836635",
    "containerId": "288652423",
@@ -335,6 +335,21 @@
           "type": "template",
           "key": "parameterValue",
           "value": "{{psj_site}}"
+         }
+        ]
+       },
+       {
+        "type": "map",
+        "map": [
+         {
+          "type": "template",
+          "key": "parameter",
+          "value": "psj_entry"
+         },
+         {
+          "type": "template",
+          "key": "parameterValue",
+          "value": "{{psj_entry}}"
          }
         ]
        }
