@@ -206,7 +206,9 @@
     // 사람이 누른 것만(isTrusted) — 대시보드 데모의 영상 둘러보기(?video)가 스스로 누르는 클릭은 세지 않는다
     if (demo) {
       var d = t0.closest('button,[role=tab],[data-tab],[data-go],[data-erpv],a[href^="#"]');
-      if (d && !(el && el.tagName === 'A' && !/^#/.test(el.getAttribute('href') || ''))) { if (e.isTrusted) demoUi(d); return; }
+      var lk = t0.closest('a[href]');                               // 다른 페이지로 가는 링크 안의 단추도 링크 규칙으로(교차 검증 11-30)
+      if (d && !(lk && !/^#/.test(lk.getAttribute('href') || ''))) { if (e.isTrusted) demoUi(d); return; }
+      if (lk) el = lk;
     }
     if (!el) return;
     var h = el.getAttribute('href') || '', m;
@@ -242,12 +244,17 @@
     push({ event: 'psj_click', psj_click: type, psj_target: target, psj_section: cur || '', psj_view: view() });
     once(type, target);
   }
-  // 데모 안 단추 · 탭 이름(영문만 남김 — 한글 글자는 보내지 않는다): ① 영문 값이 든 data-* (tab · go · erpv · t · v 는 값만, 나머지는 「속성_값」 — sort_qty)
+  // 데모 안 단추 · 탭 이름(영문만 남김 — 한글 글자는 보내지 않는다): ① 허용한 data-* 만 — 값이 영문 소문자로 시작하는 짧은 낱말일 때
+  // (tab · go · erpv · pane 은 값만, sort · view · mode · theme 은 「속성_값」 — sort_qty. t · v 는 숫자 없는 낱말만 — 행 키 · 태그 같은 동적 값을 거름).
+  // data-sku · data-goto · data-key · data-q 같은 값 칸(상품 코드 · 검색어)은 쓰지 않는다(교차 검증 11-30)
   // ② aria-controls · id · # 링크 ③ id 가 있는 부모 + 순번(mallbar_2 — 몰 이름처럼 한글 값만 있는 탭) ④ 첫 클래스. 이름이 없으면 세지 않는다
+  var DK_VAL = /^(tab|go|erpv|pane)$/, DK_PAIR = /^(sort|view|mode|theme|dash-theme|dmo-theme)$/, DK_WORD = /^(t|v)$/;
   function demoKey(d) {
     for (var i = 0, a = d.attributes; i < a.length; i++) {
-      var m = /^data-([a-z][a-z0-9-]*)$/.exec(a[i].name), v = m && clean(a[i].value);
-      if (v) return /^(tab|go|erpv|t|v)$/.test(m[1]) ? v : m[1] + '_' + v;
+      var m = /^data-([a-z][a-z0-9-]*)$/.exec(a[i].name), raw = m ? a[i].value : '';
+      if (!m || !(DK_VAL.test(m[1]) || DK_PAIR.test(m[1]) || DK_WORD.test(m[1]))) continue;
+      if (!(DK_WORD.test(m[1]) ? /^[a-z][a-z-]{1,19}$/ : /^[a-z][a-z0-9_-]{0,19}$/).test(raw)) continue;
+      return DK_PAIR.test(m[1]) ? clean(m[1].replace(/^.*theme$/, 'theme') + '_' + raw) : raw;
     }
     var k = clean(d.getAttribute('aria-controls') || d.id || (d.getAttribute('href') || '').slice(1)); if (k) return k;
     var p = d.parentElement && d.parentElement.closest('[id]');
