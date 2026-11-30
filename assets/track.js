@@ -93,7 +93,7 @@
   var ENTRY_OK = /^(top|main|intro|summary|results|dash|xdash|perf|growth|work|pillars|career|archive|beliefs|contact|role|do|tools|looking)(-\d{1,2})?$|^p-(dashboard|insight|nonad|brand|cp1|cp3|naver|keywords|vertical|automation|geo)$|^p[1-9]$/;
   var rawEntry = clean((/^#([A-Za-z0-9_-]+)/.exec(location.hash || '') || [])[1]);
   // 본판은 허용 목록만. 다른 사이트는 목록 대신 「그 페이지에 실제로 있는 id」만(임의 값은 other)
-  var entry = rawEntry ? (ENTRY_OK.test(rawEntry) || (SITE !== 'main' && /^[a-z][a-z0-9-]{0,40}$/.test(rawEntry) && D.getElementById(rawEntry)) ? rawEntry : 'other') : 'top';
+  var entry = rawEntry ? (ENTRY_OK.test(rawEntry) || ((SITE !== 'main' || demo) && /^[a-z][a-z0-9-]{0,40}$/.test(rawEntry) && D.getElementById(rawEntry)) ? rawEntry : 'other') : 'top';
   var tagged = {};                                                  // 이미 넣은 「태그=값」 · 도달 이벤트(한 번씩만)
   var ctx = function () { return { psj_site: SITE, psj_page: page, psj_view: view(), psj_angle: angle, psj_share: share, psj_src: src }; };
   var setCtx = function () {
@@ -107,7 +107,26 @@
   /* ---------- 지금 보는 곳 · 가장 깊이 본 곳 · 머문 시간 ---------- */
   var cur = null, curIdx = -1, curN = 0, since = 0, maxIdx = -1, maxN = 0, seen = {}, nSeen = 0, secT = 0;
   var dwell = 0, visAt = D.visibilityState === 'visible' ? now() : 0, leaves = 0;
-  var depth = function () { return maxN ? Math.round((maxIdx + 1) / maxN * 100) : 0; };
+  /* (2026-11-30 본인 「기존 포트폴리오 수준으로 보강」) 데모의 「절」 — 탭으로 화면을 바꾸는 데모는 그 화면이 절이다(지금 화면 = 선택 표시).
+     대시보드 = 기본 화면 main + 메뉴 묶음 3화면(go-kpi · go-trend · go-prod) · 브리핑룸 = 몰 탭(#mallBar — 전체 · 쿠팡 · 네이버 …, mall0~6 — 탭 글자가 한글뿐이라 순번. 카드마다 있는 작은 보기 탭은 demo_ui 로만) ·
+     쇼핑 인사이트 = 탭 16개(#insTabs data-tab). 깊이는 「본 화면 수 ÷ 전체 화면 수」(탭은 차례가 없어서). 나머지 데모(판매가 트래커 · 설명서 · 재고)는
+     포트폴리오처럼 스크롤 절(section[id] · h2[id]). 탭 화면은 사람이 누르거나 키를 친 뒤 4초 안에 바뀐 것만 센다(대시보드 영상 둘러보기의 자동 전환 제외) */
+  var tabsOf = function (all, on, key) {                          // 탭 줄 하나 — [지금 화면 id, 차례, 전체 수]
+    return function () { var l = [].slice.call(D.querySelectorAll(all)), o = D.querySelector(on), i = l.indexOf(o); return l.length && o ? [key(o, i), i, l.length] : null; };
+  };
+  var DV = {
+    // 대시보드: 왼쪽 메뉴 8개는 묶음 3개(기간 · 매체 · 운영 / 추이 · 페이스 · 일별 / 품목 · 캠페인)로 한 화면씩 열린다 — 지금 화면 = 위 탭 줄(#erpBar)의 고른 탭
+    // (data-v = 그 묶음 첫 메뉴 go-kpi · go-trend · go-prod, 빈 값 = 기본 화면 main)
+    dashboard: function () {
+      var g = D.querySelectorAll('.erp-grp'), t = D.querySelector('#erpBar [role=tab][aria-selected="true"]'), v = t ? t.getAttribute('data-v') || '' : '';
+      if (!g.length) return null; if (!v) return ['main', 0, g.length + 1];
+      var b = D.querySelector('.erp-grp [data-v="' + v.replace(/[^a-z-]/g, '') + '"]'), gi = b ? [].indexOf.call(g, b.closest('.erp-grp')) : -1;
+      return [v, gi + 1, g.length + 1];
+    },
+    briefing: tabsOf('#mallBar [role=tab]', '#mallBar [role=tab][aria-selected="true"]', function (b, i) { return 'mall' + i; }),
+    insight: tabsOf('#insTabs [role=tab]', '#insTabs [role=tab][aria-selected="true"]', function (b) { return b.getAttribute('data-tab'); })
+  }[demo] || null;
+  var depth = function () { return !maxN ? 0 : DV ? Math.min(100, Math.round(nSeen / maxN * 100)) : Math.round((maxIdx + 1) / maxN * 100); };
   // Clarity — 본 곳 · 깊이 구간 · 도달 이벤트(퍼널 단계)는 한 번씩만. 도달 이벤트는 포트폴리오(home)만:
   // 주요 성과(results) → 주요 업무(work) → 연락처(contact — 스크롤판 마지막 절 · 장 넘김 마지막 주제)
   var MILE = { results: 'reach_results', work: 'reach_work', contact: 'reach_contact' };   // 장 넘김 contact 주제는 원칙 · 핵심 요약 · 연락처를 묶는다(원칙 장만 봐도 찍힘)
@@ -145,11 +164,29 @@
     }
     if (page === 'en') return [[D.querySelector('main') || D.body, 'top']].concat([].map.call(D.querySelectorAll('h2[id]'), function (h) { return [h, h.id]; }));
     if (page === 'resume_pdf') return [].map.call(D.querySelectorAll('.pg'), function (p, i) { return [p, 'p' + (i + 1)]; });
+    // 스크롤형 데모(판매가 트래커 카드 6 · 설명서 h2 4 · 재고 판) — 맨 위 + 보이는 절 id
+    if (demo) return [[D.body, 'top']].concat([].map.call(D.querySelectorAll('section[id],h2[id]'), function (s) { return s.offsetParent !== null ? [s, clean(s.id.replace(/-h$/, ''))] : null; })
+      .filter(function (x) { return x && x[1]; }));
     return [[D.body, 'top']];
+  }
+  // 탭형 데모 — 지금 화면을 절로(dvNow). 사람이 만진 시각(human)을 남겨 자동 전환을 거른다
+  var human = 0;
+  function dvNow(via) {
+    var r = DV(); if (!r) return;
+    var id = clean(r[0]); if (id) enter(id, Math.max(0, r[1]), r[2], via);
+  }
+  if (DV) {
+    ['pointerdown', 'keydown', 'touchstart'].forEach(function (t) { D.addEventListener(t, function (e) { if (e.isTrusted) human = now(); }, { capture: true, passive: true }); });
+    var dvT = 0;
+    // 탭을 새로 그리는 데모(브리핑룸 몰 탭)는 속성 변경이 안 잡혀 — 사람이 누르거나 Enter · Space · 방향키를 친 뒤 0.3초에 다시 읽는다
+    ['click', 'keyup'].forEach(function (t) { D.addEventListener(t, function (e) { if (e.isTrusted) { clearTimeout(dvT); dvT = setTimeout(function () { dvNow('tab'); }, 300); } }, true); });
+    if (W.MutationObserver) new MutationObserver(function () {
+      clearTimeout(dvT); dvT = setTimeout(function () { if (now() - human < 4000) dvNow('tab'); }, 150);
+    }).observe(D.documentElement, { subtree: true, attributes: true, attributeFilter: ['aria-current', 'aria-selected'] });
   }
   var scrollT = 0;
   function onScroll() {
-    if (scrollT || view() === 'deck') return;
+    if (scrollT || view() === 'deck' || DV) return;
     scrollT = setTimeout(function () {
       scrollT = 0; if (view() === 'deck') return;
       var m = marks(), line = innerHeight * 0.45, k = 0;
@@ -304,7 +341,8 @@
   }
   function boot() {
     note();
-    if (view() === 'deck') deckNow('start'); else onScroll();
+    if (DV) { dvNow('start'); if (!cur) setTimeout(function () { dvNow('start'); }, 1500); }   // 브리핑룸 보기 탭은 스크립트가 늦게 그린다
+    else if (view() === 'deck') deckNow('start'); else onScroll();
     if (W.requestIdleCallback) requestIdleCallback(load, { timeout: 4000 }); else setTimeout(load, 1500);
   }
   if (D.readyState === 'complete') boot(); else addEventListener('load', boot, { once: true });
