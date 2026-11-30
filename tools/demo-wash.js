@@ -241,9 +241,18 @@ function fixHead(src) {
   return src;
 }
 
+/* 방문 분석(2026-11-30 본인 「하위 라이브 대시보드들도 GTM · GA4 · 클래리티」) — 데모마다 본판과 같은 assets/track.js 를 맨 끝에 붙인다.
+   주간 동기화 · 생성 도구가 데모를 새로 만들어도 이 도구(커밋 훅 · Actions)를 거치므로 빠지지 않는다. 받는 조건 · iframe 처리는 track.js 머리 · CLAUDE.md 5-7 */
+const TRACK_TAG = '<script src="assets/track.js"></script>';
+function addTrack(src) {
+  if (src.includes(TRACK_TAG)) return src;
+  const at = src.search(/<\/body>\s*(<\/html>\s*)?$/i);
+  return at >= 0 ? src.slice(0, at) + TRACK_TAG + src.slice(at) : src.replace(/\s*$/, '') + TRACK_TAG + '\n';
+}
+
 function washFile(name, src) {
   const f = conf.files[name] || {};
-  let out = f.head ? fixHead(src) : src;
+  let out = addTrack(f.head ? fixHead(src) : src);
   const bl = blocks(out).sort((a, b) => b.start - a.start);
   for (const b of bl) {
     const B = { [b.name]: JSON.parse(JSON.stringify(b.value)) };
@@ -356,7 +365,10 @@ function main() {
       if (left.size) { console.error(`✗ ${n}: 가린 뒤에도 실명 의심 ${[...left.values()].reduce((a, b) => a + b, 0)}곳 (해시 ${[...left.keys()].slice(0, 5).join(', ')}…)`); bad = 1; }
     }
     if (out === srcs[n]) { console.log(`✓ ${n}: 가릴 것 없음`); continue; }
-    if (check) { console.error(`✗ ${n}: 가리지 않은 실명이 있음 — node tools/demo-wash.js 로 가린다`); bad = 1; continue; }
+    if (check) {
+      const noTrack = !isSite && !srcs[n].includes(TRACK_TAG);
+      console.error(`✗ ${n}: ${noTrack ? '방문 분석 태그(track.js)가 없음 · ' : ''}가리지 않은 것이 있음 — node tools/demo-wash.js 로 고친다`); bad = 1; continue;
+    }
     fs.writeFileSync(path.join(ROOT, n), out); written.push(n);
     console.log(`✓ ${n}: 가림 (${srcs[n].length} → ${out.length} 글자)`);
   }

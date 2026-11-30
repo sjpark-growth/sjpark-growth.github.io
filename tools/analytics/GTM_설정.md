@@ -101,10 +101,10 @@ GTM 은 **공개 주소에서만** 받는다(로컬 · 워크트리 · 아티팩
 
 | 이벤트 | 언제 | 주요 매개변수 |
 |---|---|---|
-| `psj_ctx` | 페이지 열 때(GA4 에는 GTM v7 이 `psj_open` 이벤트로 보냄 — 3절 2) | `psj_page` home · en · resume_pdf, `psj_view` scroll · deck · page, `psj_angle`, `psj_share` on · off, `psj_src` |
+| `psj_ctx` | 페이지 열 때(GA4 에는 GTM v7 이 `psj_open` 이벤트로 보냄 — 3절 2) | `psj_page` home · en · resume_pdf · (2026-11-30) 데모를 직접 열면 `demo_dashboard` · `demo_briefing` · `demo_stock` · `demo_guide` · `demo_insight` · `demo_pmc`(포트폴리오 안 iframe 으로 열린 데모는 GTM 을 받지 않아 이 값이 없다 — 아래 psj_click demo_ui), `psj_view` scroll · deck · page, `psj_angle`, `psj_share` on · off, `psj_src` |
 | `psj_section` | 한 절(스크롤) · 한 장(장 넘김)에 **0.8초 넘게** 머물 때 | `psj_section`(스크롤 intro · summary · results · dash · xdash · perf · growth · work · pillars · career · beliefs · contact / 장 넘김 `work-3` 처럼 주제-장 / en 은 h2 id / 이력서 보기 p1~p7), `psj_section_index` · `_total`, `psj_depth`(가장 깊이 본 곳 %), `psj_via`(scroll · wheel · key · drag · swipe …) |
 | `psj_leave` | 탭을 숨기거나 닫을 때(다시 돌아오면 또 생김 — `psj_leave_n`) | 마지막 `psj_section`, `psj_depth`, `psj_seen`(거친 곳 수 — 0.8초 미만 포함 · psj_section 도달과 다름), `psj_engaged_sec`(보이던 시간), `psj_section_sec`(마지막 곳에 머문 시간) |
-| `psj_click` | 누를 때 | `psj_click` = resume_view · resume_open · resume_download · demo_open · demo_newtab · email_click · email_copy · phone_click · en_open · home_open(en · 이력서 보기 → 포트폴리오) · print_click · outbound, (2026-11-28) **nav**(화면 안 #링크 — 상단 메뉴 · 레일 · 바로 가기 칩 · 사례 링크, `psj_target` = # 뒤 이름) · **ui**(화면 제어 단추 — `psj_target` = theme · perf_view_<보기> · perf_labels · perf_table · tip_chip · skills_more · tools_more · how_toggle · motion_play · guide, 2026-11-30 부터 테마 창 안 theme_dark · theme_light · theme_system · 바탕 밝기 dim_0~3), `psj_target`(데모 이름 · full/short · 바깥 도메인), `psj_section`(누를 때 본 곳). nav · ui 는 기존 트리거 · 측정기준 그대로라 GTM · GA4 설정을 바꾸지 않았다. outbound: 추적 페이지의 바깥 링크는 지금 바닥글 개인정보 안내 링크 두 곳(www.microsoft.com · policies.google.com)뿐 — 대시보드 · 주간 인사이트는 「개인정보 안내 링크」로 따로 보여 이탈 경로로 읽지 않는다 |
+| `psj_click` | 누를 때 | `psj_click` = resume_view · resume_open · resume_download · demo_open · demo_newtab · email_click · email_copy · phone_click · en_open · home_open(en · 이력서 보기 → 포트폴리오) · print_click · outbound, (2026-11-28) **nav**(화면 안 #링크 — 상단 메뉴 · 레일 · 바로 가기 칩 · 사례 링크, `psj_target` = # 뒤 이름) · **ui**(화면 제어 단추 — `psj_target` = theme · perf_view_<보기> · perf_labels · perf_table · tip_chip · skills_more · tools_more · how_toggle · motion_play · guide, 2026-11-30 부터 테마 창 안 theme_dark · theme_light · theme_system · 바탕 밝기 dim_0~3) · (2026-11-30) **demo_ui**(데모 안 단추 · 탭 — 사람이 누른 것만. 데모를 직접 열면 `psj_target` = 단추 이름(`go-kpi` · `mallbar_2` · `sort_qty` · `kw` …, 영문만 — 영문 data-* 값 → id → 「id 있는 부모_순번」), 포트폴리오 안 크게 보기 iframe 에서 누르면 부모 페이지 이벤트로 「데모이름_단추」(`dashboard_go-kpi`)), `psj_target`(데모 이름 · full/short · 바깥 도메인), `psj_section`(누를 때 본 곳). nav · ui 는 기존 트리거 · 측정기준 그대로라 GTM · GA4 설정을 바꾸지 않았다. outbound: 추적 페이지의 바깥 링크는 지금 바닥글 개인정보 안내 링크 두 곳(www.microsoft.com · policies.google.com)뿐 — 대시보드 · 주간 인사이트는 「개인정보 안내 링크」로 따로 보여 이탈 경로로 읽지 않는다 |
 | `psj_view_change` | 「장으로 보기 · 스크롤로 보기」 | `psj_view` |
 | `psj_print` | 인쇄 창(Ctrl+P 포함 — 「전체 · 요약 PDF」 단추로 열면 `psj_click` print_click 도 같이 남는다) | `psj_section` |
 
@@ -141,6 +141,7 @@ Clarity 쪽은 11절(2026-11-28 다시 짬 — 태그는 같은 이름으로 다
 | `depth_reached` | 25 · 50 · 75 · 100 % 를 지날 때 한 번 | `depth_reached = 75` = 4분의 3 넘게 내려간 세션 |
 | `action` | 핵심 행동 때 한 번 | resume_view · resume_open · resume_download · email_click · email_copy · phone_click · demo_open · demo_newtab |
 | `ui` · `nav` | 화면 제어 단추 · 화면 안 #링크를 처음 누를 때 한 번 | GA4 psj_click ui · nav 와 같은 이름(8절) — 이벤트를 늘리지 않으려고 태그로만 |
+| `demo_ui` | (2026-11-30) 데모 안 단추 · 탭을 처음 누를 때 한 번 | GA4 psj_click demo_ui 와 같은 이름. 데모를 직접 연 세션은 `page = demo_<이름>` 으로 거른다. 포트폴리오 안 iframe 데모는 데모 쪽 Clarity 가 없다(부모 녹화 · 부모 태그 `demo_ui = dashboard_…`) |
 | `exit_section` | 탭을 숨기거나 닫을 때 | 그때 보던 곳(장 번호까지 `work-3`). Clarity 는 pagehide 때 마지막 묶음을 보내며 태그도 싣는다(upload.ts — track.js 듣개가 먼저 돈다). 탭을 오가면 값이 여럿 — 녹화 끝을 보면 마지막이 진짜 나간 곳 |
 
 옛 태그 `last_section` · `max_depth`(11-25 ~ 11-28 공개본)는 지나친 곳 · 깊이가 모두 쌓여 「나간 곳」 필터로 쓸 수 없었다 — 그 기간 녹화는 새 태그가 없다.

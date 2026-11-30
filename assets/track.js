@@ -30,13 +30,18 @@
   var optout = store('localStorage', 'psj-notrack') === '1' || navigator.doNotTrack === '1' || W.doNotTrack === '1' || navigator.globalPrivacyControl === true;
   // 자동 점검 · 봇 빼기 — 새 헤드리스 크롬은 webdriver 가 false 로 나와(11-25 실측) 이름(UA)도 본다
   var bot = navigator.webdriver === true || /HeadlessChrome|Lighthouse|PageSpeed|bot\b|crawl|spider|slurp/i.test(navigator.userAgent || '');
-  var live = !!gtm && /^GTM-[A-Z0-9]+$/.test(gtm) && !optout && (T ? true : HOST.test(location.hostname) && !bot);
+  // (2026-11-30 본인 「하위 라이브 대시보드들도 GTM · GA4 · 클래리티」) 데모 6종도 이 파일을 쓴다(태그는 tools/demo-wash.js 가 붙임).
+  // 포트폴리오 안 미리보기 · 크게 보기(iframe)로 열린 데모는 GTM 을 받지 않는다 — 부모 페이지가 이미 세고(demo_open) 녹화하므로 두 번 세지 않게.
+  // 대신 그 안에서 누른 탭 · 단추는 부모 기록(PSJTrack.relay)으로 넘긴다
+  var framed = false; try { framed = W.self !== W.top; } catch (e) { framed = true; }
+  var live = !!gtm && /^GTM-[A-Z0-9]+$/.test(gtm) && !optout && !framed && (T ? true : HOST.test(location.hostname) && !bot);
   var LAST = 'psj-src-last', LAST_MS = 30 * 60 * 1000;            // 사이트 안에서 연 새 탭(이력서 보기)에 유입 표시를 넘기는 칸(2026-11-29)
   if (nt !== null || optout) store('localStorage', LAST, null);    // 본인 · 추적 거부 브라우저에는 남기지 않는다
 
   /* ---------- 맥락(모든 이벤트에 같이 실림 — GTM 데이터 영역 변수) ---------- */
   var path = location.pathname;
-  var page = /en\.html$/.test(path) ? 'en' : /resume-pdf\.html$/.test(path) ? 'resume_pdf' : /(^|\/)(index\.html)?$/.test(path) ? 'home' : 'other';
+  var demo = (/(^|\/)([a-z]+)-demo\.html$/.exec(path) || [])[2] || '';   // dashboard · briefing · stock · guide · insight · pmc
+  var page = /en\.html$/.test(path) ? 'en' : /resume-pdf\.html$/.test(path) ? 'resume_pdf' : demo ? 'demo_' + demo : /(^|\/)(index\.html)?$/.test(path) ? 'home' : 'other';
   /* (2026-11-29) 같은 출처의 다른 사이트가 이 파일을 불러 쓸 수 있게 만든 사이트 구분 — 같은 날 밤 본인 「따로 유지」로 프리랜서판은
      자기 사본 · 자기 GTM(GTM-5B373SWM)을 쓴다(이 파일을 불러 쓰지 않음 · 개선은 공유 파일 대조로 옮김). 그래서 지금은 늘 main.
      사이트는 window.PSJ_TRACK_CONF.site(영문 · 숫자 20자) 또는 주소 앞부분으로 정하고 모든 이벤트에 psj_site 로 싣는다.
@@ -195,7 +200,15 @@
     if (KEY.test(type)) { once('action', type); clarity('upgrade', type); }
   };
   D.addEventListener('click', function (e) {
-    var el = e.target && e.target.closest && e.target.closest('a,button'); if (!el) return;
+    var t0 = e.target && e.target.closest ? e.target : null; if (!t0) return;
+    var el = t0.closest('a,button');
+    // (2026-11-30) 데모 안 — 다른 페이지로 가는 링크는 아래 규칙(demo_open · home_open · outbound) 그대로, 나머지 단추 · 탭 · # 링크는 demo_ui.
+    // 사람이 누른 것만(isTrusted) — 대시보드 데모의 영상 둘러보기(?video)가 스스로 누르는 클릭은 세지 않는다
+    if (demo) {
+      var d = t0.closest('button,[role=tab],[data-tab],[data-go],[data-erpv],a[href^="#"]');
+      if (d && !(el && el.tagName === 'A' && !/^#/.test(el.getAttribute('href') || ''))) { if (e.isTrusted) demoUi(d); return; }
+    }
+    if (!el) return;
     var h = el.getAttribute('href') || '', m;
     // 사이트 안 새 탭(이력서 보기 등)으로 유입 표시 넘기기 — 보낼 때만 · (direct) 여도 덮어써 옛 값이 새 탭에 붙지 않게
     if (live && el.tagName === 'A' && el.target === '_blank' && el.host === location.host) store('localStorage', LAST, JSON.stringify({ s: src, a: angle, t: now() }));
@@ -228,6 +241,24 @@
     target = clean(target); if (!target) return;
     push({ event: 'psj_click', psj_click: type, psj_target: target, psj_section: cur || '', psj_view: view() });
     once(type, target);
+  }
+  // 데모 안 단추 · 탭 이름(영문만 남김 — 한글 글자는 보내지 않는다): ① 영문 값이 든 data-* (tab · go · erpv · t · v 는 값만, 나머지는 「속성_값」 — sort_qty)
+  // ② aria-controls · id · # 링크 ③ id 가 있는 부모 + 순번(mallbar_2 — 몰 이름처럼 한글 값만 있는 탭) ④ 첫 클래스. 이름이 없으면 세지 않는다
+  function demoKey(d) {
+    for (var i = 0, a = d.attributes; i < a.length; i++) {
+      var m = /^data-([a-z][a-z0-9-]*)$/.exec(a[i].name), v = m && clean(a[i].value);
+      if (v) return /^(tab|go|erpv|t|v)$/.test(m[1]) ? v : m[1] + '_' + v;
+    }
+    var k = clean(d.getAttribute('aria-controls') || d.id || (d.getAttribute('href') || '').slice(1)); if (k) return k;
+    var p = d.parentElement && d.parentElement.closest('[id]');
+    if (p && clean(p.id)) return clean(p.id) + '_' + [].indexOf.call(d.parentElement.children, d);
+    return clean(d.classList && d.classList[0]);
+  }
+  function demoUi(d) {
+    var k = demoKey(d);
+    if (!k) return;
+    if (framed) { try { var P = W.parent.PSJTrack; if (P && P.relay) P.relay(demo, k); } catch (e) {} return; }
+    ui('demo_ui', k);
   }
   // 대시보드 데모 크게 보기(모달 — app.js openDemo, 링크가 아니라 단추 · 그림에서 연다)
   var modal = D.getElementById('demoModal');
@@ -272,5 +303,8 @@
   if (D.readyState === 'complete') boot(); else addEventListener('load', boot, { once: true });
 
   // 시험 · 진단용(콘솔에서 PSJTrack.state())
-  W.PSJTrack = { state: function () { return { live: live, gtm: gtm, optout: optout, page: page, view: view(), src: src, angle: angle, share: share, cur: cur, depth: depth(), seen: nSeen, entry: entry, clarity: Object.keys(tagged) }; } };
+  W.PSJTrack = {
+    // 포트폴리오 안 iframe 데모가 누른 단추 · 탭을 넘길 때(같은 출처만 부를 수 있음) — 대상 = 「데모이름_단추」
+    relay: function (name, k) { if (live && clean(name) && clean(k)) ui('demo_ui', clean(name) + '_' + clean(k)); },
+    state: function () { return { live: live, framed: framed, gtm: gtm, optout: optout, page: page, view: view(), src: src, angle: angle, share: share, cur: cur, depth: depth(), seen: nSeen, entry: entry, clarity: Object.keys(tagged) }; } };
 })();
