@@ -49,13 +49,19 @@
   (function () { var m = /[?&]share(?:=([^&#]*))?(?:&|#|$)/.exec(location.search), on = !!m && m[1] !== '0';
     try { if (m) { if (on) sessionStorage.setItem('psj-share', '1'); else sessionStorage.removeItem('psj-share'); } on = on || (!m && sessionStorage.getItem('psj-share') === '1'); } catch (e) {}
     if (on) document.documentElement.classList.add('share-view'); })();
+  /* (2026-12-03 본인 「둘 다 고쳐줘」 — 클래리티 CLS 0.45 · 할일 T-52) 부팅 가림: app.js 가 내용을 다 채울 때까지 본문 · 띠배너를 숨겨
+     빈 뼈대가 먼저 보였다가 밀리지 않게 한다(상단 바는 처음부터 보임). 떼는 곳 = app.js 부팅 끝(rAF), 스크립트가 늦거나 멈추면 3초 · 오류 때.
+     JS 가 꺼져 있으면 이 줄이 안 돌아 그대로 보인다. 모양은 style.css 맨 끝 「부팅 가림」 */
+  (function () { var h = document.documentElement, off = function () { h.classList.remove('booting'); };
+    h.classList.add('booting'); setTimeout(off, 3000); addEventListener('error', off); })();
 </script>
 </head>
 <body>
 <!-- (2026-11-26) 키보드로 들어오면 첫 Tab 에 보이는 「본문 바로가기」 — 상단 메뉴를 건너뛴다. 주소(#)는 바꾸지 않는다(app.js wireSkip — 장 넘김 · 방문 분석이 #영문 주소를 읽어서) -->
 <a class="skip" href="#main">본문 바로가기</a>
 
-<header class="mast" id="top">
+<!-- (2026-12-03 T-52) .tight 로 시작 — 넓은 화면 첫 그림이 상단 바 두 줄(97px) → 한 줄(55px)로 밀리지 않게. app.js setMastH 가 부팅 때 떼고 다시 재서 필요할 때만 남긴다 -->
+<header class="mast tight" id="top">
   <div class="shell">
     <a class="id" href="#top" style="text-decoration:none;color:inherit">박성준 <small>Growth Report 2026</small></a>
     <nav aria-label="섹션 바로가기">
@@ -119,7 +125,9 @@
       <div class="mboard-wrap hero-r">
         <div class="mb-h"><h2 id="mbTitle">핵심 과업</h2><span>현 직장 · 입사 후 <span data-auto="tenure">17개월</span> · 26.10 기준</span><a class="mb-more" href="#perf">상세 리포트 ↓</a></div>
         <div class="mboard" id="mboard" aria-labelledby="mbTitle"></div>
-        <div class="hkey"><h3 class="hkey-h" id="hkeyH">핵심 성과</h3><ul class="hk" id="kpis" aria-labelledby="hkeyH"></ul></div>
+        <!-- (2026-12-03 본인 「둘 다 고쳐줘」 — 클래리티 퍼널 F1 8 → 0 · 할일 T-53) 이력서 PDF 링크를 「핵심 성과」 제목 줄 오른쪽에 — 첫 화면 연락처 줄에는 자리가 없어
+             (휴대폰은 줄이 늘어 390×664 밖, 노트북은 첫 화면 배율이 줄어듦) 제목 줄 빈자리에 둔다. JS 가 없어도 보이게 HTML 에 적고, 공유판은 app.js 가 ?share 를 붙인다. 인쇄에선 숨김 -->
+        <div class="hkey"><h3 class="hkey-h" id="hkeyH">핵심 성과</h3><a class="hk-cv" href="resume-pdf.html" target="_blank" rel="noopener nofollow" title="이력서 PDF — 새 창에서 보고 내려받기">이력서 PDF<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 2.5h4.5V7"/><path d="M13.5 2.5 7 9"/><path d="M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3"/></svg></a><ul class="hk" id="kpis" aria-labelledby="hkeyH"></ul></div>
       </div>
     </div>
   </section>

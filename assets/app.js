@@ -31,6 +31,7 @@
     expand: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg>',
     ext: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 2.5h4.5V7"/><path d="M13.5 2.5 7 9"/><path d="M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3"/></svg>',
     top: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 2.5h9"/><path d="M8 13.5V6"/><path d="M4.5 9.5 8 6l3.5 3.5"/></svg>',
+    doc: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 1.5h6l3 3v10h-9z"/><path d="M9.5 1.5v3h3"/><path d="M5.5 8h5M5.5 10.5h5"/></svg>',
   };
 
   /* ------------------------------------------------------------ helpers */
@@ -195,8 +196,11 @@
     /* 첫 화면은 복사 버튼 자리에 업력 요약을 둔다 — 복사 버튼은 맨 아래 연락처에 그대로 (2026-09-19) */
     /* 공유판은 첫 화면 연락처 줄을 통째로 접는다(지역 칩 하나만 남으면 휴대폰에선 그것도 숨겨 빈 줄 — 11-12 연락처 제외 PDF 와 같은 모양) */
     const hc = $('#heroContact'); hc.innerHTML = SHARE ? '' : contactHTML; if (SHARE) hc.style.display = 'none';
-    $('#contact2').innerHTML = contactHTML + copyChip;
+    /* (2026-12-03 T-53) 연락처 절에도 이력서 PDF 칩 — 첫 화면은 「핵심 성과」 제목 줄 링크(index.html .hk-cv). 둘 다 보기 페이지를 새 창으로 · 인쇄에선 숨김 */
+    const cvChip = `<a class="chip cv" href="${shareQ('resume-pdf.html')}" target="_blank" rel="noopener nofollow" title="이력서 PDF — 새 창에서 보고 내려받기">${ICON.doc}<span>이력서 PDF</span></a>`;
+    $('#contact2').innerHTML = contactHTML + copyChip + cvChip;
     if (SHARE) { const tg = $('#contact .tag'); if (tg) tg.textContent = 'Facts';
+      const cv = $('.hk-cv'); if (cv) cv.setAttribute('href', shareQ('resume-pdf.html'));
       const en = $('#enBtn'); if (en) en.href = shareQ(en.getAttribute('href'));
       const pn = $('.printnote b'); if (pn) pn.textContent = 'sjpark-growth.github.io/?share'; }
     $('#heroSum').innerHTML = (() => { let sub = false; return (P.highlights || []).map(h => { // 'gap' 줄부터는 구분선 아래 검은 글씨
@@ -2209,4 +2213,7 @@
   printWrap();   // 인쇄 줄바꿈 묶음 — 다른 beforeprint(차트 다시 그리기 · 요약 옮기기 · 등장 끝내기) 뒤에 돌게 맨 끝에 건다
   onFirstView($('#kpis'), () => setTimeout(() => rollNumbers($('#kpis')), reduceMotion ? 0 : 200), 0.2);
   onFirstView($('#perfChart'), () => drawPerf(true), 0.2);
+  // (2026-12-03 T-52) 부팅 가림 떼기 — 다 그린 뒤 두 프레임째 그림 직전. 첫 프레임에 ResizeObserver 가 건 맞춤(fitHeroScroll · centerHeroRight 의 rAF)이
+  // 같은 프레임에 먼저 적용되게 — 한 프레임만 기다리면 1280×720 에서 첫 화면 배율이 보인 뒤에 바뀌어 0.004 밀렸다. index.html 머리 스크립트 · style.css 맨 끝 「부팅 가림」
+  requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('booting')));
 })();

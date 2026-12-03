@@ -1694,11 +1694,15 @@ body { overflow-x: clip; }
 /* 오른쪽 리포트 칸은 창 높이에 맞춘다 — 글꼴이 넓은 환경(맑은 고딕 등)에서 칸 내용 때문에 첫 화면이 길어지지 않게,
    칸의 높이 계산에서 내용을 빼고(contain: size) 남는 높이 안에서 차트가 줄어든다 */
 @media screen and (min-width: 1101px) { .hero-r { contain: size; } }
-/* 상단 바가 두 줄로 접힐 때(app.js 가 .tight 를 붙인다) — 꼬리표 · 테마 글자를 숨기고 버튼 여백을 줄여 한 줄로 */
-.mast.tight .id small, .mast.tight #themeLabel { display: none; }
-.mast.tight nav { gap: 4px; }
-.mast.tight nav a { padding-inline: 9px; }
-.mast.tight .iconbtn { padding-inline: 9px; }
+/* 상단 바가 두 줄로 접힐 때(app.js 가 .tight 를 붙인다) — 꼬리표 · 테마 글자를 숨기고 버튼 여백을 줄여 한 줄로
+   (2026-12-03 T-52) index.html 이 처음부터 .tight 로 시작한다(첫 그림이 두 줄 → 한 줄로 밀리지 않게 — app.js setMastH 가 부팅 때 다시 잰다).
+   app.js 는 1101px 이상에서만 붙이므로 규칙도 그 폭에만 — 좁은 화면의 첫 그림이 이 규칙을 타지 않게 */
+@media (min-width: 1101px) {
+  .mast.tight .id small, .mast.tight #themeLabel { display: none; }
+  .mast.tight nav { gap: 4px; }
+  .mast.tight nav a { padding-inline: 9px; }
+  .mast.tight .iconbtn { padding-inline: 9px; }
+}
 
 /* ===== (2026-09-27) PDF 빈 장 줄이기 — 글꼴이 넓은 PC(Noto Sans KR 등)에서도 =====
    · 큰 구간(#work · #pillars · #career · #contact)마다 새 장에서 시작하던 것을 풀고 이어서 흘린다 — 글꼴에 따라 구간 끝이
@@ -2937,3 +2941,49 @@ main:focus { outline: none; }
 .tp-ticks .on { color: var(--accent-ink); font-weight: 700; }
 .theme-pop.tp-light .tp-ticks .on { color: var(--ink-3); font-weight: 500; }
 @media print { .theme-pop { display: none !important; } }
+
+/* ======================================================================
+   부팅 가림 (2026-12-03 본인 「둘 다 고쳐줘」 — 클래리티 CLS 0.45 · 할일 T-52)
+   app.js 가 내용을 채우기 전에 빈 뼈대가 먼저 그려졌다가 밀렸다 — 넓은 화면은 상단 바가 두 줄(97px) → 한 줄(.tight 55px)이 되며
+   본문 · 띠배너가 42px 당겨지고, 좁은 화면은 첫 화면 · 핵심 성과 · 요약이 채워지며 아래로 밀렸다(로컬 재현 0.48~0.80).
+   index.html 머리 스크립트가 html.booting 을 달고 app.js 부팅 끝(rAF) · 3초 안전 시계 · 스크립트 오류 때 뗀다.
+   visibility 라 자리는 그대로 — 크기 재기 · ResizeObserver · IntersectionObserver 가 그대로 돈다. display: none 으로 바꾸지 않는다.
+   숨긴 동안 애니메이션은 멈춰 두어(첫 화면 rise 등) 보이는 순간 처음부터 돈다 — ::before · ::after 도(테두리 빛 fxBeam 등. 숨김은 물려받지만
+   멈춤은 물려받지 않아, app.js 가 늦어 3초 시계로 풀린 시험에서 한 바퀴가 숨은 채 끝나 있었다). 화면에만 — 인쇄는 늘 보임.
+   ====================================================================== */
+@media screen {
+  html.booting main, html.booting main *, html.booting .ticker, html.booting .ticker * { visibility: hidden !important; animation-play-state: paused !important; }
+  html.booting main *::before, html.booting main *::after, html.booting .ticker *::before, html.booting .ticker *::after { animation-play-state: paused !important; }
+}
+
+/* ======================================================================
+   이력서 PDF 링크 (2026-12-03 본인 「둘 다 고쳐줘」 — 클래리티 퍼널 F1 「이력서 열기」 8 → 0 · 할일 T-53)
+   이력서 PDF 링크가 바닥글 · 장 넘김 GNB 아래 줄에만 있어 첫 화면에서 보이지 않았다.
+   ① 첫 화면 「핵심 성과」 제목 줄 오른쪽 .hk-cv(index.html — JS 없이도 보임) — 제목 줄 높이(13px × 1.62 ≈ 21px) 안에 들어가게
+     높이 20px 로 잡아 첫 화면 배치 · 핵심 성과 끝 · 첫 화면 배율이 그대로다. 누르는 칸은 ::before 로 30px(넓은 화면 첫 화면 배율 0.8 에서도 24px — 흐름 밖이라 배치 그대로).
+     격자 틈은 링크의 margin 으로 둔다 — 링크가 없는 옛 시안(topics · toggle)은 빈 둘째 칸이 0 이라 제목 줄 선이 예전처럼 끝까지 간다.
+     첫 화면 연락처 줄에 칩을 더하지 않은 것은 자리가 없어서 — 휴대폰은 한 줄이 늘어 390×664 에서 핵심 성과가 밀리고, 넓은 화면은 첫 화면 배율이 줄었다.
+   ② 연락처 절 칩 .chip.cv(app.js renderHero) — 휴대폰 2열 격자에서는 「이메일 복사 | 이력서 PDF」 한 줄(예전엔 이메일 복사 혼자 한 줄),
+     공유판(지역 칩 + 이력서 PDF)은 둘 다 한 줄씩.
+   둘 다 보기 페이지 resume-pdf.html 을 새 창으로(바닥글 링크와 같은 곳 · 공유판은 ?share) — track.js 가 resume_view 로 센다. 인쇄 · PDF 에서는 숨김.
+   격자는 화면에만 — 인쇄의 .hkey 는 예전 세로 흐름 그대로.
+   ====================================================================== */
+@media screen {
+  .hkey { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0; row-gap: 6px; align-items: center; }
+  .hkey > .hkey-h { grid-column: 1; grid-row: 1; min-width: 0; }
+  .hkey > .hk-cv { grid-column: 2; grid-row: 1; margin-left: 8px; }
+  .hkey > .hk { grid-column: 1 / -1; grid-row: 2; }
+}
+.hk-cv { position: relative; display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; height: 20px; padding: 0 8px;
+  border-radius: 6px; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--rule)); background: var(--surface);
+  color: var(--accent-ink); font-size: 12px; font-weight: 700; line-height: 1; letter-spacing: -0.01em; white-space: nowrap; text-decoration: none;
+  transition: background-color .15s, border-color .15s; }
+.hk-cv::before { content: ""; position: absolute; inset: -5px -3px; }
+.hk-cv svg { width: 12px; height: 12px; flex: none; }
+.hk-cv:hover { background: var(--accent-soft); border-color: var(--accent); }
+.hk-cv:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media screen and (max-width: 600px) {
+  #contact2 > .chip.copy { grid-column: auto; }
+  #contact2 > .chip:first-child + .chip.cv { grid-column: 1 / -1; }
+}
+@media print { .hk-cv, .chip.cv { display: none !important; } }
