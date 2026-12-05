@@ -88,13 +88,13 @@ GTM 은 **공개 주소에서만** 받는다(로컬 · 워크트리 · 아티팩
 예: `?src=wanted` · `?src=saramin` · `?src=jobkorea` · `?src=remember` · `?src=hh01`(헤드헌터는 번호로, 대응표는 내 메모에).
 다른 표시와 같이: `?for=performance&src=wanted` · `?share&src=hh01`. `utm_source` 도 같은 칸으로 읽는다. 한 번 들어오면 그 탭에서는 이어 간다 — (2026-11-29) 사이트 안에서 연 새 탭(이력서 보기)까지 30분 안이면 이어 감(localStorage `psj-src-last` · 추적 거부 · 본인 브라우저에서는 쓰지 않음). `?for` 도 같은 규칙.
 
-**(2026-11-29) 새로 만드는 지원 링크 규칙** — 이미 올린 `?src` 링크와 채용 사이트 포트폴리오 칸은 그대로 둔다(바꿀지는 본인이 정한다 — 외부 사이트 수정).
-- 꼴: `?utm_source=<코드>&utm_medium=referral`. 코드: wanted · saramin · jobkorea · remember · linkedin · hh01 · kakao.
+**(2026-11-29) 새로 만드는 지원 링크 규칙** — 이미 올린 `?src` 링크는 그대로 둔다. 채용 사이트 포트폴리오 칸은 2026-12-06 본인 결정으로 이 꼴로 바꿨다(사이트마다 전용 링크 칸만 — 소개 · 자기소개서 본문 속 주소 글자는 그대로).
+- 꼴: `?utm_source=<코드>&utm_medium=referral`. 코드: wanted · saramin · jobkorea · remember · linkedin · jobplanet · catch · incruit · hh01 · kakao(jobplanet · catch · incruit 는 2026-12-06 더함).
 - 공고가 여럿이면 `&utm_campaign=c01` 처럼 뜻 없는 일련 코드. 실제 공고 번호 · URL 조각 · 회사명 · 약칭은 쓰지 않는다(대응은 본인 비공개 메모에만). 세 값 모두 영문 소문자 · 숫자 · _ - 40자 — utm_campaign 은 track.js 가 깎지 않고 GA4 · Clarity 에 그대로 들어간다.
 - `#` 은 맨 끝: `?for=performance&utm_source=wanted&utm_medium=referral#p-cp1` · 공유판 `?share&utm_source=hh01&utm_medium=referral`.
 - 한 링크에 `?src` 와 `utm_source` 를 같이 쓰지 않는다(track.js 가 src 를 먼저 읽어 psj_src 와 GA4 세션 소스가 어긋난다).
 - linkedin(아마 kakao 도)은 매체가 referral 이어도 GA4 기본 채널이 Organic Social 이 된다. naver · daum · google · bing 은 Organic Search 로 묶이므로 검색엔진 이름은 코드로 쓰지 않는다. 지원처 기준 표는 psj_src(srcs)이고 세션 소스 표는 참고다.
-- 같은 지원처가 세션 소스 표에서 세 줄로 갈라질 수 있다: 옛 리퍼러 · 옛 ?src(GTM v8 전에는 직접) · 새 utm. 「직접이 줄고 추천이 늘었다」를 개선으로 읽지 않는다. utm 링크를 처음 뿌린 날 · GTM v8 게시일을 여기 적는다(지금은 둘 다 없음).
+- 같은 지원처가 세션 소스 표에서 세 줄로 갈라질 수 있다: 옛 리퍼러 · 옛 ?src(GTM v8 전에는 직접) · 새 utm. 「직접이 줄고 추천이 늘었다」를 개선으로 읽지 않는다. utm 링크를 처음 뿌린 날 · GTM v8 게시일을 여기 적는다 — **utm 링크를 처음 뿌린 날 2026-12-06 새벽**(saramin · wanted · jobkorea · catch · jobplanet · incruit · remember 의 포트폴리오 칸. 원티드 갈래 이력서는 `?for=<갈래>&utm_source=wanted&utm_medium=referral`). GTM v8 게시일은 아직 안 적음.
 - 시험 방문 링크는 작업 폴더 문서의 규칙대로 — 대시보드는 세션 · 방문자 단위로도 뺀다(2026-11-29~).
 - (v8 에서 시도 → v9 에서 뺌, 0절) `?src` 만 붙은 방문을 GA4 세션 소스로도 넣으려 했으나 Google 태그 설정 표가 요청에 실리지 않아 효과가 없었다 — 세션 소스로 나누려면 utm 링크를 쓴다. 옛 설명:(Google 태그 campaign_source · campaign_medium = 맞춤 JS 변수 — utm_source 가 함께 있으면 덮지 않음).
 
