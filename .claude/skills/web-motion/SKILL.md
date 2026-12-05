@@ -28,7 +28,7 @@ description: 박성준 포트폴리오(이 저장소)의 모션 · 시각 효과
 | 꼬리표 해독 | `fx.js scramble()` (`SCR`) | 영문 · 숫자만 바꾸고 한글은 그대로, 고정폭 글꼴이라 폭이 안 바뀐다. 장 넘김에서는 안 돈다(장 넘김이 절 머리를 복사 · 줄바꿈 공백을 바꿈) |
 | 테두리 빛 | `fx.js beam()` (`BEAM`) · `.fx-beam::after` | 들어올 때 한 바퀴(2.6초 — 11-26 전엔 두 바퀴 4.8초) · 마우스 올리면 다시. `@property --fx-ang` + conic-gradient + mask exclude. 대상에 ::after 가 이미 있으면 쓰지 않는다 |
 | 흐르는 그라데이션 글자 | `fx.js grad()` · `.fx-grad` | 한 번(2.8초 — 11-26 전엔 4.5초) · 마우스 올리면 다시. `.thesis em` 안에 span 을 넣어 글자만 — em 의 형광펜 밑줄 바탕은 그대로. 주기 반복 그라데이션(200% · 0→100%)이라 이음매 없음 |
-| 테마 원형 전환 | `FX.themeSwap(apply, 단추)` ← `app.js wireChrome` | View Transitions 없으면 바로 바뀜 |
+| 테마 원형 전환 | `FX.themeSwap(apply, 단추)` ← `app.js wireChrome` | View Transitions 없으면 바로 바뀜 · 원 퍼짐은 CSS `fxVtIn`(WAAPI 금지 — 「하지 말 것」) |
 | 스크롤 등장 · 빛 번짐 | `app.js wireReveal` · `wireSpot` (11-15) | 첫 화면 밖 카드 · 절 머리. 장 넘김에서는 안 돎 |
 | 숫자 굴림 | `app.js rollNumbers` · `[data-roll-to]` | 인쇄 직전 끝값으로 |
 | 움직임 예산 | `app.js wireAnimBudget`(`LOOPERS` → `.anim-idle`) · fx.js `budget()`(→ `.fx-idle`) | **`.anim-idle` 을 카드에 붙이지 말 것** — 카드 자신의 등장 애니메이션(boardin · rise)까지 멈춰 화면 밖 카드가 투명한 채 굳는다(휴대폰 LIVE DEMO 칸에서 실제로 났다). 효과 층만 멈추는 `.fx-idle` 을 쓴다 |
@@ -142,3 +142,4 @@ node .claude/skills/web-motion/scripts/fx-audit.js --quick          # 빠르게(
 - 내용을 막는 로딩 화면 · 인트로 — 본인이 「첫 화면이 늦게 나온다」를 싫어한다(11-23).
 - 마우스를 따라다니는 장식(고리 · 점 · 빛 꼬리) · 기본 커서 숨기기 — 2026-11-28 하루에 세 번 바꾼 끝에 본인이 「맞춤 화살표」로 정했다(따라오는 고리 = 커서와 둘이 겹침 · 점 표시 = 「너무 별로」 · 기본 커서를 숨기면 메인 스레드가 막힐 때 같이 멈춤). 커서 모양을 바꾸려면 「맞춤 화살표」 그림을 고친다 · 글자 위 시차(parallax) · 숫자 위를 지나가는 빛 띠(읽기 방해).
 - 소리 자동 재생.
+- View Transition 의사 요소(`::view-transition-*`)에 WAAPI(`root.animate(…, { pseudoElement })`) 걸기 — 그 애니메이션이 도는 중에 전환이 건너뛰어지면(새 `startViewTransition` 이 앞 전환을 건너뜀 · 테마 창에서 0.9초 안쪽으로 연달아 고름) Chrome 렌더러가 영구히 멈췄다(2026-12-05 T-50 — 헤드리스 13/13 · 실제 Chrome 158). 전환 애니메이션은 CSS(`@keyframes` + 사용자 정의 속성 — style.css `fxVtIn`)로, 전환 표시(`fx-vt`)는 가장 최근 전환이 끝날 때만 뗀다. 시험: 작업 폴더 `_work\analytics\qa\t50\vt-bisect.js <저장소 루트> base 3`(멈춤 0 이어야).
