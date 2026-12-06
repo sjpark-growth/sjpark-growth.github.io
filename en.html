@@ -80,6 +80,9 @@
   @media screen and (max-width: 600px) { .en-eyebrow { font-size: 12px; } }
   /* (2026-11-23) 공유판(?share) — 메일 · 전화 칩을 숨긴다(화면 · 인쇄 모두) */
   html.share-view .en-chips .ct { display: none; }
+  /* (2026-12-06 본인 「연락처가 없어도 기존 UI 휑하지 않도록」) 공유판에서만 — 메일 · 전화 자리에 「비공개」 칩(본판 .chip.ct-off 와 같은 점선 모양) */
+  .en-chips .ct-off { display: none; border-style: dashed; background: transparent; color: var(--ink-2); }
+  html.share-view .en-chips .ct-off { display: block; }
 </style>
 <script>
   /* 테마: 본판과 같은 저장값(psj-theme)을 먼저 찍어 깜빡임을 막는다 */
@@ -140,6 +143,7 @@
       <ul class="en-chips">
         <li class="ct"><a href="mailto:j1o2o1n7@naver.com">j1o2o1n7@naver.com</a></li>
         <li class="ct">+82 10-8916-5977</li>
+        <li class="ct-off">Contact details withheld · via your recruiter</li>
         <li>Seoul, South Korea</li>
       </ul>
     </div>

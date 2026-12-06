@@ -17,8 +17,11 @@
   const LAST = mLabel(S.months[lastIdx]);   // 차트 끝 달 라벨(「26.10」) — 기준 달이 바뀌어도 손으로 고치지 않게 (2026-11-21)
   /* (2026-11-23) 공유판 — 주소 ?share 면 index.html 머리 스크립트가 html.share-view 를 붙인다. 메일 · 전화를 그리지 않고(화면 · 인쇄 · PDF),
      EN · 이력서 PDF 로 가는 링크에도 ?share 를 이어 붙인다(그 페이지들도 같은 표시로 연락처를 숨김). CLAUDE.md 5-6 */
-  const SHARE = document.documentElement.classList.contains('share-view');
+  /* (2026-12-06) 상단 「연락처 가리기 ↔ 보기」(#shareBtn · wireShareBtn)로 그 자리에서 바뀌므로 let — 연락처를 그리는 곳은 paintContact() 한 곳에서 다시 그린다 */
+  let SHARE = document.documentElement.classList.contains('share-view');
   const shareQ = u => SHARE ? u.replace(/^([^?#]*)(\?[^#]*)?/, (m, p, q) => p + (q ? q + '&share' : '?share')) : u;
+  // 쿼리에서 share 만 빼고(값 있든 없든) 나머지는 그대로 — 「for=md&share」 → 「for=md」
+  const dropShare = q => q.replace(/^\?/, '').split('&').filter(p => p && !/^share(=|$)/.test(p)).join('&');
 
   const ICON = {
     mail: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="3" width="13" height="10" rx="1.5"/><path d="m2 4 6 5 6-5"/></svg>',
@@ -32,6 +35,7 @@
     ext: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 2.5h4.5V7"/><path d="M13.5 2.5 7 9"/><path d="M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3"/></svg>',
     top: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 2.5h9"/><path d="M8 13.5V6"/><path d="M4.5 9.5 8 6l3.5 3.5"/></svg>',
     doc: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 1.5h6l3 3v10h-9z"/><path d="M9.5 1.5v3h3"/><path d="M5.5 8h5M5.5 10.5h5"/></svg>',
+    lock: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>',
   };
 
   /* ------------------------------------------------------------ helpers */
@@ -177,6 +181,98 @@
       if (i > 0) R.profile.highlights.unshift(R.profile.highlights.splice(i, 1)[0]);
     }
   }
+  /* ------------------------------------------------------------ 연락처 (2026-12-06)
+     연락처를 그리는 곳을 한 함수로 — 첫 화면 연락처 줄 · 연락처 절 칩 · 절 꼬리표 · 안내 문장 · 바닥 줄 · 인쇄 안내 주소 · EN / 이력서 보기 링크의 ?share.
+     처음 그릴 때(renderHero)와 상단 「연락처 가리기 ↔ 보기」(setShare)가 부른다.
+     공유판(SHARE)은 메일 · 전화 자리에 「연락처 비공개」 칩을 둔다(본인 「연락처가 없어도 기존 UI 휑하지 않도록」) — 예전엔 첫 화면 연락처 줄을 통째로 접어
+     넓은 화면은 첫 화면 배율이 커지고 휴대폰은 핵심 성과가 올라와, 가리기 ↔ 보기를 오갈 때 첫 화면이 들썩였고 연락처 절은 칩 두 개만 남아 비어 보였다.
+     지역 칩은 .loc — 첫 화면에서 휴대폰 · 인쇄 표지는 뺀다(style.css — 예전 nth-child(3) 규칙과 같은 뜻, 공유판에서는 둘째 칩이라 클래스로) */
+  const ORIG = {};
+  function paintContact() {
+    const P = R.profile;
+    const pin = `<span class="chip loc">${ICON.pin}<span>${P.location}</span></span>`;
+    const off = t => `<span class="chip ct-off">${ICON.lock}<span>${t}</span></span>`;
+    const mailTel = `
+      <a class="chip" href="mailto:${P.email}">${ICON.mail}<span>${P.email}</span></a>
+      <a class="chip" href="tel:${P.phone.replace(/-/g, '')}">${ICON.phone}<span>${P.phone}</span></a>`;
+    /* 첫 화면은 복사 버튼 자리에 업력 요약을 둔다 — 복사 버튼은 맨 아래 연락처에 그대로 (2026-09-19) */
+    $('#heroContact').innerHTML = (SHARE ? off('연락처 비공개 · 담당자를 통해 연락') : mailTel) + pin;
+    const copyChip = SHARE ? '' : `<button class="chip copy" type="button" data-copy="${P.email}">${ICON.copy}<span>이메일 복사</span></button>`;
+    /* (2026-12-03 T-53) 연락처 절에도 이력서 PDF 칩 — 첫 화면은 「핵심 성과」 제목 줄 링크(index.html .hk-cv). 둘 다 보기 페이지를 새 창으로 · 인쇄에선 숨김 */
+    const cvChip = `<a class="chip cv" href="${shareQ('resume-pdf.html')}" target="_blank" rel="noopener nofollow" title="이력서 PDF — 새 창에서 보고 내려받기">${ICON.doc}<span>이력서 PDF</span></a>`;
+    $('#contact2').innerHTML = (SHARE ? off('이메일 · 전화 비공개') : mailTel) + pin + copyChip + cvChip;   // 안내 문장(아래)이 「담당자를 통해」를 말하므로 칩은 짧게
+    const tg = $('#contact .tag'), pn = $('.printnote b');
+    if (tg) { if (ORIG.tag == null) ORIG.tag = tg.textContent; tg.textContent = SHARE ? 'Facts' : ORIG.tag; }
+    if (pn) { if (ORIG.pn == null) ORIG.pn = pn.textContent; pn.textContent = SHARE ? ORIG.pn + '/?share' : ORIG.pn; }
+    $('#contact-lede').textContent = SHARE ? `${P.role} · ${P.career}. 연락은 담당자를 통해 부탁드립니다.`   /* 원래 문장보다 길면 요약 PDF 끝에 빈 장이 생겼다(7 → 8장, 11-23) */
+      : `${P.role} · ${P.career}. 편하게 연락 주세요 — 메일이 가장 빠릅니다.`;
+    const fl = $('#footLine');
+    if (fl) fl.innerHTML = `© ${P.name} · 2026` + (SHARE ? '' : `<span class="fsep">/</span><a href="mailto:${P.email}">${P.email}</a><span class="fsep">/</span><a href="tel:${P.phone.replace(/-/g, '')}">${P.phone}</a>`) +
+      `<span class="foot-cv"><span class="fsep">/</span><a href="${shareQ('resume-pdf.html')}" target="_blank" rel="noopener nofollow" title="이력서 PDF — 새 창에서 보고 내려받기">이력서 PDF</a></span>`;   /* (11-22) 가린판 이력서(회사명 가림 · 연락처 제외) — GNB 아래 줄(topics.js tm-copy)과 같은 곳. (11-22 둘째, 본인 「클릭 시 새 페이지에서 보이게 하고 거기서 다운로드」) 바로 받지 않고 보기 페이지 resume-pdf.html 을 새 창으로 */
+    // EN · 이력서 보기로 가는 링크(상단 EN · 첫 화면 .hk-cv · 장 넘김 GNB 아래 줄 topics.js tm-copy 포함)에 ?share 를 붙이거나 뗀다 — 그 페이지들도 같은 표시로 연락처를 숨긴다
+    $$('a[href^="en.html"], a[href^="resume-pdf.html"]').forEach(a => {
+      const h = a.getAttribute('href'), i = h.search(/[?#]/), base = i < 0 ? h : h.slice(0, i), rest = i < 0 ? '' : h.slice(i);
+      const hash = (/#.*$/.exec(rest) || [''])[0];
+      let q = dropShare(rest.replace(/#.*$/, '')); if (SHARE) q = q ? q + '&share' : 'share';
+      a.setAttribute('href', base + (q ? '?' + q : '') + hash);
+    });
+  }
+
+  /* (2026-12-06 본인 「헤드헌터를 위한 연락처 보기 버튼 — 이메일과 연락처 등 개인 연락처 가려서 볼 수 있게」 · 「연락처 가리기 버튼 추가 테스트」)
+     상단 #shareBtn — 누르면 그 자리에서 공유판 ↔ 본판. 페이지를 새로 읽지 않고(보던 자리 · 장 넘김 그대로) paintContact 로 연락처만 다시 그리고,
+     주소의 ?share 를 붙이거나 뗀다(replaceState — 뒤로 가기 기록은 그대로). 그 주소를 그대로 보내면 받는 쪽도 연락처 없이 보고, 그 상태로 PDF 를 저장하면 「연락처제외」 PDF.
+     가린 탭에는 psj-share-by=btn 을 적어 새로고침해도 「연락처 보기」가 남는다. ?share 주소로 처음 연 탭은 단추가 없다(index.html 머리 · html.share-lock).
+     글자(「연락처 가리기」 · 「연락처 보기」)와 아이콘은 CSS 가 html.share-view 로 고른다(style.css 맨 끝 「연락처 가리기」) — 여기서는 읽기 프로그램 이름 · 풍선 도움말 · 알림만 */
+  function setShare(on) {
+    const root = document.documentElement;
+    SHARE = on;
+    root.classList.toggle('share-view', on); root.classList.remove('share-lock');
+    try { if (on) { sessionStorage.setItem('psj-share', '1'); sessionStorage.setItem('psj-share-by', 'btn'); } else { sessionStorage.removeItem('psj-share'); sessionStorage.removeItem('psj-share-by'); } } catch (e) {}
+    try { let q = dropShare(location.search); if (on) q = q ? q + '&share' : 'share';
+      history.replaceState(history.state, '', location.pathname + (q ? '?' + q : '') + location.hash); } catch (e) {}
+    paintContact();
+    document.dispatchEvent(new CustomEvent('psj:share', { detail: on }));   // track.js — 이후 이벤트의 psj_share
+  }
+  function wireShareBtn() {
+    const b = $('#shareBtn'); if (!b) return;
+    const name = () => {
+      b.setAttribute('aria-label', SHARE ? '연락처 보기' : '연락처 가리기');   // 휴대폰 · 장 넘김은 아이콘만이라 글자가 읽히지 않는다
+      b.title = SHARE ? '가린 이메일 · 전화를 다시 보이게 합니다' : '이메일 · 전화를 가린 화면으로 바꿉니다 — 바뀐 주소를 보내거나 PDF 로 저장하면 연락처 없이 보입니다';
+    };
+    name();
+    // 알림 — 가린 뒤 「주소 복사」(헤드헌터가 바로 보낼 수 있게). 상단 바 아래 작은 상자 · 읽기 프로그램에는 status. 마우스 · 초점이 있으면 닫지 않는다
+    const toast = el('div', { class: 'sv-toast', role: 'status', 'aria-live': 'polite' });
+    document.body.appendChild(toast);
+    let tT = 0;
+    const hide = () => { clearTimeout(tT); if (toast.contains(document.activeElement)) b.focus({ preventScroll: true }); toast.classList.remove('on'); };
+    const arm = ms => { clearTimeout(tT); tT = setTimeout(hide, ms); };
+    toast.addEventListener('mouseenter', () => clearTimeout(tT));
+    toast.addEventListener('mouseleave', () => { if (toast.classList.contains('on') && !toast.contains(document.activeElement)) arm(3000); });
+    toast.addEventListener('focusin', () => clearTimeout(tT));
+    toast.addEventListener('focusout', e => { if (!toast.contains(e.relatedTarget)) arm(3000); });
+    toast.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); hide(); } });   // 초점은 hide() 가 단추로 돌린다
+    toast.addEventListener('click', async e => {
+      if (e.target.closest('.sv-x')) { hide(); return; }
+      const c = e.target.closest('.sv-copy'); if (!c) return;
+      const url = location.href.replace(/#.*$/, '');
+      try { await navigator.clipboard.writeText(url); c.textContent = '복사됨'; }
+      catch (err) { const t = document.createElement('code'); t.textContent = url; c.replaceWith(t); }   // 복사가 막힌 브라우저 — 주소를 글자로 보여 직접 고르게
+    });
+    const say = on => {
+      toast.innerHTML = (on
+        ? '<p><b>연락처를 가렸습니다.</b> 지금 주소를 보내거나 PDF 로 저장하면 이메일 · 전화 없이 보입니다.</p><button type="button" class="sv-copy">주소 복사</button>'
+        : '<p><b>연락처를 다시 보이게 했습니다.</b></p>') + '<button type="button" class="sv-x" aria-label="알림 닫기">×</button>';
+      toast.classList.add('on'); arm(on ? 9000 : 3000);
+    };
+    /* 키보드로 눌렀으면(click detail 0 — Enter · Space) 가린 뒤 「주소 복사」로 초점을 옮긴다 — 알림은 body 끝이라 Tab 으로는 페이지 전체를 지나야 닿았다(교차 검증 12-06).
+       초점이 알림 안에 있는 동안은 닫히지 않고, 나가면 3초 뒤 · Esc · × 는 바로 닫히며 초점은 단추로. 마우스로 누르면 초점을 옮기지 않는다(9초 뒤 저절로 닫히게) */
+    b.addEventListener('click', e => {
+      setShare(!SHARE); name(); say(SHARE);
+      if (SHARE && e.detail === 0) { const c = toast.querySelector('.sv-copy'); if (c) c.focus({ preventScroll: true }); }
+    });
+    addEventListener('beforeprint', hide);
+  }
+
   /* ------------------------------------------------------------ hero */
   function renderHero() {
     const P = R.profile;
@@ -187,27 +283,10 @@
     if (P.kicker) $('#h-kicker').textContent = P.kicker; else $('#h-kicker').remove();
     const ph = $('#h-photo');
     if (P.photo) { ph.src = P.photo; ph.addEventListener('error', () => ph.closest('.portrait').remove()); } else ph.closest('.portrait').remove();
-    const pin = `<span class="chip">${ICON.pin}<span>${P.location}</span></span>`;
-    const contactHTML = SHARE ? pin : `
-      <a class="chip" href="mailto:${P.email}">${ICON.mail}<span>${P.email}</span></a>
-      <a class="chip" href="tel:${P.phone.replace(/-/g, '')}">${ICON.phone}<span>${P.phone}</span></a>
-      ${pin}`;
-    const copyChip = SHARE ? '' : `<button class="chip copy" type="button" data-copy="${P.email}">${ICON.copy}<span>이메일 복사</span></button>`;
-    /* 첫 화면은 복사 버튼 자리에 업력 요약을 둔다 — 복사 버튼은 맨 아래 연락처에 그대로 (2026-09-19) */
-    /* 공유판은 첫 화면 연락처 줄을 통째로 접는다(지역 칩 하나만 남으면 휴대폰에선 그것도 숨겨 빈 줄 — 11-12 연락처 제외 PDF 와 같은 모양) */
-    const hc = $('#heroContact'); hc.innerHTML = SHARE ? '' : contactHTML; if (SHARE) hc.style.display = 'none';
-    /* (2026-12-03 T-53) 연락처 절에도 이력서 PDF 칩 — 첫 화면은 「핵심 성과」 제목 줄 링크(index.html .hk-cv). 둘 다 보기 페이지를 새 창으로 · 인쇄에선 숨김 */
-    const cvChip = `<a class="chip cv" href="${shareQ('resume-pdf.html')}" target="_blank" rel="noopener nofollow" title="이력서 PDF — 새 창에서 보고 내려받기">${ICON.doc}<span>이력서 PDF</span></a>`;
-    $('#contact2').innerHTML = contactHTML + copyChip + cvChip;
-    if (SHARE) { const tg = $('#contact .tag'); if (tg) tg.textContent = 'Facts';
-      const cv = $('.hk-cv'); if (cv) cv.setAttribute('href', shareQ('resume-pdf.html'));
-      const en = $('#enBtn'); if (en) en.href = shareQ(en.getAttribute('href'));
-      const pn = $('.printnote b'); if (pn) pn.textContent = 'sjpark-growth.github.io/?share'; }
+    paintContact();
     $('#heroSum').innerHTML = (() => { let sub = false; return (P.highlights || []).map(h => { // 'gap' 줄부터는 구분선 아래 검은 글씨
       const sep = h[2] === 'gap' && !sub ? '<li class="hs-sep" aria-hidden="true"></li>' : ''; if (h[2] === 'gap') sub = true;
       return `${sep}<li${sub ? ' class="sub"' : ''}><b class="hs-k">${h[0]}</b><span>${h[1]}</span></li>`; }).join(''); })();
-    $('#contact-lede').textContent = SHARE ? `${P.role} · ${P.career}. 연락은 담당자를 통해 부탁드립니다.`   /* 원래 문장보다 길면 요약 PDF 끝에 빈 장이 생겼다(7 → 8장, 11-23) */
-      : `${P.role} · ${P.career}. 편하게 연락 주세요 — 메일이 가장 빠릅니다.`;
     // 요약 띠
     $('#h-lede').innerHTML = P.lede;
     $('#h-now').innerHTML = P.now.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
@@ -1622,9 +1701,7 @@
     const sec = (h, list) => `<section><h3>${h}</h3><dl>${list.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></section>`;
     $('#factGrid').innerHTML = (F.seeking && F.seeking.length ? sec('찾고 있는 자리', F.seeking) : '') + sec('자격', F.certs) + sec('학력 · 교육', F.edu) + sec('기타', F.etc);
     const fa = $('#f-asof'); if (fa) fa.textContent = R.config.asOf;
-    const fl = $('#footLine'); const Pf = R.profile;
-    if (fl) fl.innerHTML = `© ${Pf.name} · 2026` + (SHARE ? '' : `<span class="fsep">/</span><a href="mailto:${Pf.email}">${Pf.email}</a><span class="fsep">/</span><a href="tel:${Pf.phone.replace(/-/g, '')}">${Pf.phone}</a>`) +
-      `<span class="foot-cv"><span class="fsep">/</span><a href="${shareQ('resume-pdf.html')}" target="_blank" rel="noopener nofollow" title="이력서 PDF — 새 창에서 보고 내려받기">이력서 PDF</a></span>`;   /* (11-22) 가린판 이력서(회사명 가림 · 연락처 제외) — GNB 아래 줄(topics.js tm-copy)과 같은 곳. (11-22 둘째, 본인 「클릭 시 새 페이지에서 보이게 하고 거기서 다운로드」) 바로 받지 않고 보기 페이지 resume-pdf.html 을 새 창으로 */
+    // 바닥 줄(© · 메일 · 전화 · 이력서 PDF)은 paintContact() 가 그린다(2026-12-06 — 연락처 가리기 ↔ 보기로 다시 그리게)
   }
 
   /* ------------------------------------------------------------ 직무점수 */
@@ -1866,8 +1943,9 @@
     /* (2026-09-26) 넓은 화면인데 메뉴가 두 줄로 접히면(글자 폭이 넓은 맑은 고딕 등) 첫 화면이 그만큼 밀린다 —
        그때만 이름 옆 꼬리표를 숨기고 버튼 여백을 줄여 한 줄로 되돌린다 */
     const setMastH = () => {
-      mast.classList.remove('tight');
-      if (innerWidth > 1100 && mast.offsetHeight > 64) mast.classList.add('tight');
+      mast.classList.remove('tight', 'tight2');
+      /* (2026-12-06) 그래도 두 줄이면 「연락처 가리기」 글자까지 뺀다(.tight2 — 아이콘만, style.css 맨 끝). 장 넘김 넓은 화면(세로 GNB)은 늘 붙지만 거기선 원래 아이콘만 */
+      if (innerWidth > 1100 && mast.offsetHeight > 64) { mast.classList.add('tight'); if (mast.offsetHeight > 64) mast.classList.add('tight2'); }
       const v = mast.offsetHeight + 'px', rs = document.documentElement.style;
       if (rs.getPropertyValue('--mast-h') !== v) { rs.setProperty('--mast-h', v); dispatchEvent(new Event('psj-masth')); }
     };
@@ -2203,6 +2281,7 @@
   renderScores();
   wireSaveDefs();
   wireChrome();
+  wireShareBtn();
   wireAnimBudget();
   wireReplay();
   wireSkip();

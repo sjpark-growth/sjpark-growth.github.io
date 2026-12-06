@@ -307,6 +307,11 @@
     cur = null; setTimeout(function () { if (v === 'deck') deckNow('toggle'); else onScroll(); }, 50);
   });
 
+  // (2026-12-06) 연락처 가리기 ↔ 보기(app.js setShare) — 이후 이벤트의 psj_share 를 바꾼다. psj_ctx(열기)는 다시 넣지 않는다(GA4 psj_open 이 두 번 세지 않게).
+  // Clarity share 태그는 쌓이므로(위 설명) on 이 한 번이라도 들어가면 「이 세션에서 가려 본 적 있음」
+  // 데이터 영역에는 event 없이 값만 넣는다 — GTM 이 기억한 psj_share(열 때 값)를 바꿔 뒤 이벤트(psj_click · psj_section · psj_leave)에 새 값이 실리게. 태그는 안 돈다
+  D.addEventListener('psj:share', function (e) { share = e.detail ? 'on' : 'off'; push({ psj_share: share }); once('share', share); });
+
   /* ---------- 떠날 때(탭 숨김 · 닫기) — 마지막으로 본 곳 · 깊이 · 머문 시간 ---------- */
   function hidden() {
     if (visAt) { dwell += now() - visAt; visAt = 0; }
@@ -378,7 +383,9 @@
     if (el.tagName === 'A' && /^#[A-Za-z]/.test(h)) return ui('nav', h.slice(1));
     // (2026-11-30) 테마 창(app.js wireChrome — 11-28 다크 기본) 안 고르기 — theme_dark · theme_light · theme_system. 창 열기는 아래 theme
     if (el.tagName === 'BUTTON' && el.hasAttribute('data-t') && el.closest('#themePop')) return ui('ui', 'theme_' + el.getAttribute('data-t'));
-    var u = el.tagName !== 'BUTTON' ? '' : el.id === 'themeBtn' ? 'theme' : el.id === 'labelBtn' ? 'perf_labels' : el.id === 'tableBtn' ? 'perf_table'
+    // (2026-12-06) 상단 「연락처 가리기 ↔ 보기」(app.js wireShareBtn) — 이 듣개가 먼저(capture) 돌아 누르기 전 상태로 이름을 정한다 · 가린 뒤 알림의 「주소 복사」
+    var u = el.tagName !== 'BUTTON' ? '' : el.id === 'shareBtn' ? (root.classList.contains('share-view') ? 'contact_show' : 'contact_hide') : el.classList.contains('sv-copy') ? 'share_link_copy'
+      : el.id === 'themeBtn' ? 'theme' : el.id === 'labelBtn' ? 'perf_labels' : el.id === 'tableBtn' ? 'perf_table'
       : el.getAttribute('data-view') ? 'perf_view_' + el.getAttribute('data-view') : el.id === 'toolMoreBtn' ? 'tools_more'
       : el.classList.contains('how-tg') ? 'how_toggle' : el.classList.contains('tip-chip') ? 'tip_chip' : el.classList.contains('sk-more') ? 'skills_more'
       : el.classList.contains('pbtn') || el.classList.contains('bigplay') ? 'motion_play' : el.classList.contains('pg-help') ? 'guide' : '';
