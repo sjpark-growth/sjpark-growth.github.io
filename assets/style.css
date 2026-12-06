@@ -3047,3 +3047,68 @@ html.share-lock #shareBtn { display: none !important; }
 html.tm-wide .sv-toast { top: 16px; }
 @media (prefers-reduced-motion: reduce) { .sv-toast, .sv-toast.on { transition: none; transform: none; } }
 @media print { .sv-toast { display: none !important; } }
+
+/* ===== (2026-12-06) PDF 쪽 맞춤 4차 — 본인 「PDF 페이지네이션 최적화 한 번 더」 =====
+   실측(헤드리스 · A4): 이 PC(Noto Sans KR) 전체 16 · 요약 7장이지만 보통 윈도 PC 글꼴(맑은 고딕)에서는 전체 17 · 요약 8장이었다.
+   원인: 통째로 넘어가는 큰 덩어리 — ① 「기간 비교」 표 405px(쪽의 39%)가 차트와 함께 다음 쪽으로 가 2쪽 아래 36% 가 비고,
+   맑은 고딕에서는 제목 + 차트 + 표가 한 쪽을 넘어 3 · 4쪽이 반씩 비었다 ② 직무점수 세 칸이 위아래로 쌓여 531px
+   ③ 참고 자료 4열 3줄 850px. 모두 인쇄에서만 — 화면 · 1쪽 표지는 그대로 */
+.cmp-t { display: none; }   /* 인쇄용 가로 표(app.js renderCmp) — 화면에서는 세로 표만 */
+@media print {
+  /* ① 기간 비교 — 세로 표(기간 5줄 × 두 줄씩) 대신 같은 값을 옆으로 눕힌 가로 표(기간 5칸 × 지표 줄, 약 150px)를 차트 앞에 둔다.
+     대시보드 뒤 남는 자리에 성과 절 머리 + 이 표가 들어가고, 차트 → 네 단계 카드가 다음 쪽에서 붙는다(차트의 ①~④ 바로 아래 카드) */
+  .perf { display: flex !important; flex-direction: column; }
+  .perf > .cmp { order: -1; margin: 0 0 8pt !important; padding: 7pt 11pt 6pt; }
+  .cmp h3 { margin: 0 0 2pt; font-size: 10.5pt; }
+  #cmpTable { display: none !important; }
+  .cmp-t { display: table !important; width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9pt; }
+  .cmp-t th, .cmp-t td { padding: 2.5pt 4pt; border-bottom: 1px solid var(--rule); text-align: right; vertical-align: bottom; line-height: 1.3; }
+  .cmp-t th:first-child { width: 15%; text-align: left; }
+  .cmp-t thead th { font-size: 8.5pt; font-weight: 700; color: var(--ink-2); }
+  .cmp-t thead th small { display: block; font-size: 8pt; font-weight: 400; color: var(--ink-3); }
+  .cmp-t tbody th { font-size: 8.5pt; font-weight: 600; color: var(--ink-3); }
+  .cmp-t td .num { font-size: 12pt; font-weight: 600; }
+  .cmp-t td .delta { display: inline; margin-left: 3pt; font-size: 8pt; }
+  .cmp-t .is-before, .cmp-t td.is-before .num { color: var(--ink-3); }
+  .cmp-t td.is-now .num { color: var(--accent-ink); font-weight: 800; }
+  .cmp .note { margin-top: 3pt !important; padding-top: 0 !important; font-size: 8pt; }
+  .perf > .panel:not(.cmp) { margin: 0; }
+
+  /* ② 직무점수 — 세 칸을 나란히(링 · 이름 한 줄, 그 아래 근거 · 칩). 한 줄짜리라 칸 사이에서 쪽이 나뉠 일이 없다 */
+  .scoregrid { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6pt; }
+  .scoregrid > .score + .score { margin-top: 0; }
+  .score { grid-template-columns: 44px minmax(0, 1fr) !important; gap: 3pt 8pt !important; align-items: center; align-content: start; padding: 7pt 8pt !important; }
+  .score .sb { display: contents; }
+  .score .ring { width: 44px !important; height: 44px !important; grid-row: 1; }
+  .score .rn .shine { font-size: 15px !important; }
+  .score .rn small { font-size: 8px; margin-bottom: 2px; }
+  .score .sb h4 { grid-row: 1; grid-column: 2; margin: 0; font-size: 11pt; }
+  .score .sb p, .score .sb ul { grid-column: 1 / -1; }
+  .score .sb p { margin: 2pt 0 0; font-size: 8.5pt; line-height: 1.5; }
+
+  /* ④ 경력 카드 묶음 · 카드 — 인쇄에서 격자(grid)면 크롬이 쪽 끝에 조금 모자란 카드를 쪼개지 않고 통째로 다음 쪽으로 민다
+     (둘째 회사 481px 가 남은 470px 에 못 들어가 쪽 절반이 비었다). 블록으로 쌓아 카드 안 줄(목록 한 줄) 사이에서 나뉘게 한다 — 간격은 격자 때와 같게 */
+  #career .jobs { display: block !important; }
+  #career .jobs > .job + .job { margin-top: 14px; }
+  #career .job { display: block !important; }
+  #career .job > .job-main { margin-top: 18px; }
+  /* 주요 업무 카드 묶음도 같은 까닭으로 블록(카드는 통째로 넘김 그대로 — 격자 행 계산 때문에 남은 자리에 들어가는 카드까지 밀렸다) */
+  #work .projects { display: block !important; }
+  #work .projects > .proj + .proj { margin-top: 8pt; }
+  .proj .proj-body { row-gap: 4pt !important; padding: 8pt 12pt !important; }
+  .proj .proj-body > .how { gap: 3pt !important; line-height: 1.45 !important; }
+
+  /* ⑤ 역량 카드 넷 — 안쪽 여백 · 줄 간격만 한 단계(카드당 약 8px). 요약 PDF 2쪽에서 카드 넷 뒤 도구 칩 첫 줄(115px)이
+     4px 모자라 다음 쪽으로 가며 2쪽 아래 13% 가 비고, 맑은 고딕 요약 PDF 마지막 장이 97% 로 아슬아슬했다 */
+  .pillars { gap: 5pt !important; }
+  .pillar { padding: 7pt 12pt !important; row-gap: 2pt; }
+  .pillar > p { line-height: 1.5; }
+  #toolRow { margin-top: 12px; }
+
+  /* ③ 참고 자료 — 4열 3줄 → 6열 2줄 */
+  .archive { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: 5pt !important; }
+  .arc figcaption { padding: 4pt 5pt 5pt; gap: 1pt; }
+  .arc figcaption b { font-size: 8pt; line-height: 1.35; }
+  .arc figcaption span { font-size: 7.5pt; }
+  .arc .kind { font-size: 7px; top: 3px; left: 3px; padding: 1px 4px; }
+}

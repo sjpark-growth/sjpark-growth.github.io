@@ -1271,21 +1271,29 @@
     const c = v.cmp;
     const b0 = c.cols.map(([, get]) => get(P.B));
     const head = `<thead><tr><th>기간</th>${c.cols.map(([h]) => `<th>${h}</th>`).join('')}</tr></thead>`;
+    const cell = (k, ci) => {
+      const val = c.cols[ci][1](P[k]);
+      let delta = '';
+      if (c.deltaCol === ci && k !== 'B' && val != null && b0[ci] != null) {
+        const dv = val - b0[ci]; const good = c.lowerIsBetter ? dv < 0 : dv > 0;
+        const txtD = c.deltaUnit === '%p' ? `${dv > 0 ? '+' : ''}${nf(dv, c.dec)}%p` : `${dv > 0 ? '+' : ''}${nf(dv / b0[ci] * 100, 0)}%`;
+        delta = `<div class="delta ${good ? 'up' : 'down'}">${good ? '▲' : '▼'} ${txtD.replace('-', '−')}</div>`;
+      }
+      return `<span class="num">${nf(val, c.dec)}</span>${delta}`;
+    };
+    const rowCls = k => k === 'B' ? 'is-before' : k === 'MTD' ? 'is-now' : '';
     const body = PKEYS.map(k => {
       const p = P[k];
-      const cells = c.cols.map(([, get], ci) => {
-        const val = get(p);
-        let delta = '';
-        if (c.deltaCol === ci && k !== 'B' && val != null && b0[ci] != null) {
-          const dv = val - b0[ci]; const good = c.lowerIsBetter ? dv < 0 : dv > 0;
-          const txtD = c.deltaUnit === '%p' ? `${dv > 0 ? '+' : ''}${nf(dv, c.dec)}%p` : `${dv > 0 ? '+' : ''}${nf(dv / b0[ci] * 100, 0)}%`;
-          delta = `<div class="delta ${good ? 'up' : 'down'}">${good ? '▲' : '▼'} ${txtD.replace('-', '−')}</div>`;
-        }
-        return `<td><span class="num">${nf(val, c.dec)}</span>${delta}</td>`;
-      }).join('');
-      return `<tr class="${k === 'B' ? 'is-before' : k === 'MTD' ? 'is-now' : ''}"><td>${p.name}<div style="font-size:11.5px;color:var(--ink-3)">${p.span}</div></td>${cells}</tr>`;
+      const cells = c.cols.map((_, ci) => `<td>${cell(k, ci)}</td>`).join('');
+      return `<tr class="${rowCls(k)}"><td>${p.name}<div style="font-size:11.5px;color:var(--ink-3)">${p.span}</div></td>${cells}</tr>`;
     }).join('');
     $('#cmpTable').innerHTML = head + `<tbody>${body}</tbody>`;
+    /* (2026-12-06 본인 「PDF 페이지네이션 최적화 한 번 더」) 인쇄용 가로 표 — 기간 5칸 × 지표 줄. 같은 값 · 같은 증감을 옆으로 눕힌 것.
+       세로 표(약 400px)가 대시보드 뒤 남는 자리에 못 들어가 PDF 2쪽 아래 1/3 이 비었다 → 인쇄에서는 이 표만 보인다(style.css 「PDF 쪽 맞춤 4차」) */
+    let tt = $('#cmpTableT');
+    if (!tt) { tt = document.createElement('table'); tt.id = 'cmpTableT'; tt.className = 'cmp-t'; $('#cmpTable').after(tt); }
+    tt.innerHTML = `<thead><tr><th>기간</th>${PKEYS.map(k => `<th class="${rowCls(k)}">${P[k].name}<small>${P[k].span}</small></th>`).join('')}</tr></thead>`
+      + `<tbody>${c.cols.map(([h], ci) => `<tr><th scope="row">${h}</th>${PKEYS.map(k => `<td class="${rowCls(k)}">${cell(k, ci)}</td>`).join('')}</tr>`).join('')}</tbody>`;
     $('#cmpNote').textContent = c.note + (c.deltaCol != null ? ' · 증감은 입사 전 6개월 대비' : '');
   }
 
@@ -2222,7 +2230,7 @@
       /* 띄어쓰기 없이 붙은 조사 · 기호 — 「1,384%로」 「국가데이터처)보다」 「2배+」 「응답(답변율」이 낱말 가운데서 꺾였다(keep-all 이어도 % · ) · + · ( 앞뒤는 끊길 수 있다).
          그 낱말만 인쇄하는 동안 span.pw-nw(white-space: nowrap)로 감싼다. 낱말 잇기 문자(U+2060)는 PDF 글자에 섞여 나와(187곳 — 붙여 넣기 · 채용 시스템 검색이 깨짐) 쓰지 않는다.
          좁은 숫자 칸(.facts)의 「이화에스엠피(스포틀러)」 같은 긴 낱말은 감싸면 칸을 넘쳐 여는 괄호 규칙에서 뺀다 */
-      const NW = /[%\d)][가-힣+]|[가-힣]\+/, NWP = /[가-힣]\(/, list = [];   // 숫자 + 한글(「1.5명분」)도 넣는다 — 빼 보니(span 316 → 75개) 숫자 칸 꺾임 · 괄호 갈라짐이 1곳씩 늘었다(keep-all 이어도 숫자와 한글 사이는 꺾일 수 있다, 11-23 실측)
+      const NW = /[%\d)][가-힣+]|[가-힣]\+/, NWP = /[가-힣]\(|[가-힣]·[가-힣]/, list = [];   // (2026-12-06) 띄어쓰기 없는 「유입·결제」 「네이버·쿠팡·컬리」도 — 맑은 고딕에서 「·」 앞에서 꺾였다(참고 자료 6열 그림 설명). 좁은 숫자 칸(.facts)은 빼는 쪽(NWP)   // 숫자 + 한글(「1.5명분」)도 넣는다 — 빼 보니(span 316 → 75개) 숫자 칸 꺾임 · 괄호 갈라짐이 1곳씩 늘었다(keep-all 이어도 숫자와 한글 사이는 꺾일 수 있다, 11-23 실측)
       const w2 = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: t => (t.parentElement && !t.parentElement.closest(SKIP) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
       for (let t; (t = w2.nextNode());) list.push(t);
       list.forEach(t => {
