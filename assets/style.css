@@ -3112,3 +3112,31 @@ html.tm-wide .sv-toast { top: 16px; }
   .arc figcaption span { font-size: 7.5pt; }
   .arc .kind { font-size: 7px; top: 3px; left: 3px; padding: 1px 4px; }
 }
+
+/* ===== (2026-12-07) PDF 쪽 맞춤 5차 — 경력 카드 꼬리 외톨이 =====
+   4차 뒤 실측(헤드리스 · A4): 장 수는 맞지만 경력 카드(업무 | 성과 두 칸)의 성과 칸 끝 2~5줄만 다음 쪽 맨 위로 넘어가
+   왼쪽 칸이 빈 조각이 남았다 — Noto 전체 11 · 12쪽 · 요약 5쪽, 맑은 고딕 전체 11쪽 · 요약 6쪽.
+   ① 카드 목록 줄 간격을 한 단계 좁혀(글자 크기 그대로) 카드 끝을 앞 쪽 안으로 ② 업무 | 성과 두 칸을 격자 → flex —
+   격자 한 줄은 쪽 끝에서 통째로 넘어가(맑은 고딕 요약: 회사 머리만 4쪽에 남고 두 칸이 5쪽으로 · 약 25% 빈칸) flex 라야 두 칸이 같이 나뉜다.
+   결과(Noto · 맑은 고딕 × 전체 · 요약 · 공유판): 장 수 15 · 7 그대로, 한 칸만 넘어온 외톨이 0 · 머리만 남은 카드 0.
+   남은 것: 전체 PDF 의 현 직장 카드 끝 「관련 사례」 링크 두 줄만 11쪽 맨 위로 넘어간다(두 글꼴 — 카드 아래 안쪽 여백까지 약 70px 가 모자람,
+   더 좁히면 다른 쪽이 어긋나 둠) */
+@media print {
+  .job-main ul { gap: 3px !important; }
+  .job-main li { line-height: 1.42; }
+  .job-main .groups { display: flex !important; gap: 14px 26px; align-items: flex-start; }
+  .job-main .groups > * { flex: 1 1 0; min-width: 0; }
+  .job-main .see { margin-top: 6px; }
+  /* 전체 PDF 만: 현 직장 카드 마지막 항목 끝 1~2줄이 다음 쪽으로 넘어갔다(두 글꼴) → 바로 위 「팀장에서 실무자로」 상자를 낮춰 항목은 앞 쪽에 넣는다
+     (「관련 사례」 줄만 남음 — 위 머리 설명). 요약 PDF 는 위 줄 간격만으로 외톨이 0 — 거기까지 바꾸면 다시 어긋난다 */
+  body:not(.print-short) .cnote { padding: 12px 18px; gap: 3px; margin-bottom: 12px; }
+  body:not(.print-short) .cnote .cp { line-height: 1.55; font-size: 14.5px; }
+  body:not(.print-short) .cnote .ca { font-size: 24px; }
+  body:not(.print-short) #career .job > .job-main { margin-top: 10px; }
+  body:not(.print-short) .job-main .scope { margin-bottom: 7px; }
+  /* 가장 짧은 마지막 회사 카드(성과 한 묶음)는 나누지 않는다 — 요약 PDF 에서 머리만 앞 쪽에 남고 성과 두 줄이 다음 쪽으로 갔다 */
+  #career .jobs > .job:last-child { break-inside: avoid !important; }   /* 1717줄 .job { break-inside: auto !important } 를 이긴다 */
+  /* 전체 PDF: 위 손질로 경력이 당겨지며 참고 자료 사진 두 줄이 쪽 사이에서 갈리고 마지막 장에 인적 사항만 남았다 →
+     참고 자료를 새 쪽에서 시작해 4차 때의 뒤쪽 배치(참고 자료 + 원칙 / 핵심 요약 + 연락처 / 직무점수 + 인적 사항)로 */
+  body:not(.print-short) #archive { break-before: page; }
+}
