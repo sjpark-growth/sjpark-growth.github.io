@@ -347,7 +347,7 @@
   var KEY = /^(resume_(view|open|download)|email_(click|copy)|phone_click|demo_(open|newtab))$/;
   var act = function (type, target) {
     push({ event: 'psj_click', psj_click: type, psj_target: target || '', psj_section: cur || '', psj_view: view() });
-    if (type === 'print_click') return;                             // Clarity 에는 beforeprint 의 print 하나로(단추 · Ctrl+P 둘 다) — GA4 는 둘 다
+    if (type === 'print_click') return;                             // Clarity 에는 print 하나로 — 인쇄 창(beforeprint · en 단추 · Ctrl+P)이나 가로 PDF 링크(아래) · GA4 는 둘 다
     clarity('event', type);
     if (KEY.test(type)) { once('action', type); clarity('upgrade', type); }
   };
@@ -366,8 +366,8 @@
     var h = el.getAttribute('href') || '', m;
     // 사이트 안 새 탭(이력서 보기 등)으로 유입 표시 넘기기 — 보낼 때만 · (direct) 여도 덮어써 옛 값이 새 탭에 붙지 않게
     if (live && el.tagName === 'A' && el.target === '_blank' && el.host === location.host) store('localStorage', LAST, JSON.stringify({ s: src, a: angle, t: now() }));
-    if (el.id === 'printBtn') return act('print_click', 'full');
-    if (el.id === 'shortBtn') return act('print_click', 'short');
+    // (2026-12-07) 본판 「전체 · 요약 PDF」는 미리 만든 가로 PDF 링크(<a> — 인쇄 창 없음, beforeprint 가 안 옴)라 Clarity print 를 여기서. en.html 은 아직 인쇄 단추(beforeprint 가 보냄)
+    if (el.id === 'printBtn' || el.id === 'shortBtn') { act('print_click', el.id === 'printBtn' ? 'full' : 'short'); if (el.tagName === 'A') clarity('event', 'print'); return; }
     if (el.id === 'demoNewTab') return act('demo_newtab', (/([a-z]+)-demo\.html/.exec(h) || [])[1]);
     if (/resume-pdf\.html/.test(h)) return act('resume_view');
     if (/\.pdf([?#]|$)/i.test(h)) return act(el.hasAttribute('download') ? 'resume_download' : 'resume_open');

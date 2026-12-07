@@ -1925,14 +1925,17 @@
       Promise.race([pend, new Promise(r => setTimeout(r, 2500))]).then(() => { document.documentElement.classList.remove('is-preparing'); go(); });
     };
     addEventListener('beforeprint', loadLazy);   // Ctrl+P 로 바로 인쇄할 때도 가능한 만큼 받아 둔다
-    $('#printBtn').addEventListener('click', () => printAll());
+    /* (2026-12-07) 본판 index.html 의 「요약 · 전체 PDF」는 이제 미리 만든 가로 PDF 로 가는 링크(<a>)라 인쇄 창을 열지 않는다 — 아래 인쇄 동작은
+       단추(<button>)가 남은 옛 시안(topics.html · toggle.html)에서만 붙는다. Ctrl+P 인쇄(세로 A4 · style.css @media print)는 그대로 */
+    const pb = $('#printBtn');
+    if (pb && pb.tagName === 'BUTTON') pb.addEventListener('click', () => printAll());
     /* (2026-09-20) 요약 인쇄 — 전체 리포트는 A4 22장이라 메일로 보내기 무겁다.
        누르면 첫 화면 · 결정적 수치 · 역량 · 경력 · 연락처만 남겨 11장으로 줄인다.
        (2026-09-26) 첫 화면 3분할 · 인쇄 정리 후 전체 18장 · 요약 7장 */
     const sb = $('#shortBtn');
     /* (2026-09-26) 누르면 요약 모드만 켜지고 화면에는 변화가 없어 고장 난 것처럼 보였다 —
        이제 누르면 바로 요약본으로 인쇄 창을 띄우고, 끝나면 전체로 되돌린다. */
-    if (sb) sb.addEventListener('click', () => {
+    if (sb && sb.tagName === 'BUTTON') sb.addEventListener('click', () => {
       document.body.classList.add('print-short');
       const off = () => { document.body.classList.remove('print-short'); removeEventListener('afterprint', off); };
       addEventListener('afterprint', off);
