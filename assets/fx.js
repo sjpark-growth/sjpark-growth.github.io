@@ -523,8 +523,16 @@ void main(){
       mode = sessionStorage.getItem('psj-tx') || mode;
     } catch (e) {}
     const D = window.TopicsDeck;
-    if (!D || !/^(layer|slice)$/.test(mode)) { mods.push('deck-off'); return; }
+    if (!D || !/^(layer|slice|cube|depth)$/.test(mode)) { mods.push('deck-off'); return; }
+    /* (2026-12-09 3D 시안 · 본인 「화면 자체를 3D 웹페이지처럼 구상할 수 있는지」) cube · depth — 띠 대신 무대(.tm-stage)째 3D 로 움직인다.
+       cube  주제가 바뀌면 무대가 정육면체의 한 면처럼 옆으로 돌아 들어가고(옆면으로 선 순간 트랙을 바꿔 끼움) 다음 면이 반대쪽에서 돌아 나온다.
+             같은 주제 안 다음 장은 미끄러지는 동안 무대가 살짝 비껴 돈다(rotateY 7° · 회전목마).
+       depth 주제가 바뀌면 지금 장이 카메라 쪽으로 다가오며 사라지고(앞으로 나아감) 다음 장이 멀리서 다가온다 — 이전으로는 거꾸로.
+       읽는 동안은 평면이다(3D 는 옮겨 가는 0.8초만 — 기울어진 글자는 흐려 보여 읽기를 방해한다 · SKILL 「글자 위 시차 금지」).
+       「장으로 보기」 전환 덮개는 layer 모양 그대로(그래서 fx-tx-layer 도 붙인다 — 띠 모양 규칙만 걸림). */
+    const TD = mode === 'cube' || mode === 'depth';
     root.classList.add('fx-tx', 'fx-tx-' + mode);
+    if (TD) root.classList.add('fx-tx-3d', 'fx-tx-layer');
     mods.push('deck-' + mode);
     const SLICE = mode === 'slice';
     const N = SLICE ? 5 : 3;
@@ -585,11 +593,65 @@ void main(){
         { offset: 1, opacity: 1, translate: `${d * 22}vw 0` },
       ];
     }
+    let st3 = null;                        // 3D 로 움직이고 있는 무대
+    function unstage() {
+      if (!st3) return;
+      st3.style.removeProperty('backface-visibility');
+      if (st3.parentNode) st3.parentNode.classList.remove('fx-3d-run');
+      st3 = null;
+    }
     function finish() {
       runId++; clearTimeout(endT);
       anims.forEach(a => { try { a.cancel(); } catch (e) {} }); anims = [];
       if (box) box.classList.remove('on');
+      unstage();
       coverAt = endAt = 0;
+    }
+    // 3D — 길이와 바꿔 끼우는 때(비율). 바꿔 끼우는 때 앞뒤로 무대가 옆면으로 서 있거나(cube) 투명한(depth) 틈을 두어 topics.js 의 swap 이 조금 늦어도 안 보이게
+    const T3 = mode === 'cube' ? 860 : 780;
+    const SW = mode === 'cube' ? 0.44 : 0.45, GAP = 0.06;
+    function run3d(info) {
+      finish();
+      const st = info.stage, d = info.dir < 0 ? -1 : 1, my = runId;
+      const W = st.clientWidth || innerWidth, P = Math.round(Math.max(1100, W * 2.6));
+      const pz = v => `perspective(${P}px) translateZ(${Math.round(v)}px)`;
+      let kf;
+      if (mode === 'cube') {
+        // 무대 가운데 뒤(폭의 절반)를 축으로 돈다 = 정육면체 — 축은 translateZ(−h) rotateY translateZ(h) 로 옮긴다.
+        // (처음 판은 transform-origin 의 z 로 축을 뺐는데, perspective() 가 그 축을 눈 기준으로 삼아 0° 에서도 면이 1.24배로 부풀었다 — 화면 기록)
+        // 도는 동안 카메라가 물러나(폭의 32%) 다가오는 모서리가 크게 부풀지 않게
+        st.style.backfaceVisibility = 'hidden';
+        const back = -W * 0.32, h = Math.round(W / 2);
+        const cb = (z, r) => `${pz(z)} translateZ(${-h}px) rotateY(${r}deg) translateZ(${h}px)`;
+        kf = [
+          { offset: 0, transform: cb(0, 0), easing: 'cubic-bezier(.55,0,.75,.2)' },
+          { offset: SW, transform: cb(back, -d * 90) },
+          { offset: SW, transform: cb(back, d * 90) },
+          { offset: SW + GAP, transform: cb(back, d * 90), easing: 'cubic-bezier(.2,.75,.3,1)' },
+          { offset: 1, transform: cb(0, 0) },
+        ];
+      } else {
+        // 앞으로(d=1): 지금 장이 다가오며(+28%) 사라지고 다음 장이 멀리서(−60%) 다가온다. 뒤로는 거꾸로
+        const near = W * 0.28, far = -W * 0.6;
+        kf = [
+          { offset: 0, transform: pz(0), opacity: 1, easing: 'cubic-bezier(.5,0,.75,.15)' },
+          { offset: SW, transform: pz(d > 0 ? near : far), opacity: 0 },
+          { offset: SW, transform: pz(d > 0 ? far : near), opacity: 0 },
+          { offset: SW + GAP, transform: pz(d > 0 ? far : near), opacity: 0, easing: 'cubic-bezier(.16,.84,.3,1)' },
+          { offset: 1, transform: pz(0), opacity: 1 },
+        ];
+      }
+      st3 = st;
+      if (st.parentNode) st.parentNode.classList.add('fx-3d-run');
+      anims = [st.animate(kf, { duration: T3 })];   // fill 없음 — 끝나면 transform 이 남지 않는다(무대 안 fixed 요소의 기준이 바뀌지 않게)
+      const now = performance.now(); coverAt = now + T3 * SW; endAt = now + T3;
+      endT = setTimeout(() => { if (my === runId) finish(); }, T3 + 40);
+    }
+    function swing(stage, d) {   // cube — 같은 주제 안 다음 장: 미끄러지는 동안 무대가 살짝 비껴 돈다
+      if (dipA) { try { dipA.cancel(); } catch (e) {} }
+      const W = stage.clientWidth || innerWidth, P = Math.round(Math.max(1100, W * 2.6)), ez = 'cubic-bezier(.4,0,.2,1)';
+      const f = (r, z) => ({ transform: `perspective(${P}px) translateZ(${Math.round(z)}px) rotateY(${r}deg)` });
+      try { dipA = stage.animate([Object.assign(f(0, 0), { easing: ez }), Object.assign(f(-d * 7, -W * 0.05), { offset: 0.42, easing: ez }), f(0, 0)], { duration: 740 }); } catch (e) { dipA = null; }
     }
     function run(info) {
       if (!box || box.parentNode !== info.stage) { if (box) box.remove(); build(info.stage); }
@@ -613,9 +675,13 @@ void main(){
       if (printing || RM.matches || !tabmode() || !info || !info.stage) return 0;
       const now = performance.now();
       // 아직 덮는 중 — 덮은 순간 가장 새 자리로. 같은 주제 안 다음 장이어도 여기서 기다린다(0 을 돌려주면 앞 넘김의 swap 이 취소되고 덮는 도중에 트랙이 미끄러졌다 — 교차 검증 12-09)
-      if (now < coverAt - 4) { setLabel(info); return Math.ceil(coverAt - now) + 8; }
-      if (!info.topic) { if (info.wide && info.track) dip(info.track); return 0; }
+      if (now < coverAt - 4) { if (!TD) setLabel(info); return Math.ceil(coverAt - now) + 8; }
+      if (!info.topic) {
+        if (info.wide && info.track) { if (mode === 'cube' && now >= endAt) swing(info.stage, info.dir < 0 ? -1 : 1); else if (!TD || now >= endAt) dip(info.track); }
+        return 0;
+      }
       if (now < endAt) return 0;                                                            // 걷히는 중 — 예전처럼 미끄러짐
+      if (TD) { run3d(info); return Math.round(T3 * SW) + 8; }
       run(info);
       return C + 8;
     };

@@ -3183,6 +3183,10 @@ html.tm-wide .sv-toast { top: 16px; }
   /* 절 제목 — 덮개가 걷힐 때 글줄이 아래 가림막에서 솟아오르듯(clip-path + transform · 끝나면 가림 없음 — fill backwards). 꼬리표 · 설명은 예전처럼 옆에서 */
   html.fx-tx :is(.sec-h, .growth-h) > h2.tm-anim.tm-play { animation: fxTxH .84s cubic-bezier(.22, 1, .36, 1) backwards; animation-delay: calc(var(--k, 0) * 40ms + 40ms); }
   @keyframes fxTxH { from { clip-path: inset(-25% -4% 100% -4%); transform: translate3d(0, 100%, 0); } to { clip-path: inset(-25% -4% -25% -4%); transform: none; } }
+  /* (12-09 3D 시안 ?tx=cube · depth) 무대가 도는 동안 뒤로 드러나는 바탕 — 가운데가 조금 밝은 무대 조명(도는 0.8초 동안만) */
+  html.fx-tx-3d main.fx-3d-run { background: radial-gradient(62% 58% at 50% 50%, color-mix(in srgb, var(--fx-tx-2) 16%, transparent), transparent 74%); }
+  /* 3D 에서는 새 면이 다 그려진 채 돌아 들어와야 한다 — 장마다 덩어리가 차례로 떠오르는 등장(빈칸에서 시작)을 겹치면 도는 면이 비어 보였다(화면 기록 0.4초 빈 화면) */
+  html.fx-tx-3d .tm-stage .tm-anim.tm-play { animation: none !important; }
 }
 @media screen and (max-width: 600px) {
   html.fx-on .fx-tx-l b { font-size: 64px; }
