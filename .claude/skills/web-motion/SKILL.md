@@ -33,7 +33,7 @@ description: 박성준 포트폴리오(이 저장소)의 모션 · 시각 효과
 | 숫자 굴림 | `app.js rollNumbers` · `[data-roll-to]` | 인쇄 직전 끝값으로 |
 | 움직임 예산 | `app.js wireAnimBudget`(`LOOPERS` → `.anim-idle`) · fx.js `budget()`(→ `.fx-idle`) | **`.anim-idle` 을 카드에 붙이지 말 것** — 카드 자신의 등장 애니메이션(boardin · rise)까지 멈춰 화면 밖 카드가 투명한 채 굳는다(휴대폰 LIVE DEMO 칸에서 실제로 났다). 효과 층만 멈추는 `.fx-idle` 을 쓴다 |
 | 장 넘김 움직임 토큰 | `topics.css --tm-dur .7s` · `--tm-ease cubic-bezier(.3,0,.12,1)` | 새 전환 곡선은 이 둘을 따른다 |
-| 장 넘김 넘김 효과(「촤라락」 — 2026-12-09 초안) | `fx.js deckTx()` · 고리 `topics.js go()` → `TopicsDeck.tx(info)` → 덮는 ms · CSS 「FX 넘김 효과」(style.css 맨 끝) | 주제가 바뀌는 넘김만 띠 덮개(`?tx=layer` 기본 · `slice` · `0`), 같은 주제 안 장은 트랙 scale 물러남. 덮은 순간 topics.js `swap()` 이 트랙을 바로 옮긴다 — 넘김 효과를 바꿀 때 topics.js 는 고리만 두고 모양 · 길이는 fx.js 에서. 끄는 넘김(drag)은 묻지 않는다 |
+| 장 넘김 넘김 효과(「촤라락」 — 2026-12-09) | `fx.js deckTx()` · 고리 `topics.js go()` → `TopicsDeck.tx(info)` → 덮는 ms · CSS 「FX 넘김 효과」(style.css 맨 끝) | 주제가 바뀌는 넘김만 띠 덮개(`?tx=layer` 기본 · `slice` · `0`), 같은 주제 안 장은 트랙 scale 물러남. 덮은 순간 topics.js `swap()` 이 트랙을 바로 옮긴다 — 넘김 효과를 바꿀 때 topics.js 는 고리만 두고 모양 · 길이는 fx.js 에서. 끄는 넘김(drag)은 묻지 않는다. 「장으로 보기」 전환도 같은 덮개(`.fx-tx-full`) — **다 덮인 뒤에** 단추를 다시 눌러 무거운 전환을 시작한다(덮는 도중 메인 스레드가 막히면 Chrome 이 애니메이션을 처음부터 다시 틀어 덮개가 깜빡였다) |
 | 데모 영상(모션) | `assets/motion.js` | 캔버스 장면. 테마가 바뀌면 `MOTION.redrawAll()` |
 
 ## 3. 새 효과를 넣는 순서
@@ -58,6 +58,7 @@ description: 박성준 포트폴리오(이 저장소)의 모션 · 시각 효과
 - **인쇄 직전 순서**: `fx.js` 는 `app.js` **앞**에 읽힌다 — `beforeprint` 가 먼저 돌아 글자 효과를 원래 글자로 돌려놓은 뒤에 app.js `printWrap` 이 인쇄 줄바꿈 공백을 넣는다. 순서를 바꾸면 해독 중이던 꼬리표가 엉터리 글자로 PDF 에 찍힐 수 있다. 시작(`start`)은 DOMContentLoaded.
 - **장 넘김 전환**: `#modeBtn` 클릭을 캡처 단계에서 받아 `hold()` — 절을 옮기기 전에 진행 중인 효과를 끝낸다.
 - **반복 애니메이션의 blur 금지**: keyframes 의 `filter: blur` 는 합성(compositing)이 안 돼 넘김이 끊겼다(CLAUDE.md 5-5 「넘김 성능」). 빛 번짐은 캔버스나 미리 흐린 그라데이션으로.
+- **무거운 일을 가리는 애니메이션은 다 끝난 뒤에 무거운 일을 시작**(2026-12-09 「장으로 보기」 덮개): 애니메이션을 걸고 바로(또는 몇 프레임 안에) 메인 스레드를 1초 넘게 막으면, 풀리는 순간 Chrome 이 그 애니메이션을 처음부터 다시 틀어 가림막이 한순간 사라졌다 다시 덮였다. 덮개 애니메이션의 `finished` + 두 프레임 뒤에 무거운 일을 시작한다(다 덮인 멈춘 그림은 막혀도 그대로) — fx.js `passOn`.
 - **위치는 `translate` 속성, 크기는 `scale` 속성**(2026-11-28 고리): 개별 속성은 translate → rotate → scale → transform 순으로 합성된다. 위치를 `transform: translate3d()` 에 두고 크기를 `scale` 로 주면 scale 이 이동값까지 곱해 요소가 「배율 × 좌표」로 날아간다(고리가 링크 위에서 234~500px 떨어져 그려졌다). 마우스를 따라가는 요소는 `el.style.translate` 로 옮기고, lerp 는 프레임 수가 아니라 시간 기준(`k = 1 − exp(−dt / τ)`) — 프레임당 고정 계수는 60Hz · 144Hz · 바쁜 프레임에서 따라오는 속도가 2~4배 달라진다.
 - **`<html>` 에 자주 바뀌는 사용자 정의 속성 금지**: 문서 전체 스타일 재계산. 마우스 좌표 같은 것은 그 요소(`.fx-stage` 등)에.
 - **첫 화면 로드 예산**: 11-23 fx.js 포함 문서까지 14~15개 · 압축 없이 약 810~870KB(CLAUDE.md 6절 5). 새 파일 · 이미지를 붙이기 전에 정말 첫 화면에 필요한지. 무거운 것은 `load` 뒤 · 화면에 올 때.

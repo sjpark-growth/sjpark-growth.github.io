@@ -618,9 +618,66 @@ void main(){
       run(info);
       return C + 8;
     };
-    holds.push(() => { finish(); if (dipA) { try { dipA.cancel(); } catch (e) {} dipA = null; } });
+    /* 「장으로 보기」 전환(스크롤 → 장, 2026-12-09 밤 — 본인 「알아서」) — 넓은 화면은 판을 나누느라 1~2초 멈춘다(헤드리스 1463×800 약 1.3~1.9초 · 단추 「바꾸는 중…」).
+       누르는 순간 같은 덮개가 화면 전체(상단 바까지 — 위 막대가 왼쪽 GNB 로 바뀌는 모습도 가림)를 덮고, 장 넘김이 다 놓이면(tm:ready + 두 프레임 + 60ms) 걷힌다.
+       무거운 전환(mode-toggle.js)은 덮개가 **다 덮여 멈춘 뒤에** 시작한다 — 클릭을 여기서 잡아 두었다가 덮인 뒤 단추를 다시 누른다(passOn).
+       처음엔 덮는 도중에 무거운 일이 시작돼, 메인 스레드가 1.3초 막혔다 풀리는 순간 Chrome 이 덮개 애니메이션을 처음부터 다시 틀어 덮개가 0.2초 사라졌다
+       (12-09 밤 화면 기록 1335 ~ 1531ms — 시작 시각이 정해지기 전에 막힘). 다 덮인 멈춘 그림이면 막혀도 그대로다.
+       장 → 스크롤(0.1초 안)은 덮지 않는다. 판이 안 켜지면 6초에 걷는다. 보기 바꿈 집계는 psj:view(mode-toggle) 한 번이라 다시 누름은 두 번 세이지 않는다 */
+    const EF = SLICE ? 220 : 240, SF = SLICE ? 26 : 35;   // 전환 덮개는 조금 빠르게 — 다 덮인 뒤에야 전환이 시작되므로(layer 310 · slice 324ms)
+    let full = null, fullAnims = [], fullT = 0, fullOut = null, passing = false;
+    function dropFull() { clearTimeout(fullT); fullAnims.forEach(a => { try { a.cancel(); } catch (e) {} }); fullAnims = []; if (full) full.remove(); full = null; fullOut = null; }
+    function passOn(b) { passing = true; try { b.click(); } finally { passing = false; } }
+    function fullIn() {
+      dropFull();
+      full = document.createElement('div'); full.className = 'fx-tx-box fx-tx-full on'; full.setAttribute('aria-hidden', 'true');
+      full.style.setProperty('--d', 1); full.dataset.d = '1';
+      const ss = [];
+      for (let k = 0; k < N; k++) { const s = document.createElement('i'); s.className = 'fx-tx-s'; s.style.setProperty('--k', k); full.appendChild(s); ss.push(s); }
+      const l = document.createElement('div'); l.className = 'fx-tx-l';
+      l.innerHTML = '<span><strong>장으로 보기</strong><small>Page view</small></span>';
+      (SLICE ? full : ss[N - 1]).appendChild(l);
+      document.body.appendChild(full);
+      const t0 = performance.now();
+      fullAnims = ss.map((s, k) => s.animate([{ translate: '101% 0', easing: EASE_IN }, { translate: '0 0' }], { duration: EF, delay: k * SF, fill: 'both' }));
+      fullAnims.push(l.animate(SLICE ? [{ opacity: 0, translate: '0 14px', easing: 'cubic-bezier(.22,1,.36,1)' }, { opacity: 1, translate: '0 0' }]
+        : [{ opacity: 0, translate: '-22vw 0', easing: EASE_IN }, { opacity: 1, translate: '0 0' }], { duration: EF, delay: SLICE ? (N - 1) * SF + EF - 140 : (N - 1) * SF, fill: 'both' }));
+      let gone = false;
+      fullOut = () => {
+        if (gone || !full) return; gone = true; clearTimeout(fullT);
+        const wait = Math.max(0, (N - 1) * SF + EF + 60 - (performance.now() - t0));   // 다 덮이기 전이면 덮인 뒤에
+        fullT = setTimeout(() => {
+          if (!full) return;
+          const old = fullAnims;
+          fullAnims = ss.map((s, k) => s.animate([{ translate: '0 0', easing: EASE_OUT }, { translate: '-101% 0' }], { duration: X, delay: (SLICE ? k : N - 1 - k) * S, fill: 'both' }));
+          fullAnims.push(l.animate(SLICE ? [{ opacity: 1 }, { opacity: 0 }] : [{ translate: '0 0', easing: EASE_OUT }, { translate: '22vw 0' }], { duration: SLICE ? 90 : X, fill: 'both' }));
+          old.forEach(a => { try { a.cancel(); } catch (e) {} });
+          fullT = setTimeout(dropFull, (N - 1) * S + X + 40);
+        }, wait);
+      };
+      fullT = setTimeout(() => fullOut && fullOut(), 6000);   // 판이 안 켜져도 걷는다(느린 기기에서 판 나누기가 길어도 그 전에 걷히지 않게 넉넉히)
+    }
+    document.addEventListener('click', e => {
+      const b = e.target.closest ? e.target.closest('#modeBtn') : null;
+      if (!b || passing || D.active || printing || RM.matches) return;
+      e.stopImmediatePropagation(); e.preventDefault();
+      if (full) return;   // 덮는 중에 또 누름 — 이미 넘겨 둠
+      try { fullIn(); } catch (err) { dropFull(); passOn(b); return; }
+      const my = full;
+      // 다 덮인 그림이 한 번 그려진 뒤(두 프레임) 진짜 전환
+      Promise.all(fullAnims.slice(0, N).map(a => a.finished)).catch(() => {}).then(() => requestAnimationFrame(() => requestAnimationFrame(() => { if (full === my) passOn(b); })));
+    }, true);
+    document.addEventListener('tm:ready', () => {
+      if (!fullOut) return;
+      const go = fullOut;
+      // 첫 장이 그려진 뒤 — tm:ready 바로 다음이 새 배치의 첫 그리기(헤드리스 1463 약 0.9초 막힘)라 첫 프레임은 그 뒤에 온다. 두 프레임 + 60ms
+      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(go, 60)));
+    });
+
+    // (passing — 덮개 뒤 다시 누름에서는 hold() 가 다시 불려도 덮개를 지우지 않는다)
+    holds.push(() => { finish(); if (!passing) dropFull(); if (dipA) { try { dipA.cancel(); } catch (e) {} dipA = null; } });
     document.addEventListener('tm:stop', () => { finish(); if (box) box.remove(); box = null; });
-    FX._tx = () => ({ mode, cover: C, total: T, busy: performance.now() < endAt });
+    FX._tx = () => ({ mode, cover: C, total: T, busy: performance.now() < endAt, full: !!full });
   }
 
   const afterPrintSubs = [];

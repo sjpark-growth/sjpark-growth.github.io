@@ -3177,6 +3177,9 @@ html.tm-wide .sv-toast { top: 16px; }
   html.fx-on .fx-tx-l strong { font: 800 clamp(24px, 4.4vh, 44px)/1.1 var(--f-sans); letter-spacing: -.02em; }
   html.fx-on .fx-tx-l small { font: 600 12px/1 var(--f-mono); letter-spacing: .22em; text-transform: uppercase; color: rgba(243, 245, 249, .66); }
   html.fx-on .fx-tx-l small:empty { display: none; }
+  /* 「장으로 보기」 전환 덮개 — 화면 전체(상단 바 위 · 데모 창 · 확대 보기(100 · 110) 아래), 번호 없이 가운데 글자만 */
+  html.fx-on .fx-tx-box.fx-tx-full { position: fixed; z-index: 95; }
+  html.fx-on .fx-tx-full .fx-tx-l span { padding-left: 0; border-left: 0; text-align: center; justify-items: center; }
   /* 절 제목 — 덮개가 걷힐 때 글줄이 아래 가림막에서 솟아오르듯(clip-path + transform · 끝나면 가림 없음 — fill backwards). 꼬리표 · 설명은 예전처럼 옆에서 */
   html.fx-tx :is(.sec-h, .growth-h) > h2.tm-anim.tm-play { animation: fxTxH .84s cubic-bezier(.22, 1, .36, 1) backwards; animation-delay: calc(var(--k, 0) * 40ms + 40ms); }
   @keyframes fxTxH { from { clip-path: inset(-25% -4% 100% -4%); transform: translate3d(0, 100%, 0); } to { clip-path: inset(-25% -4% -25% -4%); transform: none; } }
