@@ -508,7 +508,7 @@ void main(){
   /* =========================================================== deck — 장 넘김 「촤라락」 (2026-12-09 초안 · 본인 「페이지 넘길 때 막 비싼 웹사이트들처럼 애니메이션 효과 촤라락 하면서 넘어가는 방식」)
      topics.js go() 가 넘길 때마다 TopicsDeck.tx(info) 를 묻는다 — 여기서 돌려준 ms 동안 트랙을 그대로 두었다가(덮개가 무대를 다 덮은 순간) 바로 옮긴다(swap).
      · 주제가 바뀌는 넘김(단추 · 키 · 휠 · GNB · 목차 · 뒤로 가기 — 손으로 끄는 넘김은 topics.js 가 묻지 않음): 띠가 넘기는 방향에서 차례로 덮었다 걷힌다.
-         layer(기본) 세 겹 — 카드색 → 코발트 → 먹색 차례로 덮고, 맨 위 먹색 띠에 다음 주제 「04 그로스 · Growth」 가 띠보다 조금 느리게(시차) 지나간다.
+         layer(기본) 세 겹 — 카드색 → 코발트 → 먹색 차례로 덮고, 맨 위 먹색 띠에 다음 주제 「05 성과 추이 · PERFORMANCE」 가 띠보다 조금 느리게(시차) 지나간다.
                      걷힐 때는 거꾸로(먹색 → 코발트 → 카드색) — 마지막에 드러나는 띠가 카드색(--surface)이라 새 장이 거의 이음매 없이 나타난다
          slice      가로 조각 다섯 줄이 위에서부터 차례로 덮었다 같은 차례로 걷힌다 — 덮인 동안 가운데에 주제 이름
      · 같은 주제 안 다음 장(넓은 화면): 미끄러지는 동안 트랙이 살짝 물러났다(scale .965) 돌아온다 — 덮지 않음
@@ -611,9 +611,10 @@ void main(){
     }
     D.tx = info => {
       if (printing || RM.matches || !tabmode() || !info || !info.stage) return 0;
-      if (!info.topic) { if (info.wide && info.track) dip(info.track); return 0; }
       const now = performance.now();
-      if (now < coverAt - 4) { setLabel(info); return Math.ceil(coverAt - now) + 8; }   // 아직 덮는 중 — 덮은 순간 가장 새 자리로
+      // 아직 덮는 중 — 덮은 순간 가장 새 자리로. 같은 주제 안 다음 장이어도 여기서 기다린다(0 을 돌려주면 앞 넘김의 swap 이 취소되고 덮는 도중에 트랙이 미끄러졌다 — 교차 검증 12-09)
+      if (now < coverAt - 4) { setLabel(info); return Math.ceil(coverAt - now) + 8; }
+      if (!info.topic) { if (info.wide && info.track) dip(info.track); return 0; }
       if (now < endAt) return 0;                                                            // 걷히는 중 — 예전처럼 미끄러짐
       run(info);
       return C + 8;
@@ -655,17 +656,22 @@ void main(){
           fullT = setTimeout(dropFull, (N - 1) * S + X + 40);
         }, wait);
       };
-      fullT = setTimeout(() => fullOut && fullOut(), 6000);   // 판이 안 켜져도 걷는다(느린 기기에서 판 나누기가 길어도 그 전에 걷히지 않게 넉넉히)
     }
     document.addEventListener('click', e => {
       const b = e.target.closest ? e.target.closest('#modeBtn') : null;
       if (!b || passing || D.active || printing || RM.matches) return;
       e.stopImmediatePropagation(); e.preventDefault();
-      if (full) return;   // 덮는 중에 또 누름 — 이미 넘겨 둠
+      if (full) return;   // 덮는 중 · 바꾸는 중에 또 누름 — 이미 넘겨 둠(holds 가 이때는 덮개를 안 지운다)
       try { fullIn(); } catch (err) { dropFull(); passOn(b); return; }
       const my = full;
-      // 다 덮인 그림이 한 번 그려진 뒤(두 프레임) 진짜 전환
-      Promise.all(fullAnims.slice(0, N).map(a => a.finished)).catch(() => {}).then(() => requestAnimationFrame(() => requestAnimationFrame(() => { if (full === my) passOn(b); })));
+      let fired = false;
+      const fire = () => {
+        if (fired || full !== my) return; fired = true; passOn(b);
+        clearTimeout(fullT); fullT = setTimeout(() => fullOut && fullOut(), 6000);   // 판이 안 켜져도 걷는다(느린 기기에서 판 나누기가 길어도 그 전에 걷히지 않게 넉넉히)
+      };
+      // 다 덮인 그림이 한 번 그려진 뒤(두 프레임) 진짜 전환. 1.5초 안에 다 덮이지 않으면(숨은 탭 · 그리기 멈춤) 그냥 넘긴다 — 누름이 사라지지 않게(교차 검증 12-09)
+      Promise.all(fullAnims.slice(0, N).map(a => a.finished)).catch(() => {}).then(() => requestAnimationFrame(() => requestAnimationFrame(fire)));
+      fullT = setTimeout(fire, 1500);
     }, true);
     document.addEventListener('tm:ready', () => {
       if (!fullOut) return;
@@ -674,8 +680,9 @@ void main(){
       requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(go, 60)));
     });
 
-    // (passing — 덮개 뒤 다시 누름에서는 hold() 가 다시 불려도 덮개를 지우지 않는다)
-    holds.push(() => { finish(); if (!passing) dropFull(); if (dipA) { try { dipA.cancel(); } catch (e) {} dipA = null; } });
+    // 전환 덮개는 인쇄 · 장 → 스크롤 때만 지운다 — 덮개 뒤 다시 누름(passing)이나 덮는 중 또 누름(파일 앞쪽 #modeBtn 캡처 리스너의 hold() 가 이 리스너보다 먼저 불림)에서 지우면
+    // 덮개가 사라졌다 처음부터 다시 덮였다(교차 검증 12-09)
+    holds.push(() => { finish(); if (!passing && (printing || D.active)) dropFull(); if (dipA) { try { dipA.cancel(); } catch (e) {} dipA = null; } });
     document.addEventListener('tm:stop', () => { finish(); if (box) box.remove(); box = null; });
     FX._tx = () => ({ mode, cover: C, total: T, busy: performance.now() < endAt, full: !!full });
   }

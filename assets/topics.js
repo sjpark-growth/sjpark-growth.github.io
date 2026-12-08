@@ -451,7 +451,7 @@
     if (cur >= 0) {
       pg = clamp(pg, 0, npg[cur] - 1);
       // 자리가 그대로면 손대지 않는다 — 넘기는 중(미끄러지는 중)에 다시 나누면 끊겨 보였다
-      const before = track.style.transform; place();
+      const before = track.style.transform; if (!swapT) place();   // (12-09) 덮개 넘김 대기 중이면 덮은 순간 swap() 이 새 배치로 옮긴다
       if (track.style.transform !== before) { track.classList.add('tm-instant'); requestAnimationFrame(() => track.classList.remove('tm-instant')); }
       paint();
     }
@@ -1021,7 +1021,7 @@
 
   /* 인쇄 — 판을 세로로 다시 쌓는다(style 은 topics.css 인쇄 블록). 넓은 화면 배치(zoom · 장 폭)를 풀고, inert 를 풀어야 인쇄 · 복사에 다 나온다 */
   let printPg = 0;
-  on(window, 'beforeprint', () => { printPg = wide ? pg : restorePg(); setMode(false); glue(''); if (window.__printGlue) window.__printGlue(true); panels.forEach(p => { p.inert = false; p.removeAttribute('aria-hidden'); }); });
+  on(window, 'beforeprint', () => { clearTimeout(swapT); swapT = 0; printPg = wide ? pg : restorePg(); setMode(false); glue(''); if (window.__printGlue) window.__printGlue(true); panels.forEach(p => { p.inert = false; p.removeAttribute('aria-hidden'); }); });
   on(window, 'afterprint', () => { clearTimeout(rzT); setMode(wideMQ.matches); glueFor(); if (wide) layout(); go(cur, { page: wide ? printPg : 0, push: false, instant: true }); relayout(400); });   // 차트가 화면 폭으로 다시 그려진 뒤 한 번 더 나눈다
 
   // 처음 — #/주제(/장) 가 없으면 본판식 주소(#perf · #p-cp1)도 받아 그 판 · 그 자리로
