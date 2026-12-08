@@ -33,6 +33,7 @@ description: 박성준 포트폴리오(이 저장소)의 모션 · 시각 효과
 | 숫자 굴림 | `app.js rollNumbers` · `[data-roll-to]` | 인쇄 직전 끝값으로 |
 | 움직임 예산 | `app.js wireAnimBudget`(`LOOPERS` → `.anim-idle`) · fx.js `budget()`(→ `.fx-idle`) | **`.anim-idle` 을 카드에 붙이지 말 것** — 카드 자신의 등장 애니메이션(boardin · rise)까지 멈춰 화면 밖 카드가 투명한 채 굳는다(휴대폰 LIVE DEMO 칸에서 실제로 났다). 효과 층만 멈추는 `.fx-idle` 을 쓴다 |
 | 장 넘김 움직임 토큰 | `topics.css --tm-dur .7s` · `--tm-ease cubic-bezier(.3,0,.12,1)` | 새 전환 곡선은 이 둘을 따른다 |
+| 장 넘김 넘김 효과(「촤라락」 — 2026-12-09 초안) | `fx.js deckTx()` · 고리 `topics.js go()` → `TopicsDeck.tx(info)` → 덮는 ms · CSS 「FX 넘김 효과」(style.css 맨 끝) | 주제가 바뀌는 넘김만 띠 덮개(`?tx=layer` 기본 · `slice` · `0`), 같은 주제 안 장은 트랙 scale 물러남. 덮은 순간 topics.js `swap()` 이 트랙을 바로 옮긴다 — 넘김 효과를 바꿀 때 topics.js 는 고리만 두고 모양 · 길이는 fx.js 에서. 끄는 넘김(drag)은 묻지 않는다 |
 | 데모 영상(모션) | `assets/motion.js` | 캔버스 장면. 테마가 바뀌면 `MOTION.redrawAll()` |
 
 ## 3. 새 효과를 넣는 순서

@@ -14,6 +14,8 @@
      beam     테두리를 따라 도는 빛(LIVE DEMO 칸 · 주요 성과 머리 카드 · 프로필 사진) — 화면에 들어올 때 한 바퀴(2.6초 — 2026-11-26 전엔 두 바퀴 4.8초) 뒤 사라짐, 마우스를 올리면 다시
      grad     첫 화면 문장 강조(「광고 밖까지」)에 한 번 흐르는 그라데이션 글자(2.8초 — 2026-11-26 전엔 4.5초 · 문장에 마우스를 올리면 다시). 색은 사이트 강조색 계열만(보라 없음)
      theme    테마 단추를 누르면 단추 자리에서 원이 퍼지며 바뀐다(View Transitions — 없으면 바로 바뀜)
+     deck     (장 넘김) 주제가 바뀌는 넘김에 띠가 차례로 무대를 덮었다 걷히며 다음 주제 번호 · 이름이 지나간다(「촤라락」), 같은 주제 안 다음 장은
+              트랙이 살짝 물러났다 돌아온다. ?tx=layer(기본) · slice · 0 — 2026-12-09 초안
 
    끄는 법: 주소 ?fx=0 (이 탭만 — sessionStorage) · localStorage psj-fx=0 (이 브라우저) · 한 가지만 끄려면 FX_CONF 의 그 이름을 false.
    동작 줄이기 · 인쇄 · 다른 탭 · 화면 밖이면 루프를 멈춘다(aurora 는 동작 줄이기에서 멈춘 한 장만 그린다). 외부 요청 없음.
@@ -22,7 +24,7 @@
 (function () {
   'use strict';
   const root = document.documentElement;
-  const CONF = Object.assign({ aurora: true, tilt: true, magnet: true, cursor: true, spot: true, scramble: true, beam: true, grad: true, theme: true }, window.FX_CONF || {});
+  const CONF = Object.assign({ aurora: true, tilt: true, magnet: true, cursor: true, spot: true, scramble: true, beam: true, grad: true, theme: true, deck: true }, window.FX_CONF || {});
 
   /* ---------------------------------------------------------- 켜고 끄기 */
   let off = false;
@@ -43,7 +45,7 @@
 
   const FX = window.FX = {
     on: !off,
-    info: () => ({ on: !off, mods: mods.slice(), loops: loops.size, loopNames: [...loops], reduce: RM.matches, fine: FINE.matches, aurora: FX._aurora ? FX._aurora() : null }),
+    info: () => ({ on: !off, mods: mods.slice(), loops: loops.size, loopNames: [...loops], reduce: RM.matches, fine: FINE.matches, aurora: FX._aurora ? FX._aurora() : null, tx: FX._tx ? FX._tx() : null }),
     // app.js 테마 단추가 부른다 — 켜져 있으면 단추 자리에서 원이 퍼지며 바뀐다
     // (2026-12-05 T-50) 원 퍼짐은 CSS 애니메이션(style.css FX 블록 fxVtIn — 원 자리는 --fx-vt-x · y · r)이 그린다. 예전 WAAPI(root.animate ·
     // pseudoElement '::view-transition-new(root)')는 그 애니메이션이 도는 중에 전환이 건너뛰어지면(앞 전환이 끝나기 전 · 끝날 무렵에 다시 골라
@@ -503,6 +505,124 @@ void main(){
     LOOP_CSS.forEach(n => io.observe(n));
   }
 
+  /* =========================================================== deck — 장 넘김 「촤라락」 (2026-12-09 초안 · 본인 「페이지 넘길 때 막 비싼 웹사이트들처럼 애니메이션 효과 촤라락 하면서 넘어가는 방식」)
+     topics.js go() 가 넘길 때마다 TopicsDeck.tx(info) 를 묻는다 — 여기서 돌려준 ms 동안 트랙을 그대로 두었다가(덮개가 무대를 다 덮은 순간) 바로 옮긴다(swap).
+     · 주제가 바뀌는 넘김(단추 · 키 · 휠 · GNB · 목차 · 뒤로 가기 — 손으로 끄는 넘김은 topics.js 가 묻지 않음): 띠가 넘기는 방향에서 차례로 덮었다 걷힌다.
+         layer(기본) 세 겹 — 카드색 → 코발트 → 먹색 차례로 덮고, 맨 위 먹색 띠에 다음 주제 「04 그로스 · Growth」 가 띠보다 조금 느리게(시차) 지나간다.
+                     걷힐 때는 거꾸로(먹색 → 코발트 → 카드색) — 마지막에 드러나는 띠가 카드색(--surface)이라 새 장이 거의 이음매 없이 나타난다
+         slice      가로 조각 다섯 줄이 위에서부터 차례로 덮었다 같은 차례로 걷힌다 — 덮인 동안 가운데에 주제 이름
+     · 같은 주제 안 다음 장(넓은 화면): 미끄러지는 동안 트랙이 살짝 물러났다(scale .965) 돌아온다 — 덮지 않음
+     · 덮는 중에 또 넘기면 덮은 순간 가장 새 자리로(남은 ms 를 돌려줌), 걷히는 중이면 예전처럼 미끄러진다(덮개가 지나가며 가림)
+     움직이는 것은 띠의 translate · 트랙의 scale · 글자 translate · opacity 뿐(WAAPI — 진짜 요소라 합성된다. SKILL 「하지 말 것」의 View Transition 의사 요소 WAAPI 와 다르다).
+     동작 줄이기: 안 함(topics.js 도 묻지 않음) · 인쇄 · 「스크롤로 보기」: holds 에서 멈추고 숨김(덮개는 무대와 함께 사라짐) · 끝없이 도는 것 없음 · 길이 0.71초(slice 0.76초 · 예전 미끄러짐 0.74초) */
+  function deckTx() {
+    let mode = 'layer';
+    try {
+      const m = /[?&]tx=([a-z0-9]+)/.exec(location.search);
+      if (m) sessionStorage.setItem('psj-tx', m[1]);
+      mode = sessionStorage.getItem('psj-tx') || mode;
+    } catch (e) {}
+    const D = window.TopicsDeck;
+    if (!D || !/^(layer|slice)$/.test(mode)) { mods.push('deck-off'); return; }
+    root.classList.add('fx-tx', 'fx-tx-' + mode);
+    mods.push('deck-' + mode);
+    const SLICE = mode === 'slice';
+    const N = SLICE ? 5 : 3;
+    // 길이 — 처음 판(들어옴 280 · 차례 45 · 다 덮인 채 쉼 20 · 나감 300 · 느린 출발 곡선)은 화면 기록에서 다 덮인 채 약 0.25초 멈춰 보여 줄였다
+    const E = SLICE ? 240 : 260;          // 띠 하나가 들어오는 길이(ms)
+    const X = SLICE ? 240 : 280;          // 띠 하나가 나가는 길이
+    const S = SLICE ? 30 : 40;            // 띠 사이 차례
+    const C = (N - 1) * S + E;            // 다 덮인 때 — topics.js 가 이때(+8ms) 트랙을 옮긴다
+    const X0 = C + (SLICE ? 40 : 10);     // 걷히기 시작(트랙 옮기기가 늦어도 보이지 않게 여유 — layer 는 아래 겹 둘이 80ms 더 덮고 있다)
+    const T = X0 + (N - 1) * S + X;       // 끝(layer 710 · slice 760ms)
+    const EASE_IN = 'cubic-bezier(.5,0,.15,1)';   // 들어올 때 — 너무 느리게 출발하면 누른 뒤 한 박자 늦어 보인다
+    const EASE_OUT = 'cubic-bezier(.62,0,.3,1)';  // 나갈 때
+    let box = null, strips = [], lab = null, anims = [], coverAt = 0, endAt = 0, endT = 0, dipA = null, runId = 0;
+
+    function build(stage) {
+      box = document.createElement('div'); box.className = 'fx-tx-box'; box.setAttribute('aria-hidden', 'true');
+      strips = [];
+      for (let k = 0; k < N; k++) { const s = document.createElement('i'); s.className = 'fx-tx-s'; s.style.setProperty('--k', k); box.appendChild(s); strips.push(s); }
+      lab = document.createElement('div'); lab.className = 'fx-tx-l';
+      lab.innerHTML = '<b></b><span><strong></strong><small></small></span>';
+      (SLICE ? box : strips[N - 1]).appendChild(lab);
+      stage.appendChild(box);
+    }
+    function setLabel(info) {
+      lab.querySelector('b').textContent = info.n || '';
+      lab.querySelector('strong').textContent = info.label || '';
+      lab.querySelector('small').textContent = String(info.en || '').split(/\s*[·|/]\s*/)[0];
+    }
+    const at = ms => Math.min(1, Math.max(0, ms / T));
+    function stripKf(k, d) {
+      const t0 = k * S, t1 = t0 + E;
+      const x0 = X0 + (SLICE ? k : N - 1 - k) * S, x1 = x0 + X;   // layer 는 위 겹부터 걷힌다(겹이 거꾸로 드러남), slice 는 들어온 차례대로
+      const off = `${d * 101}% 0`, gone = `${-d * 101}% 0`;
+      const kf = [];
+      if (t0 > 0) kf.push({ offset: 0, translate: off });
+      kf.push({ offset: at(t0), translate: off, easing: EASE_IN }, { offset: at(t1), translate: '0 0' },
+        { offset: at(x0), translate: '0 0', easing: EASE_OUT }, { offset: at(x1), translate: gone });
+      if (x1 < T) kf.push({ offset: 1, translate: gone });
+      return kf;
+    }
+    function labKf(d) {
+      if (SLICE) return [   // 덮인 동안 가운데에서 떠올랐다가 걷히기 직전에 사라진다
+        { offset: 0, opacity: 0, translate: '0 14px' },
+        { offset: at(C - 140), opacity: 0, translate: '0 14px', easing: 'cubic-bezier(.22,1,.36,1)' },
+        { offset: at(C), opacity: 1, translate: '0 0' },
+        { offset: at(X0 - 10), opacity: 1, translate: '0 0', easing: 'ease-in' },
+        { offset: at(X0 + 70), opacity: 0, translate: '0 -8px' },
+        { offset: 1, opacity: 0, translate: '0 -8px' },
+      ];
+      // layer — 맨 위 띠 안에서 띠와 반대로 조금 움직여(시차) 화면에서는 띠보다 느리게 지나간다
+      const t0 = (N - 1) * S;
+      return [
+        { offset: 0, opacity: 0, translate: `${-d * 22}vw 0` },
+        { offset: at(t0), opacity: 0, translate: `${-d * 22}vw 0`, easing: EASE_IN },
+        { offset: at(t0 + E), opacity: 1, translate: '0 0' },
+        { offset: at(X0), opacity: 1, translate: '0 0', easing: EASE_OUT },
+        { offset: at(X0 + X), opacity: 1, translate: `${d * 22}vw 0` },
+        { offset: 1, opacity: 1, translate: `${d * 22}vw 0` },
+      ];
+    }
+    function finish() {
+      runId++; clearTimeout(endT);
+      anims.forEach(a => { try { a.cancel(); } catch (e) {} }); anims = [];
+      if (box) box.classList.remove('on');
+      coverAt = endAt = 0;
+    }
+    function run(info) {
+      if (!box || box.parentNode !== info.stage) { if (box) box.remove(); build(info.stage); }
+      finish();
+      const d = info.dir < 0 ? -1 : 1, my = runId;
+      box.style.setProperty('--d', d); box.dataset.d = String(d);
+      setLabel(info);
+      box.classList.add('on');
+      const opt = { duration: T, easing: 'linear', fill: 'both' };
+      anims = strips.map((s, k) => s.animate(stripKf(k, d), opt));
+      anims.push(lab.animate(labKf(d), opt));
+      const now = performance.now(); coverAt = now + C; endAt = now + T;
+      endT = setTimeout(() => { if (my === runId) finish(); }, T + 40);
+    }
+    function dip(track) {
+      if (dipA) { try { dipA.cancel(); } catch (e) {} }
+      const ez = 'cubic-bezier(.4,0,.2,1)';
+      try { dipA = track.animate([{ scale: 1, easing: ez }, { scale: 0.965, offset: 0.42, easing: ez }, { scale: 1 }], { duration: 740 }); } catch (e) { dipA = null; }
+    }
+    D.tx = info => {
+      if (printing || RM.matches || !tabmode() || !info || !info.stage) return 0;
+      if (!info.topic) { if (info.wide && info.track) dip(info.track); return 0; }
+      const now = performance.now();
+      if (now < coverAt - 4) { setLabel(info); return Math.ceil(coverAt - now) + 8; }   // 아직 덮는 중 — 덮은 순간 가장 새 자리로
+      if (now < endAt) return 0;                                                            // 걷히는 중 — 예전처럼 미끄러짐
+      run(info);
+      return C + 8;
+    };
+    holds.push(() => { finish(); if (dipA) { try { dipA.cancel(); } catch (e) {} dipA = null; } });
+    document.addEventListener('tm:stop', () => { finish(); if (box) box.remove(); box = null; });
+    FX._tx = () => ({ mode, cover: C, total: T, busy: performance.now() < endAt });
+  }
+
   const afterPrintSubs = [];
   function afterPrint(f) { afterPrintSubs.push(f); }
   addEventListener('afterprint', () => afterPrintSubs.forEach(f => f()));
@@ -521,6 +641,7 @@ void main(){
     try { if (FINE.matches && (CONF.tilt || CONF.magnet)) pointerFx(); } catch (e) { console.warn('fx pointer', e); }
     try { if (FINE.matches && CONF.spot) spot(); } catch (e) { console.warn('fx spot', e); }
     try { if (CONF.scramble) scramble(); } catch (e) { console.warn('fx scramble', e); }
+    try { if (CONF.deck) deckTx(); } catch (e) { console.warn('fx deck', e); }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
   else start();

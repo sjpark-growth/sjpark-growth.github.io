@@ -291,7 +291,7 @@
   }
 
   /* ---------- 상태 · 장 나누기(넓은 화면) */
-  let wide = false, cur = -1, pg = 0, pw = 0, ph = 0, hintOff = false, lastPush = 0, drag = null, savedPg = 0, savedCur = -1, lastSig = '', resetT = 0, sealT = 0, dirNow = 0, navAt = 0, replayT = 0, replayList = null, playing = [];
+  let wide = false, cur = -1, pg = 0, pw = 0, ph = 0, hintOff = false, lastPush = 0, drag = null, savedPg = 0, savedCur = -1, lastSig = '', resetT = 0, sealT = 0, dirNow = 0, navAt = 0, replayT = 0, replayList = null, playing = [], swapT = 0;
   const restorePg = () => (savedCur === cur ? savedPg : 0);
   const npg = TOPICS.map(() => 1);
   let subPg = TOPICS.map(() => []);
@@ -705,11 +705,20 @@
     // (좁은 화면) 다른 판의 카드로 갈 때 — 위치는 차례 등장이 붙기 전에 잰다(붙은 뒤 재면 약 30px 위로 어긋났다)
     let ty = null;
     if (!wide && o.target) { const p = panels[i]; ty = o.target.getBoundingClientRect().top - p.getBoundingClientRect().top + p.scrollTop - 14; }
+    /* (2026-12-09 본인 「페이지 넘길 때 비싼 웹사이트처럼 애니메이션 효과 촤라락」) 넘김 효과 고리 — 페이지(fx.js)가 TopicsDeck.tx 를 두면
+       넘길 때마다 묻는다. 돌려준 값(ms)만큼 트랙을 그대로 두었다가(효과가 무대를 덮는 동안) 바로 옮기고 차례 등장을 튼다(swap).
+       0 · 없음이면 예전 그대로 미끄러진다. 손으로 끄는 넘김 · 처음 열기 · 바로 옮김 · 동작 줄이기에서는 묻지 않는다(끄는 것은 손을 따라가야 한다) */
+    let hold = 0;
+    const TX = window.TopicsDeck && window.TopicsDeck.tx;
+    if (dir && typeof TX === 'function' && !o.first && !o.instant && !o.drag && !reduce) {
+      try { hold = Math.max(0, Math.min(1200, +TX({ dir, topic: changedT, wide, via: o.via || 'button', i, page, n: pad(i + 1), label: TOPICS[i].label, en: TOPICS[i].en || '', stage, track }) || 0)); } catch (e) { hold = 0; }
+    }
     cur = i; pg = page;
     if (changed) navAt = performance.now();
     if (!o.drag) settle();   // 손으로 놓은 뒤의 짧은 감속 곡선은 그 한 번만 — 키 · 탭 이동은 원래 곡선
     track.classList.toggle('tm-instant', !!o.instant || reduce);
-    place();
+    clearTimeout(swapT); swapT = 0;
+    if (hold) swapT = setTimeout(swap, hold); else place();
     panels.forEach((p, k) => p.classList.toggle('on', k === i));
     // 안 보이는 판 inert · aria-hidden — 판 전체 스타일을 다시 계산하는 무거운 일이라, 미끄러짐이 끝난 다음에 한다
     // (놓는 순간 함께 하면 휴대폰에서 첫 프레임이 약 0.06초 멈칫했다 · 11-20 키 · 휠 · 단추 넘김도 같게). 처음 열 때 · 바로 옮김 · 동작 줄이기는 바로
@@ -722,7 +731,7 @@
       panels.forEach((p, k) => { const near = Math.abs(k - cur) <= 1; if (p.classList.contains('tm-near') !== near) p.classList.toggle('tm-near', near); });
     };
     clearTimeout(sealT);
-    if (!reduce && !o.first && !o.instant) sealT = setTimeout(seal, o.drag ? 500 : 780); else seal();
+    if (!reduce && !o.first && !o.instant) sealT = setTimeout(seal, (o.drag ? 500 : 780) + hold); else seal();
     paint(!!dir && !o.first);
     if (dir && !o.first) kick(dir);
     if (changed || o.first) {
@@ -730,7 +739,7 @@
       if (!wide && changedT && !o.target && !o.drag) panels[i].scrollTop = o.toEnd ? panels[i].scrollHeight : 0;
       // (좁은 화면) 떠난 판은 화면 밖으로 나간 뒤 맨 위로 — 끌 때 옆 판이 예전 스크롤 자리로 보였다가 도착 순간 맨 위로 튀던 것
       if (!wide && changedT) { clearTimeout(resetT); resetT = setTimeout(() => panels.forEach((p, k) => { if (k !== cur && p.scrollTop) p.scrollTop = 0; }), 900); }
-      if (!o.drag) replay(i, wide ? page : -1);
+      if (!o.drag && !hold) replay(i, wide ? page : -1);   // 넘김 효과가 덮는 동안이면 덮개를 걷을 때(swap) 튼다
       // 주제가 바뀔 때만 방문 기록(빠르게 이어 넘기면 하나로) — 같은 주제 안 장 이동은 주소만 바꾼다
       const now = performance.now(), quick = now - lastPush < 600;
       // 주소는 #work · #work-3 처럼 평범한 이름만(아티팩트 게시본은 #/경로 를 주소창과 주고받지 못한다 — 11-16). 예전 #/work/3 도 읽는다
@@ -748,10 +757,19 @@
         if (!wide) p.scrollTo({ top: Math.max(0, y), behavior: reduce || !changedT ? (reduce ? 'auto' : 'smooth') : 'auto' });
         if (t.closest('.tm-inner > *') === t && wide) return;   // 절 전체로 갈 때는 깜빡이지 않는다
         t.classList.remove('tm-flash'); void t.offsetWidth; t.classList.add('tm-flash'); setTimeout(() => t.classList.remove('tm-flash'), 1600);
-      }, changed && !reduce ? (wide ? 520 : 380) : 0);
+      }, changed && !reduce ? (wide ? 520 : 380) + hold : 0);
     }
     // 목차 · 메뉴로 고른 판에 포커스 — 그 판이 아직 inert(앞 넘김의 seal 이 0.78초 뒤로 밀려 있음)면 focus() 가 무시되므로 seal 을 먼저 마친다(11-20 교차 검증)
-    if (o.focus) setTimeout(() => { if (cur === i) { clearTimeout(sealT); seal(); } panels[i].focus({ preventScroll: true }); }, changed && !reduce ? 700 : 0);
+    if (o.focus) setTimeout(() => { if (cur === i) { clearTimeout(sealT); seal(); } panels[i].focus({ preventScroll: true }); }, changed && !reduce ? 700 + hold : 0);
+  }
+  // 넘김 효과가 무대를 다 덮은 순간 — 트랙을 미끄러짐 없이 새 자리로 옮기고 차례 등장을 튼다. 다음 프레임이 그려진 뒤 원래 곡선으로 되돌린다
+  // (같은 프레임에 떼면 옮긴 거리를 다시 미끄러진다). 손으로 끄는 중이면 옮기지 않는다(놓을 때 go 가 제자리를 정한다)
+  function swap() {
+    swapT = 0;
+    if (dead || (drag && drag.on)) return;
+    track.classList.add('tm-instant'); place();
+    replay(cur, wide ? pg : -1);
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (!dead && !(drag && drag.on) && !swapT) track.classList.toggle('tm-instant', reduce); }));
   }
   function step(d, o = {}) {
     if (!wide) return go(cur + d, Object.assign({ page: 0 }, o));
@@ -1033,7 +1051,7 @@
   /* 끄기 — 바깥 이벤트 · 시계를 떼고, 판 배치를 풀고, 절을 제자리로, 만든 것을 지우고, 상단 바 · 주소 · 제목을 되돌린다 */
   function stop() {
     if (dead) return; dead = true;
-    [layT, rzT, easeT, sealT, resetT, navT, dropT, pullT].forEach(t => clearTimeout(t)); clearInterval(pollI);
+    [layT, rzT, easeT, sealT, resetT, navT, dropT, pullT, swapT].forEach(t => clearTimeout(t)); clearInterval(pollI);
     ends.forEach(n => n.remove()); if (pull) pull.remove();
     L.forEach(([t, ty, fn, o]) => t.removeEventListener(ty, fn, o)); L.length = 0;
     if (wide) setMode(false);
@@ -1062,6 +1080,8 @@
     anchorId() { return deck ? deck.anchorId() : ''; },
     step(d) { if (deck) deck.step(d); },   // (2026-11-20) 안내 · 시험용
     info() { return deck ? deck.info() : null; },
+    // (2026-12-09) 넘김 효과 고리 — 함수({ dir, topic, wide, via, i, page, n, label, en, stage, track }) → 덮는 시간(ms). go() 참고 · 본판은 fx.js deckTx 가 단다
+    tx: null,
   };
   // 같은 페이지 안 전환 단추(#modeBtn — 본판 index.html · 안 B toggle.html)가 있으면 「스크롤로 보기」 링크(본판 index.html 로 가는 안 A)는 만들지 않는다
   if (root.classList.contains('tabmode')) window.TopicsDeck.start(document.getElementById('modeBtn') ? { back: false } : undefined);
