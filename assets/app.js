@@ -135,6 +135,21 @@
   const hideTip = () => tip.classList.remove('on');
 
   /* 숫자 굴리기: 시작값 → 목표값. 형식(부호·쉼표·소수점)은 목표 문자열을 따른다 */
+  /* (12-10) 굴리기 전에 시작값부터 보이게 — 「처음 보일 때 + 잠시 뒤 굴림」 사이에 목표값이 먼저 보였다가 0 으로 떨어져 굴러가던 것
+     (장 넘김 3D 큐브에서 주요 성과 장이 다 그려진 채 돌아 들어와 드러남). 굴리지 않을 값(동작 줄이기 · 숫자 아님 · 같은 값)은 건드리지 않는다 */
+  function rollPrime(scope) {
+    if (reduceMotion) return;
+    $$('[data-roll-to]', scope).forEach(node => {
+      if (node.dataset.rolled) return;
+      const toStr = node.dataset.rollTo.trim();
+      const to = parseFloat(toStr.replace(/[^0-9.]/g, '')), from = parseFloat((node.dataset.rollFrom || '').replace(/[^0-9.]/g, ''));
+      if (!isFinite(to) || !isFinite(from) || from === to) return;
+      const dec = (toStr.split('.')[1] || '').replace(/[^0-9]/g, '').length;
+      const sign = toStr.startsWith('+'), neg = /^[−-]/.test(toStr), comma = toStr.includes(',');
+      const tail = node.querySelector('small');
+      node.innerHTML = (sign ? '+' : neg ? '−' : '') + (comma ? from.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : from.toFixed(dec)) + (tail ? tail.outerHTML : '');
+    });
+  }
   function rollNumbers(scope) {
     $$('[data-roll-to]', scope).forEach(node => {
       if (node.dataset.rolled) return; node.dataset.rolled = '1';
@@ -1405,6 +1420,7 @@
     if (!reduceMotion) sec.classList.add('rs-wait');
     onFirstView($('#rsLead'), () => {
       sec.classList.remove('rs-wait'); sec.classList.add('rs-play');
+      rollPrime($('#rsLead')); rollPrime($('#rsCards'));
       setTimeout(() => { rollNumbers($('#rsLead')); rollNumbers($('#rsCards')); }, reduceMotion ? 0 : 280);
     }, 0.2);
     $('#rsPrev').innerHTML = `<h3 class="rs-ph">이전 직장</h3><ul>${S.prev.map(p => `<li><b>${p.co}</b><span class="rs-when">${p.when}</span><span class="rs-pt">${p.t}</span></li>`).join('')}</ul>`;

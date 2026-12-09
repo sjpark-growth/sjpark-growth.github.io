@@ -516,7 +516,7 @@ void main(){
      움직이는 것은 띠의 translate · 트랙의 scale · 글자 translate · opacity 뿐(WAAPI — 진짜 요소라 합성된다. SKILL 「하지 말 것」의 View Transition 의사 요소 WAAPI 와 다르다).
      동작 줄이기: 안 함(topics.js 도 묻지 않음) · 인쇄 · 「스크롤로 보기」: holds 에서 멈추고 숨김(덮개는 무대와 함께 사라짐) · 끝없이 도는 것 없음 · 길이 0.71초(slice 0.76초 · 예전 미끄러짐 0.74초) */
   function deckTx() {
-    let mode = 'layer';
+    let mode = 'cube';   // (12-10 본인 「진행」 — 3D 큐브를 기본으로. 띠는 ?tx=layer · slice, 예전 미끄러짐은 ?tx=0)
     try {
       const m = /[?&]tx=([a-z0-9]+)/.exec(location.search);
       if (m) sessionStorage.setItem('psj-tx', m[1]);
