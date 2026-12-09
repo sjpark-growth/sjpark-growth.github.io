@@ -526,7 +526,8 @@ void main(){
     if (!D || !/^(layer|slice|cube|depth)$/.test(mode)) { mods.push('deck-off'); return; }
     /* (2026-12-09 3D 시안 · 본인 「화면 자체를 3D 웹페이지처럼 구상할 수 있는지」) cube · depth — 띠 대신 무대(.tm-stage)째 3D 로 움직인다.
        cube  주제가 바뀌면 무대가 정육면체의 한 면처럼 옆으로 돌아 들어가고(옆면으로 선 순간 트랙을 바꿔 끼움) 다음 면이 반대쪽에서 돌아 나온다.
-             같은 주제 안 다음 장은 미끄러지는 동안 무대가 살짝 비껴 돈다(rotateY 7° · 회전목마).
+             같은 주제 안 다음 장(중간 장)도 똑같이 돌아 넘어간다(12-09 본인 「중간 페이지도 넘어가는 방식이면 좋겠어」 — 처음 판은 rotateY 7° 회전목마로 살짝 비껴 돌기만 했다).
+             depth 도 같다. 띠 모드(layer · slice)의 중간 장은 예전처럼 물러남(dip)만.
        depth 주제가 바뀌면 지금 장이 카메라 쪽으로 다가오며 사라지고(앞으로 나아감) 다음 장이 멀리서 다가온다 — 이전으로는 거꾸로.
        읽는 동안은 평면이다(3D 는 옮겨 가는 0.8초만 — 기울어진 글자는 흐려 보여 읽기를 방해한다 · SKILL 「글자 위 시차 금지」).
        「장으로 보기」 전환 덮개는 layer 모양 그대로(그래서 fx-tx-layer 도 붙인다 — 띠 모양 규칙만 걸림). */
@@ -647,12 +648,6 @@ void main(){
       const now = performance.now(); coverAt = now + T3 * SW; endAt = now + T3;
       endT = setTimeout(() => { if (my === runId) finish(); }, T3 + 40);
     }
-    function swing(stage, d) {   // cube — 같은 주제 안 다음 장: 미끄러지는 동안 무대가 살짝 비껴 돈다
-      if (dipA) { try { dipA.cancel(); } catch (e) {} }
-      const W = stage.clientWidth || innerWidth, P = Math.round(Math.max(1100, W * 2.6)), ez = 'cubic-bezier(.4,0,.2,1)';
-      const f = (r, z) => ({ transform: `perspective(${P}px) translateZ(${Math.round(z)}px) rotateY(${r}deg)` });
-      try { dipA = stage.animate([Object.assign(f(0, 0), { easing: ez }), Object.assign(f(-d * 7, -W * 0.05), { offset: 0.42, easing: ez }), f(0, 0)], { duration: 740 }); } catch (e) { dipA = null; }
-    }
     function run(info) {
       if (!box || box.parentNode !== info.stage) { if (box) box.remove(); build(info.stage); }
       finish();
@@ -676,11 +671,11 @@ void main(){
       const now = performance.now();
       // 아직 덮는 중 — 덮은 순간 가장 새 자리로. 같은 주제 안 다음 장이어도 여기서 기다린다(0 을 돌려주면 앞 넘김의 swap 이 취소되고 덮는 도중에 트랙이 미끄러졌다 — 교차 검증 12-09)
       if (now < coverAt - 4) { if (!TD) setLabel(info); return Math.ceil(coverAt - now) + 8; }
-      if (!info.topic) {
-        if (info.wide && info.track) { if (mode === 'cube' && now >= endAt) swing(info.stage, info.dir < 0 ? -1 : 1); else if (!TD || now >= endAt) dip(info.track); }
+      if (!info.topic && !TD) {   // 띠 모드의 중간 장 — 덮지 않고 트랙이 살짝 물러났다 돌아온다(3D 는 중간 장도 아래에서 돌아 넘어감)
+        if (info.wide && info.track) dip(info.track);
         return 0;
       }
-      if (now < endAt) return 0;                                                            // 걷히는 중 — 예전처럼 미끄러짐
+      if (now < endAt) return 0;                                                            // 걷히는(3D 는 돌아 나오는) 중 — 예전처럼 미끄러짐
       if (TD) { run3d(info); return Math.round(T3 * SW) + 8; }
       run(info);
       return C + 8;
