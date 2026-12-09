@@ -25,6 +25,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 
 const ROOT = path.resolve(__dirname, '..');
 const CONF_PATH = path.join(__dirname, 'demo-wash.json');
@@ -310,6 +311,17 @@ function publicText(src) {
   return (out + src.slice(p)).replace(/data:[a-z\/+-]+;base64,[A-Za-z0-9+\/=]+/g, '').replace(/var CAT_ALIAS = \[[\s\S]*?\]\];/, '');
 }
 
+/* 압축 데이터 묶음 — <script type="application/json" data-z="글자 수">base64(raw deflate)</script>(쇼핑 인사이트 데모 · 2026-12-10).
+   이 도구는 묶음 안을 고치지 않는다(생성 도구 몫). 검사만 — 풀어 낸 JSON 글자에서 범주 · 맛 실명(해시)을 찾는다. 못 풀면 그것도 실패 */
+function zBlocks(src) {
+  const out = [];
+  for (const m of src.matchAll(/<script\b[^>]*\bdata-z="(\d+)"[^>]*>([^<]*)<\/script>/g)) {
+    const id = (m[0].match(/\bid="([^"]+)"/) || [])[1] || '?';
+    try { const t = zlib.inflateRawSync(Buffer.from(m[2].trim(), 'base64')).toString('utf8'); JSON.parse(t); out.push({ id, json: t }); } catch (e) { out.push({ id, err: 1 }); }
+  }
+  return out;
+}
+
 /* 검사 — 가린 뒤에도 남은 실명을 찾는다. 범주명 · 맛 이름은 파일 어디서든, 상품명에서 지운 낱말은 데이터 안에서만 본다 */
 function residue(text) {
   const hits = new Map();
@@ -325,6 +337,7 @@ function residue(text) {
   };
   scan(publicText(text), false);
   for (const b of blocks(text)) scan(JSON.stringify(b.value), true);
+  for (const z of zBlocks(text)) { if (z.err) { add('zblock:' + z.id + ' 못 풂'); continue; } scan(z.json, false); }   // 압축 묶음(data-z)도 풀어서 범주 · 맛 실명을 — 덮어쓰기 모드는 안을 고치지 않고 실패만(생성 도구에서 다시 만든다). 「상품명에서 지운 낱말」(deny)은 시장 검색어 · 타사 일반어(구운계란 · 비엔나 …)라 보지 않는다
   for (const m of text.matchAll(/"([가-힣]{1,2})"/g)) if (conf.cats[hash(m[1])]) add(hash(m[1]));
   return hits;
 }
