@@ -54,7 +54,7 @@
       sub: () => [['매출 · 공헌이익', '#rsLead'], ['현 직장 핵심 숫자', '#rsCards'], ['이전 직장', '#rsPrev']] },
     { id: 'dash', label: '대시보드', en: 'Dashboard', desc: '직접 만든 운영 도구 — 화면의 숫자는 모두 임의 값', secs: ['#dash'],
       sub: () => [['대시보드 데모', '.dash-frame'], ['구축 내용', '#dash .how-head']] },   /* (11-21) .dash-side 는 넓은 화면에서 display: contents(칸 없음 — 2×2 배치) */
-    { id: 'xdash', label: '기타 대시보드', en: 'More dashboards', desc: '브리핑룸 · 재고 신호판 · 쇼핑 인사이트 · 판매가 트래커 — 데이터 고도화를 위해 붙인 툴 4개', secs: ['#xdash'],
+    { id: 'xdash', label: '기타 대시보드', en: 'More dashboards', desc: '브리핑룸 · 재고 신호판 · 쇼핑 인사이트 · 판매가 트래커 · 경쟁사 이슈 · 검색광고 브랜드 비교 — 데이터 고도화를 위해 붙인 툴 6개', secs: ['#xdash'],
       sub: () => $$('#moreDash .xd').map(c => [txt($('h3', c)), c]) },
     // (2026-11-20) 「주요 성과」 탭과 헷갈리지 않게 「성과」 → 「성과 추이」
     { id: 'perf', label: '성과 추이', en: 'Performance', desc: '16개월, 네 단계로 바꾼 숫자', secs: ['#perf'],
@@ -116,7 +116,7 @@
     const acts = $('#dashSide .actions'); if (!acts || !$('#xdash')) return;
     const moved = $$('a.btn', acts).filter(a => /(briefing|stock|insight|pmc)-demo\.html/.test(a.getAttribute('href') || ''));
     if (!moved.length) return;
-    const link = el('a', { class: 'btn ghost tm-xlink', href: '#xdash' }, '기타 대시보드 4개 <span aria-hidden="true">→</span>');
+    const link = el('a', { class: 'btn ghost tm-xlink', href: '#xdash' }, '기타 대시보드 6개 <span aria-hidden="true">→</span>');
     moved[0].before(link); moved.forEach(a => a.remove());
     undoXlink = () => { moved.forEach(a => link.before(a)); link.remove(); };
   })();

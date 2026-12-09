@@ -1345,7 +1345,7 @@
        카드만으로는 서로 어떻게 이어지는지 안 보였다. 짧은 말은 data.js items[].link(카드 사실 칸 · 기능 줄의 원문 조각 — 새 숫자 · 새 주장 없음).
        절 머리(.sec-h) 밖에 두어 장 넘김 고정 머리 사본(copyPins)에 따라가지 않게 하고, 넓은 화면 장 넘김(tm-wide)은 숨긴다(topics.css). 인쇄는 원래 #xdash 제외 */
     let map = $('#xdMap');
-    if (!map) { map = el('nav', { class: 'xd-map hrow', id: 'xdMap', 'aria-label': '퍼포먼스 대시보드와 도구 4개의 연결' }); host.parentNode.insertBefore(map, host); }
+    if (!map) { map = el('nav', { class: 'xd-map hrow', id: 'xdMap', 'aria-label': '퍼포먼스 대시보드와 도구 6개의 연결' }); host.parentNode.insertBefore(map, host); }
     map.innerHTML = `<a class="xm-hub" href="#dash"><small>중심</small><b>퍼포먼스 대시보드</b></a><span class="xm-ar" aria-hidden="true">→</span>` +
       M.items.map((d, i) => `<a class="xm-n" href="#xd-${d.id}"${d.linkT ? ` title="${d.linkT}"` : ''}><span class="xd-n">${String(i + 1).padStart(2, '0')}</span><b>${d.name}</b>${d.link ? `<small>${d.link}</small>` : ''}</a>`).join('');
     edgeFade(map);
