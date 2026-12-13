@@ -3217,3 +3217,11 @@ html.tm-wide .sv-toast { top: 16px; }
   html.tm-wide #results .rs-prev { padding: 8px 14px; }
   html.tm-wide #results .rs-prev ul { gap: 5px; }
 }
+
+/* ============================================================ 핵심 요약 「경력 전체 보기 ↓」 (2026-12-13 · 할일 T-54 관찰)
+   「현재 · 이전」 칸 끝(이전 줄 아래 dd) — 누르면 경력 절로(스크롤판은 app.js # 링크 처리, 장 넘김은 topics.js 가 그 장으로).
+   누르는 높이 약 31px(패딩 6px). 인쇄 · PDF 에는 없음(장 수 그대로) */
+.nowbox .now-go { grid-column: 2; margin: -2px 0 0; }
+.nowbox .now-go a { display: inline-block; padding: 6px 0; font-size: 13px; font-weight: 700; color: var(--accent-ink); text-decoration: none; }
+.nowbox .now-go a:hover { text-decoration: underline; }
+@media print { .nowbox .now-go { display: none !important; } }

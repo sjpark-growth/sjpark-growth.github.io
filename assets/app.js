@@ -304,7 +304,8 @@
       return `${sep}<li${sub ? ' class="sub"' : ''}><b class="hs-k">${h[0]}</b><span>${h[1]}</span></li>`; }).join(''); })();
     // 요약 띠
     $('#h-lede').innerHTML = P.lede;
-    $('#h-now').innerHTML = P.now.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+    // (2026-12-13) 끝에 「경력 전체 보기 ↓」 — 클래리티에서 이 칸 글자를 누르다 상단 메뉴 · 레일로 경력을 찾아간 방문(12-03 관찰 · 할일 T-54). 화면만(인쇄 숨김)
+    $('#h-now').innerHTML = P.now.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('') + '<dd class="now-go"><a href="#career">경력 전체 보기 ↓</a></dd>';
     /* 핵심 성과 — 바로 위 차트 칸에 큰 숫자로 이미 나온 지표(board)는 뺀다 */
     const onBoard = new Set(R.board.filter(b => !b.off).map(b => b.id));
     $('#kpis').innerHTML = R.kpis.filter(k => !k.board || !onBoard.has(k.board)).map(k => `
