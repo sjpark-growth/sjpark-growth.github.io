@@ -1,0 +1,378 @@
+<!doctype html>
+<!-- 3D 공간 구도 시험판 — index.html 에서 _work/hero3d/make-space3d.py 로 만듦(손으로 고치지 않음). 안: ?s3=on · deep · world · flat -->
+<html lang="ko" data-tm-flow="on">
+<!-- (2026-11-23 본인 「스크롤이 메인 페이지로 노출되게 — 처음에 장이 나오고 스크롤로 바뀌는 데 오래 걸린다」) 기본은 스크롤판 — html.tabmode 없이 시작한다.
+     장 넘김(페이지네이션)은 상단 「장으로 보기」(#modeBtn · assets/mode-toggle.js)를 누르면 topics.js 가 그 자리에서 켠다(data-tm-flow="on" — 좁은 화면도 판 끝에서 한 번 더 스크롤 · ↓ · 밀어 올리기로 다음 주제).
+     넘기는 법 안내(assets/paged-guide.js · paged.css)는 장 넘김을 처음 켤 때 뜬다. (2026-11-20 ~ 11-22 에는 장 넘김으로 시작했다 — 안 C.) 세부 CLAUDE.md 5-5 -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>박성준 · 3D 공간 시험</title>
+<meta name="description" content="그로스 마케터 박성준 — MD × 퍼포먼스 · 9개 광고 매체 운영 · 자동화">
+<!-- 링크 공유 카드 — 카카오톡 · 슬랙 · 메일에서 제목·설명·썸네일이 뜨게 한다 (이미지는 로컬 파일) -->
+<meta property="og:type" content="profile">
+<meta property="og:site_name" content="박성준 · Growth Report 2026">
+<meta property="og:title" content="박성준 · 그로스 마케터 — Growth Report 2026">
+<meta property="og:description" content="동일 몰 7월 매출 +33.1% · 동일 매출 대비 지출 28.4% 절감 · 9개 매체 통합 ROAS 962% → 1,332% (+370%p) · 퍼포먼스 대시보드 직접 구축">
+<meta property="og:url" content="https://sjpark-growth.github.io/">
+<meta property="og:image" content="https://sjpark-growth.github.io/assets/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="박성준 · 그로스 마케터 · MD × 퍼포먼스 · 경력 9년 1개월 — 동일 몰 7월 매출 +33.1%(동일 매출 대비 지출 28.4% 절감) · 통합 ROAS +370%p(962% → 1,332%) · 브랜드 키워드 의존도 −21.5%p(38.0% → 16.5%)">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="박성준 · 그로스 마케터 — Growth Report 2026">
+<meta name="twitter:description" content="동일 몰 7월 매출 +33.1% · 동일 매출 대비 지출 28.4% 절감 · 통합 ROAS 962% → 1,332% (+370%p)">
+<meta name="twitter:image" content="https://sjpark-growth.github.io/assets/og-card.png">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f5f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a1019" media="(prefers-color-scheme: dark)">
+<!-- 링크를 아는 사람만 보도록 검색엔진 수집 제외 -->
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c1a2b'/%3E%3Cpath d='M7 22 L13 15 L18 18 L25 9' fill='none' stroke='%238b9bff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/topics.css">
+<link rel="stylesheet" href="assets/paged.css">
+<link rel="stylesheet" href="assets/space3d.css">
+<script>
+  /* 테마: 저장된 선택이 있으면 먼저 찍어 깜빡임을 막는다 */
+  /* (2026-11-28 본인 「다크 모드를 기본 화면으로 · 밝기 직접 조정」) 저장된 선택이 없으면 다크로 시작. psj-theme = dark · light · system(자동),
+     psj-dim = 0 · 2 · 3(다크 바탕 밝기 — 1 기본은 저장 안 함, app.js wireChrome 테마 창). 브라우저 위 막대 색(theme-color)도 맞춘다 */
+  (function () { var h = document.documentElement, t = null, d = null;
+    try { t = localStorage.getItem('psj-theme'); d = localStorage.getItem('psj-dim'); } catch (e) {}
+    if (t !== 'light' && t !== 'system') t = 'dark';
+    if (t !== 'system') h.setAttribute('data-theme', t);
+    if (d === '0' || d === '2' || d === '3') h.setAttribute('data-dim', d); else d = '1';
+    var pc = ['#05080d', '#0a1019', '#131b27', '#1b2431'][+d], ms = document.querySelectorAll('meta[name="theme-color"]');
+    for (var i = 0; i < ms.length; i++) { var dk = /dark/.test(ms[i].media); ms[i].content = t === 'light' ? '#f3f5f9' : (t === 'dark' || dk) ? pc : ms[i].content; }
+  })();
+  /* (2026-11-23 본인 「헤드헌터들이 포트폴리오 페이지를 못 쓰는 거 같으니 전화번호 · 이메일 노출이 안 되는 포트폴리오」) 공유판 — 주소에 ?share 가 있으면
+     html.share-view: 메일 · 전화를 그리지 않는다(app.js SHARE · en.html · resume-pdf.html 같은 표시). 이 탭에서는 이어 간다(sessionStorage psj-share), ?share=0 이면 끈다. CLAUDE.md 5-6 */
+  /* (2026-12-06 본인 「헤드헌터를 위한 연락처 보기 버튼」) 상단 「연락처 가리기 ↔ 보기」(#shareBtn · app.js wireShareBtn)는 이 탭에서 단추로 가린 때(psj-share-by=btn)만 「연락처 보기」로 남는다.
+     ?share 주소로 처음 연 탭(헤드헌터가 보낸 링크를 받은 쪽)은 html.share-lock — 단추를 숨겨 받는 쪽이 연락처를 되살리지 않게 */
+  (function () { var m = /[?&]share(?:=([^&#]*))?(?:&|#|$)/.exec(location.search), on = !!m && m[1] !== '0', by = false;
+    try { if (m) { if (on) sessionStorage.setItem('psj-share', '1'); else { sessionStorage.removeItem('psj-share'); sessionStorage.removeItem('psj-share-by'); } } on = on || (!m && sessionStorage.getItem('psj-share') === '1'); by = sessionStorage.getItem('psj-share-by') === 'btn'; } catch (e) {}
+    if (on) { document.documentElement.classList.add('share-view'); if (!by) document.documentElement.classList.add('share-lock'); } })();
+  /* (2026-12-03 본인 「둘 다 고쳐줘」 — 클래리티 CLS 0.45 · 할일 T-52) 부팅 가림: app.js 가 내용을 다 채울 때까지 본문 · 띠배너를 숨겨
+     빈 뼈대가 먼저 보였다가 밀리지 않게 한다(상단 바는 처음부터 보임). 떼는 곳 = app.js 부팅 끝(rAF), 스크립트가 늦거나 멈추면 3초 · 오류 때.
+     JS 가 꺼져 있으면 이 줄이 안 돌아 그대로 보인다. 모양은 style.css 맨 끝 「부팅 가림」 */
+  (function () { var h = document.documentElement, off = function () { h.classList.remove('booting'); };
+    h.classList.add('booting'); setTimeout(off, 3000); addEventListener('error', off); })();
+</script>
+</head>
+<body>
+<!-- (2026-11-26) 키보드로 들어오면 첫 Tab 에 보이는 「본문 바로가기」 — 상단 메뉴를 건너뛴다. 주소(#)는 바꾸지 않는다(app.js wireSkip — 장 넘김 · 방문 분석이 #영문 주소를 읽어서) -->
+<a class="skip" href="#main">본문 바로가기</a>
+
+<!-- (2026-12-03 T-52) .tight 로 시작 — 넓은 화면 첫 그림이 상단 바 두 줄(97px) → 한 줄(55px)로 밀리지 않게. app.js setMastH 가 부팅 때 떼고 다시 재서 필요할 때만 남긴다 -->
+<header class="mast tight" id="top">
+  <div class="shell">
+    <a class="id" href="#top" style="text-decoration:none;color:inherit">박성준 <small>Growth Report 2026</small></a>
+    <nav aria-label="섹션 바로가기">
+      <a href="#top">소개</a>
+      <a href="#summary">요약</a>
+      <a href="#dash" class="nav-hot">대시보드</a>
+      <a href="#perf">성과</a>
+      <a href="#growth">그로스</a>
+      <a href="#work">주요 업무</a>
+      <a href="#pillars">역량</a>
+      <a href="#career">경력</a>
+      <a href="#contact">연락처</a>
+    </nav>
+    <div class="tools">
+      <!-- (2026-11-20) 같은 페이지 안 「스크롤로 보기 ↔ 장으로 보기」(assets/mode-toggle.js). 고른 보기는 이 탭에서만(sessionStorage) — (2026-11-23) 새로 들어오면 · 새로고침하면 늘 스크롤판(data-restore="off") -->
+      <button class="iconbtn" id="modeBtn" type="button" aria-pressed="false" data-store="session" data-key="psj-view" data-restore="off" title="한 주제씩 장으로 넘겨 보기 — 지금 보던 자리로">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="1.5" y="3.5" width="4" height="9" rx="1"/><rect x="6" y="3.5" width="4" height="9" rx="1"/><rect x="10.5" y="3.5" width="4" height="9" rx="1"/></svg>
+        <span>장으로 보기</span>
+      </button>
+      <button class="iconbtn" id="themeBtn" type="button" aria-label="화면 테마 바꾸기">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11" /><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></svg>
+        <span id="themeLabel">다크</span>
+      </button>
+      <a class="iconbtn" id="enBtn" href="en.html" hreflang="en" title="English one-page summary">EN</a>
+      <!-- (2026-12-06 본인 「헤드헌터를 위한 연락처 보기 버튼 — 이메일 · 연락처 가려서 볼 수 있게」) 연락처 가리기 ↔ 연락처 보기 — 누르면 그 자리에서 공유판(?share, CLAUDE.md 5-6)으로 바뀌고
+           주소에도 ?share 가 붙는다(그 주소를 보내거나 PDF 로 저장하면 연락처 없이). 글자 두 벌은 같은 칸에 겹쳐 두고 CSS 가 하나만 보인다(바꿔도 단추 폭 그대로).
+           ?share 주소로 처음 연 탭에는 단추가 없다(html.share-lock — 머리 스크립트). 동작 app.js wireShareBtn · 모양 style.css 맨 끝 「연락처 가리기」 -->
+      <button class="iconbtn" id="shareBtn" type="button" title="이메일 · 전화를 가린 화면으로 바꿉니다 — 바뀐 주소를 보내거나 PDF 로 저장하면 연락처 없이 보입니다">
+        <svg class="sb-i-hide" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l12 12"/><path d="M6.7 3.6A6.6 6.6 0 0 1 8 3.5c3.7 0 6.2 4.5 6.2 4.5a11.6 11.6 0 0 1-1.8 2.3"/><path d="M4.4 4.9C2.8 6.1 1.8 8 1.8 8s2.5 4.5 6.2 4.5a6.3 6.3 0 0 0 2.6-.6"/><path d="M6.6 6.6a2 2 0 0 0 2.8 2.8"/></svg>
+        <svg class="sb-i-show" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.8 8S4.3 3.5 8 3.5 14.2 8 14.2 8 11.7 12.5 8 12.5 1.8 8 1.8 8z"/><circle cx="8" cy="8" r="2"/></svg>
+        <span class="sb-l"><span class="sb-hide">연락처 가리기</span><span class="sb-show">연락처 보기</span></span>
+      </button>
+      <!-- (2026-12-07 본인 「가로형 페이지인데 세로형 PDF 는 문제 — 진행해」) 요약 · 전체 PDF 는 인쇄 창을 열지 않고 미리 만든 가로 PDF(「장으로 보기」 화면 그대로 · 연락처 제외)를 새 창으로 연다.
+           파일 files/sjpark_portfolio(_summary).pdf 는 작업 폴더 _work/pdf/make-pdf-deck.js 로 만든다 — 본문을 바꾸면 다시 만든다(CLAUDE.md 6절 7). id 는 방문 분석(print_click full · short)이 읽어 그대로 둔다 -->
+      <a class="iconbtn" id="shortBtn" href="files/sjpark_portfolio_summary.pdf" target="_blank" rel="noopener nofollow" title="핵심만 담은 요약 PDF를 새 창으로 엽니다 — 장으로 보기 화면 그대로 · 가로 · 연락처 제외 (소개 · 주요 성과 · 대시보드 · 역량 · 경력 · 핵심 요약)">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 4h11"/><path d="M2.5 8h7"/><path d="M2.5 12h4"/></svg>
+        요약 PDF
+      </a>
+      <a class="iconbtn" id="printBtn" href="files/sjpark_portfolio.pdf" target="_blank" rel="noopener nofollow" title="전체 PDF를 새 창으로 엽니다 — 장으로 보기 화면 그대로 · 가로 · 연락처 제외 (29장)">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 6V2h8v4"/><rect x="2" y="6" width="12" height="6" rx="1.5"/><path d="M4.5 10h7v4h-7z"/></svg>
+        전체 PDF
+      </a>
+    </div>
+  </div>
+</header>
+
+<!-- 라이브 티커 — 광고 콘솔처럼 핵심 지표가 흐른다 (마우스를 올리면 멈춤) -->
+<div class="ticker" role="region" aria-label="핵심 지표 요약">
+  <span class="tk-live"><i aria-hidden="true"></i>기준 <span id="tkAsOf"></span></span>
+  <div class="tk-viewport"><div class="tk-track" id="tkTrack"></div></div>
+</div>
+
+<main id="main">
+  <!-- ============================== HERO — 대제목과 움직이는 차트가 먼저 ============================== -->
+  <section class="hero" aria-labelledby="h-name">
+    <div class="shell">
+      <div class="hero-l">
+        <div class="idrow">
+          <figure class="portrait"><img id="h-photo" alt="박성준 프로필 사진" width="378" height="504"></figure>
+          <div>
+            <p class="eyebrow"><span class="dot" aria-hidden="true"></span><b id="h-role"></b><span id="h-career"></span></p>
+            <h1 id="h-name"></h1>
+          </div>
+        </div>
+        <p class="kicker" id="h-kicker"></p>
+        <p class="thesis" id="h-thesis"></p>
+        <div class="contact" id="heroContact"></div>
+        <ul class="herosum" id="heroSum"></ul>
+      </div>
+      <!-- 오른쪽 = 성과 리포트: 위는 대시보드 + 차트 세 칸, 아래는 핵심 성과 (2026-09-26 3분할) -->
+      <div class="mboard-wrap hero-r">
+        <div class="mb-h"><h2 id="mbTitle">핵심 과업</h2><span>현 직장 · 입사 후 <span data-auto="tenure">17개월</span> · 26.10 기준</span><a class="mb-more" href="#perf">상세 리포트 ↓</a></div>
+        <div class="mboard" id="mboard" aria-labelledby="mbTitle"></div>
+        <!-- (2026-12-03 본인 「둘 다 고쳐줘」 — 클래리티 퍼널 F1 8 → 0 · 할일 T-53) 이력서 PDF 링크를 「핵심 성과」 제목 줄 오른쪽에 — 첫 화면 연락처 줄에는 자리가 없어
+             (휴대폰은 줄이 늘어 390×664 밖, 노트북은 첫 화면 배율이 줄어듦) 제목 줄 빈자리에 둔다. JS 가 없어도 보이게 HTML 에 적고, 공유판은 app.js 가 ?share 를 붙인다. 인쇄에선 숨김 -->
+        <div class="hkey"><h3 class="hkey-h" id="hkeyH">핵심 성과</h3><a class="hk-cv" href="resume-pdf.html" target="_blank" rel="noopener nofollow" title="이력서 PDF — 새 창에서 보고 내려받기">이력서 PDF<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 2.5h4.5V7"/><path d="M13.5 2.5 7 9"/><path d="M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3"/></svg></a><ul class="hk" id="kpis" aria-labelledby="hkeyH"></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== SUMMARY ============================== -->
+  <section class="summary" id="summary" aria-labelledby="sum-h">
+    <div class="shell">
+      <div class="sum-l">
+        <h2 class="hk-h" id="sum-h">핵심 요약 <span>현 직장 · 입사 후 <span data-auto="tenure">17개월</span></span></h2>
+        <p class="lede" id="h-lede"></p>
+        <!-- (2026-11-20 넷째) 화면에서는 「주요 스킬 · 기타 스킬」(역량 절의 도구 칩을 옮겨 옴), 인쇄는 예전처럼 「그 밖의 개선」 · 역량 도구 칩 -->
+        <div class="sk-main" id="sumMain"></div>
+      </div>
+      <div class="sum-r">
+        <dl class="nowbox" id="h-now"></dl>
+        <div class="sk-other" id="sumOther"></div>
+        <div class="more"><h2 class="hk-h">그 밖의 개선</h2><ul id="moreWins"></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== 주요 성과 (2026-11-20) ==============================
+       현 직장 중심 — 담당 외부몰 매출 · 공헌이익 전년 같은 달 대비 + 핵심 숫자 카드 + 이전 직장(보조). 내용 data.js results · 그리기 app.js renderResults.
+       인쇄(PDF)에는 넣지 않는다(paged.css — 예전 PDF 장 수 그대로) -->
+  <section class="sec results" id="results" aria-labelledby="results-h">
+    <div class="shell">
+      <div class="sec-h">
+        <span class="tag" id="resultsTag"></span>
+        <h2 id="results-h"></h2>
+        <p id="resultsLede"></p>
+      </div>
+      <div class="rs-grid">
+        <div class="rs-lead" id="rsLead"></div>
+        <ul class="rs-cards" id="rsCards"></ul>
+        <div class="rs-prev" id="rsPrev"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== DASHBOARD SHOWCASE ============================== -->
+  <section class="sec showcase" id="dash" aria-labelledby="dash-h">
+    <div class="shell">
+      <div class="sec-h">
+        <span class="tag">Live dashboard · 직접 만든 운영 도구</span>
+        <h2 id="dash-h"></h2>
+        <span class="aside">화면의 숫자는 모두 임의 값입니다</span>
+      </div>
+      <div class="dash-wrap">
+        <div class="dash-frame" id="dashFrame"></div>
+        <aside class="dash-side" id="dashSide"></aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== 기타 대시보드 (2026-11-16 주제별 보기에서 시작 · 2026-11-20 본판으로) ==============================
+       브리핑룸 · 재고 신호판 · 쇼핑 인사이트 · 판매가 트래커. 내용 data.js moreDash · 그리기 app.js renderMoreDash. 인쇄(PDF)에는 넣지 않는다(paged.css — 예전 PDF 장 수 그대로) -->
+  <section class="sec" id="xdash" aria-labelledby="xdash-h">
+    <div class="shell">
+      <div class="sec-h">
+        <span class="tag" id="xdashTag"></span>
+        <h2 id="xdash-h"></h2>
+        <span class="aside">데모는 새 탭에서 열립니다</span>
+        <p id="xdashLede"></p>
+      </div>
+      <div class="xdash" id="moreDash"></div>
+    </div>
+  </section>
+
+  <!-- ============================== PERFORMANCE ============================== -->
+  <section class="sec" id="perf" aria-labelledby="perf-h">
+    <div class="shell">
+      <div class="sec-h">
+        <span class="tag">Performance · 현 직장 25.1 – 26.10</span>
+        <h2 id="perf-h"><span data-auto="tenure">17개월</span>, 네 단계로 본 성과</h2>
+        <span class="aside" id="perf-basis"></span>
+        <p><b>광고비는 효율을 확인한 뒤에 늘렸습니다.</b> 예산이 새는 곳부터 막고 나서 월 광고비를 <b>1.0억 → 1.9억</b>으로 늘렸습니다. 아래 버튼으로 같은 기간을 다른 지표로 볼 수 있습니다.</p>
+      </div>
+      <div class="perf">
+        <div class="panel">
+          <div class="ctlrow">
+            <div class="seg" id="viewSeg" role="group" aria-label="지표 선택"></div>
+            <div class="ctlbtns"><button class="tbtn" id="labelBtn" type="button" aria-pressed="false">세부 수치 보기</button><button class="tbtn" id="tableBtn" type="button" aria-expanded="false" aria-controls="perfTable">표로 보기</button></div>
+          </div>
+          <div class="chart-title"><h3 id="chartTitle"></h3><span id="chartUnit"></span></div>
+          <div class="chartbox" id="perfChart"></div>
+          <div class="legend" id="perfLegend"></div>
+          <p class="caption" id="perfCaption"></p>
+          <div class="tablewrap" id="perfTable" hidden></div>
+        </div>
+        <aside class="panel cmp" aria-labelledby="cmp-h">
+          <h3 id="cmp-h">기간 비교</h3>
+          <table id="cmpTable"></table>
+          <p class="note" id="cmpNote"></p>
+        </aside>
+      </div>
+      <ol class="phases" id="phaseList"></ol>
+    </div>
+  </section>
+
+  <!-- ============================== GROWTH DESIGN (광고 밖) ============================== -->
+  <section class="growth" id="growth" aria-labelledby="growth-h">
+    <div class="shell">
+      <div class="growth-h">
+        <span class="tag">Growth design · 광고 밖</span>
+        <h2 id="growth-h"></h2>
+        <p id="growth-lede"></p>
+      </div>
+      <div class="gcards" id="gcards"></div>
+      <div class="gextra" id="gextra" hidden></div>
+    </div>
+  </section>
+
+  <!-- ============================== WORK ============================== -->
+  <section class="sec" id="work" aria-labelledby="work-h">
+    <div class="shell">
+      <div class="sec-h">
+        <span class="tag">Projects</span>
+        <h2 id="work-h">주요 업무 및 진행 내역</h2>
+        <span class="aside">영상은 화면에 보이면 자동 재생됩니다</span>
+        <p>광고와 함께 <b>상품 · 노출 · 데이터</b>까지 다룬 일을, 실제 데이터로 만든 짧은 영상으로 정리했습니다.</p>
+      </div>
+      <div class="projects" id="projects"></div>
+    </div>
+  </section>
+
+  <!-- ============================== PILLARS ============================== -->
+  <section class="sec" id="pillars" aria-labelledby="pillars-h">
+    <div class="shell">
+      <div class="sec-h">
+        <span class="tag">Capabilities</span>
+        <h2 id="pillars-h">MD · 퍼포먼스 · 자동화 · 조직관리</h2>
+        <p><b>네 가지 일을 모두 직접 해 왔습니다.</b> 역량마다 근거 숫자와 관련 사례를 붙였습니다.</p>
+      </div>
+      <div class="pillars" id="pillarGrid"></div>
+      <div class="toolrow" id="toolRow"></div>
+      <div class="toolmore" id="toolMore" hidden></div>
+      <p class="tools-moved"><a href="#summary">도구 · 스킬 전체는 「핵심 요약」에서 보기 →</a></p>
+    </div>
+  </section>
+
+  <!-- ============================== CAREER ============================== -->
+  <section class="sec" id="career" aria-labelledby="career-h">
+    <div class="shell">
+      <div class="sec-h">
+        <span class="tag">Career · <span data-auto="career">9년 1개월</span></span>
+        <h2 id="career-h">상품 매칭 · 가격비교에서 그로스까지 <span data-auto="career">9년 1개월</span></h2>
+        <span class="aside">최신순</span>
+      </div>
+      <div class="gantt" id="gantt"></div>
+      <blockquote class="cnote" id="careerNote" hidden></blockquote>
+      <div class="jobs" id="jobs"></div>
+    </div>
+  </section>
+
+  <!-- ============================== ARCHIVE ============================== -->
+  <section class="sec" id="archive" aria-labelledby="archive-h" hidden>
+    <div class="shell">
+      <div class="sec-h">
+        <span class="tag">Archive · 2020 – 2024</span>
+        <h2 id="archive-h">이전 직장에서 만든 데이터 자료</h2>
+        <span class="aside">클릭하면 크게 볼 수 있습니다</span>
+        <p id="archive-lede"></p>
+      </div>
+      <div class="archive" id="archiveGrid"></div>
+      <p class="arc-note" id="archiveNote"></p>
+    </div>
+  </section>
+
+  <!-- ============================== BELIEFS ============================== -->
+  <section class="sec" id="beliefs" aria-labelledby="beliefs-h">
+    <div class="shell">
+      <div class="sec-h">
+        <span class="tag">How I work</span>
+        <h2 id="beliefs-h">일하는 원칙</h2>
+      </div>
+      <div class="beliefs" id="beliefList"></div>
+    </div>
+  </section>
+
+  <!-- ============================== FACTS / CONTACT ============================== -->
+  <section class="sec" id="contact" aria-labelledby="contact-h">
+    <div class="shell">
+      <div class="sec-h">
+        <span class="tag">Contact · Facts</span>
+        <h2 id="contact-h">함께 일할 곳을 찾고 있습니다 <span class="wave" aria-hidden="true">👋</span></h2>
+        <p id="contact-lede"></p>
+      </div>
+      <div class="contact big" id="contact2"></div>
+      <div class="scorebox" aria-labelledby="scores-h">
+        <div class="scorehead"><h3 id="scores-h"></h3><span class="neutral">중립 평가</span></div>
+        <p id="scores-note"></p>
+        <div class="scoregrid" id="scoreGrid"></div>
+      </div>
+      <div class="factgrid" id="factGrid"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="shell"><p class="printnote">상세 성과 차트 · 주요 업무 · 퍼포먼스 대시보드 데모 · 광고 밖 그로스 설계는 <b>sjpark-growth.github.io</b> 에서 보실 수 있습니다.</p><p id="footLine">© 박성준 · 2026</p></div>
+</footer>
+
+<!-- 대시보드 크게 보기 (직접 둘러보기) -->
+<div class="modal" id="demoModal" hidden role="dialog" aria-modal="true" aria-labelledby="demo-title">
+  <div class="back" data-close></div>
+  <div class="box">
+    <header>
+      <b id="demo-title">퍼포먼스 대시보드</b><span>직접 둘러보기 · 숫자는 모두 임의 값</span>
+      <a class="iconbtn" id="demoNewTab" href="dashboard-demo.html?video&amp;explore" target="_blank" rel="noopener">새 창에서 열기</a>
+      <button class="iconbtn" type="button" data-close>닫기 <kbd style="font:inherit;opacity:.6">Esc</kbd></button>
+    </header>
+    <iframe id="demoFrame" title="대시보드 데모" loading="lazy"></iframe>
+  </div>
+</div>
+
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="자료 크게 보기">
+  <figure><img id="lbImg" alt=""><figcaption id="lbCap"></figcaption></figure>
+</div>
+
+<div class="tip" id="tip" role="status" aria-live="polite"></div>
+
+<script src="assets/series.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/motion.js"></script>
+<!-- (2026-11-23) 모션 · 시각 효과 — app.js 앞(인쇄 직전 처리가 먼저 돌게), 시작은 DOMContentLoaded. 끄기 ?fx=0 · CLAUDE.md 5-8 -->
+<script src="assets/fx.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/topics.js"></script>
+<script src="assets/mode-toggle.js"></script>
+<script src="assets/paged-guide.js"></script>
+<script src="assets/space3d.js"></script>
+<!-- 시험 페이지 — 방문 분석(track.js) 뺌 -->
+</body>
+</html>
