@@ -3194,3 +3194,26 @@ html.tm-wide .sv-toast { top: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { html.fx-on .fx-tx-box { display: none !important; } }
 @media print { .fx-tx-box { display: none !important; } }
+
+/* ============================================================ 낮은 창 장 넘김 「주요 성과」 한 장 (2026-12-13 · 보류 작업 「장 넘김 빈 장」)
+   1366×650 · 1180×600 처럼 넓은 장 넘김인데 창이 낮으면 주요 성과 절이 최소 배율(0.72)에서도 한 장보다 약 40px 길어
+   「제목만 1장 · 본문 2장 · 이전 직장 상자만 3장」으로 갈렸다. 이 높이에서만 간격 · 안쪽 여백을 줄여 한 장에 — 글자 크기 · 내용은 그대로.
+   720px 이상 창(1280×720 · 1463×800 …) · 스크롤판 · 좁은 화면 · 인쇄는 그대로 */
+@media screen and (max-height: 700px) {
+  html.tm-wide #results .rs-grid { row-gap: 10px; }
+  html.tm-wide #results .rs-lead { padding: 16px 18px; }
+  html.tm-wide #results .rs-label { margin-bottom: 8px; }
+  html.tm-wide #results .rs-pair { margin-bottom: 10px; }
+  html.tm-wide #results .rs-index { margin-bottom: 10px; padding: 8px 12px 4px; }
+  html.tm-wide #results .rs-irow { margin-bottom: 4px; }
+  html.tm-wide #results .rs-months { gap: 6px; }
+  html.tm-wide #results .rs-bar { height: 15px; }
+  html.tm-wide #results .rs-legend { margin-top: 8px; }
+  html.tm-wide #results .rs-read { margin-top: 10px; padding-top: 8px; }
+  html.tm-wide #results .rs-read li { line-height: 1.45; }
+  html.tm-wide #results .rs-note { margin-top: 6px; }
+  html.tm-wide #results .rs-cards { gap: 6px; }
+  html.tm-wide #results .rs-card { gap: 2px; padding: 9px 13px; }
+  html.tm-wide #results .rs-prev { padding: 8px 14px; }
+  html.tm-wide #results .rs-prev ul { gap: 5px; }
+}
