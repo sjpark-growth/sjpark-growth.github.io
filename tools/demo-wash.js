@@ -5,6 +5,8 @@
  *   node tools/demo-wash.js --check    덮어쓰지 않고 검사만 — 가릴 것이 남았으면 종료 코드 1
  *   node tools/demo-wash.js a.html …   파일을 골라서
  *   node tools/demo-wash.js --staged   pre-commit 훅용 — 커밋에 들어가는 데모 · 본문 파일만 가리고 다시 스테이징
+ *   (2026-12-13) data.js · index.html 을 다룰 때는 가리기 전에 index.html 의 「JS 없이 읽는 요약」(#nojs)을 data.js 에서 다시 찍는다
+ *   (tools/static-summary.js — --check 는 다르면 실패).
  *
  * 규칙(자세한 것은 CLAUDE.md 「5-3. 데모 가림」)
  *  1. 범주 값(SKU · PRODUCT · PMC · STOCK …의 품목 칸)은 대응표의 코드로 바꾼다. 처음 보는 범주는 새 코드를 붙여 대응표에 더한다.
@@ -345,6 +347,17 @@ function main() {
   for (const v of Object.values(conf.flavors)) usedFlavor.delete(v);
   let bad = 0;
   const outs = {}, written = [];
+  /* (2026-12-13) JS 없이 읽는 요약(index.html #nojs)을 data.js 에서 다시 찍는다 — tools/static-summary.js. 가림보다 먼저(찍은 글도 아래 가림 · 검사를 거치게).
+     data.js 나 index.html 을 다룰 때만: --check 는 다르면 실패(덮어쓰지 않음), 그 밖(훅 --staged · Actions · 손으로)은 찍고 index.html 을 커밋 · 스테이징 대상에 넣는다 */
+  const SS = path.join(ROOT, 'tools', 'static-summary.js');
+  let ssWrote = false;
+  if (fs.existsSync(SS) && fs.existsSync(path.join(ROOT, 'index.html')) && (list.includes('index.html') || list.includes('assets/data.js'))) {
+    try {
+      const changed = require(SS).run(ROOT, { check });
+      if (changed && check) { console.error('✗ index.html: JS 없이 읽는 요약이 data.js 와 다름 — node tools/demo-wash.js(또는 node tools/static-summary.js)로 다시 찍는다'); bad = 1; }
+      else if (changed) { ssWrote = true; console.log('✓ index.html: JS 없이 읽는 요약을 data.js 에서 다시 찍음'); if (!list.includes('index.html')) list.push('index.html'); }
+    } catch (e) { console.error('✗ static-summary: ' + e.message); bad = 1; }
+  }
   for (let pass = 0; pass < 2; pass++) for (const n of DEFAULT_FILES) if (srcs[n]) outs[n] = washFile(n, srcs[n]);   // 첫 바퀴에 모은 낱말로 둘째 바퀴의 메모를 가린다
   for (const n of list) {
     const isSite = SITE.includes(n);
@@ -377,6 +390,7 @@ function main() {
     fs.writeFileSync(CONF_PATH, JSON.stringify(conf, null, 1) + '\n'); written.push('tools/demo-wash.json');
     console.log('· 대응표에 새 낱말 · 코드를 더했다 — tools/demo-wash.json 도 같이 커밋한다');
   } else if (confDirty && check) { console.error('✗ 대응표에 없는 새 품목 · 맛 · 낱말이 있음'); bad = 1; }
+  if (ssWrote && !written.includes('index.html')) written.push('index.html');   // 가릴 것이 없어도 요약을 새로 찍었으면 스테이징
   if (staged && written.length) require('child_process').execFileSync('git', ['add', '--'].concat(written), { cwd: ROOT });
   if (staged && bad) console.error('demo-wash: 실명이 남아 커밋을 멈췄다 — 위 줄을 고친 뒤 다시 커밋한다(CLAUDE.md 4 · 5-3)');
   process.exit(bad);

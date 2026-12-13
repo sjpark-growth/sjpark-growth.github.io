@@ -20,6 +20,7 @@ on:
       - index.html
       - en.html
       - tools/demo-wash.*
+      - tools/static-summary.js
   workflow_dispatch:
 
 permissions:
