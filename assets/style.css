@@ -3225,3 +3225,15 @@ html.tm-wide .sv-toast { top: 16px; }
 .nowbox .now-go a { display: inline-block; padding: 6px 0; font-size: 13px; font-weight: 700; color: var(--accent-ink); text-decoration: none; }
 .nowbox .now-go a:hover { text-decoration: underline; }
 @media print { .nowbox .now-go { display: none !important; } }
+
+/* ============================================================ 낮은 창 장 넘김 「그로스」 한 장 · 「주요 업무」 빈 장 (2026-12-13 · 흔한 노트북 창 크기 점검)
+   ① 1280×650 · 1366×615 · 1280×600 처럼 넓은 장 넘김인데 창이 낮으면 그로스 제목만 첫 장에 남고 카드 셋 · 아래 띠가 둘째 장으로 갔다.
+   카드 위 그림(.gill svg)이 폭을 따라 높이가 정해져(height: auto) 절을 줄여도(zoom) 그림 높이는 그대로였다 → 높이를 px 로 고정해
+   절 줄이기가 먹게. 그림은 비율 그대로 가운데(viewBox 기본 맞춤).
+   ② 주요 업무 카드도 왼쪽 영상(16:9)이 칸 폭을 따라 높이가 정해져 줄여도 거의 안 줄었다(1366×615 카드 0.8 → 0.72 배율에 482 → 465px, 장 454px)
+   → 카드 끝이 다음 장으로 넘어가 빈 장. 영상 칸 비율 1.08 : 1 → .94 : 1(영상 높이 약 7% ↓). topics.css(프리랜서판과 같은 파일) 규칙보다
+   세게(#work). 높이 700px 넘는 창은 그대로 */
+@media screen and (max-height: 700px) {
+  html.tm-wide .growth .gill svg { height: 150px; }
+  html.tm-wide #work .proj { grid-template-columns: minmax(0, .94fr) minmax(0, 1fr); }
+}
