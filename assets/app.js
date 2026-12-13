@@ -2001,7 +2001,6 @@
        · 아래로 내리면 상단 바를 위로 접고(휴대폰 두 줄 약 92px = 390×664 화면의 14%), 위로 조금 올리면 다시 내린다. 접혀도 아래 진행 막대(2px)는 남는다
        · PC(861px 이상 · 높이 501px 이상)는 첫 화면을 지나면 오른쪽 끝에 세로 목차(섹션 점 · 지금 섹션 이름)가 나온다(style.css .rail)
        · 첫 화면 근처 · 상단 바에 키보드 초점이 있을 때는 접지 않는다 */
-    const hideMQ = matchMedia('(max-width: 860px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse)');
     const railMQ = matchMedia('(min-width: 861px) and (min-height: 501px)');
     const th = () => innerHeight * (railMQ.matches ? 0.8 : 0.6);   // 이보다 위(첫 화면)에서는 접지 않고 레일도 숨긴다
     const rail = el('nav', { class: 'rail', 'aria-label': '섹션 목차' },
@@ -2017,10 +2016,45 @@
       try { history.replaceState(null, '', '#top'); } catch (err) {}
       if (!e.detail) $('.mast .id').focus({ preventScroll: true });   // 키보드로 눌렀으면 초점도 맨 위(이름)로
     });
-    // 섹션으로 갈 때 — 아래로 가면 상단 바가 접히므로 그 높이를 빼지 않는다(빼면 섹션 위에 빈 띠가 남는다). 위로 가면 바가 다시 내려오므로 뺀다
+    /* (2026-12-14 본인 「스크롤로 보기에서도 위 GNB 가 밑으로 드래그했을 때 안 줄여지게 하고 접었다 피는 버튼으로」) 상단 바는 내려도 저절로 접히지 않는다.
+       첫 화면을 지나면 상단 바 오른쪽 아래에 걸린 작은 탭(.mast-fold)이 나오고, 누르면 접기 · 펴기(고른 상태는 localStorage psj-mast-fold 에 — 새로 열어도 유지).
+       접어도 첫 화면 근처로 올라오면 펼쳐 보인다(위쪽에 빈 띠가 남지 않게). 장 넘김(.tabmode)에서는 이 탭을 숨긴다 — 넓은 장 넘김은 왼쪽 메뉴 접기(wireGnbFold) */
+    let mastFold = false;
+    try { mastFold = localStorage.getItem('psj-mast-fold') === '1'; } catch (err) {}
+    const foldBtn = el('button', { class: 'mast-fold', type: 'button', 'data-fold': 'mast' }, '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span></span>');
+    mast.appendChild(foldBtn);
+    const paintFold = () => {
+      foldBtn.setAttribute('aria-expanded', String(!mastFold));
+      foldBtn.setAttribute('aria-label', mastFold ? '상단 메뉴 펴기' : '상단 메뉴 접기');
+      foldBtn.title = mastFold ? '상단 메뉴 펴기' : '상단 메뉴 접기';
+      foldBtn.lastChild.textContent = mastFold ? '메뉴' : '접기';
+    };
+    paintFold();
+    /* (2026-12-14 본인 「장으로 보기 할 때 좌측 GNB 접었다 필 수 있으면 좋겠어」) 넓은 장 넘김(html.tm-wide)의 왼쪽 메뉴 접기 · 펴기.
+       접으면 html.gnb-folded — style.css 가 --gnb-w 를 0 으로 바꿔 장(main)이 화면 폭 전체가 되고, 메뉴는 왼쪽 밖으로 밀려난다. 장 폭이 바뀌므로
+       resize 신호를 한 번 보내 topics.js 가 장을 다시 나눈다(topics.js 는 프리랜서판과 바이트 공유라 손대지 않음). 고른 상태는 localStorage psj-gnb-fold.
+       접힌 동안 넘기기는 휠 · 방향키 · 끌기 · 가장자리 화살표 그대로, 왼쪽 위 탭(.gnb-fold)으로 다시 편다. 좁은 장 넘김 · 스크롤판에서는 탭이 없다 */
+    let gnbFold = false;
+    try { gnbFold = localStorage.getItem('psj-gnb-fold') === '1'; } catch (err) {}
+    const gnbBtn = el('button', { class: 'gnb-fold', type: 'button', 'data-fold': 'gnb' }, '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 4l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>메뉴</span>');
+    document.body.appendChild(gnbBtn);
+    const paintGnb = () => {
+      root.classList.toggle('gnb-folded', gnbFold);
+      gnbBtn.setAttribute('aria-expanded', String(!gnbFold));
+      gnbBtn.setAttribute('aria-label', gnbFold ? '왼쪽 메뉴 펴기' : '왼쪽 메뉴 접기');
+      gnbBtn.title = gnbFold ? '왼쪽 메뉴 펴기' : '왼쪽 메뉴 접기';
+    };
+    paintGnb();
+    gnbBtn.addEventListener('click', () => {
+      gnbFold = !gnbFold;
+      try { gnbFold ? localStorage.setItem('psj-gnb-fold', '1') : localStorage.removeItem('psj-gnb-fold'); } catch (err) {}
+      paintGnb();
+      if (root.classList.contains('tm-wide')) requestAnimationFrame(() => dispatchEvent(new Event('resize')));   // 장 폭이 바뀜 → 다시 나누기
+    });
+    // 섹션으로 갈 때 — 상단 바를 접어 둔 채 첫 화면 아래로 가면 바 높이를 빼지 않는다(빼면 섹션 위에 빈 띠가 남는다)
     const goY = t => {
       const raw = t.getBoundingClientRect().top + scrollY - 8;
-      const hides = (hideMQ.matches || railMQ.matches) && raw > scrollY && raw >= th();
+      const hides = mastFold && raw >= th();
       return Math.max(0, hides ? raw : raw - mast.offsetHeight);
     };
     links.concat(rlinks).forEach(a => a.addEventListener('click', e => {
@@ -2056,21 +2090,50 @@
     addEventListener('scroll', spy, { passive: true }); spy();
     // 상단 바 접기 · 레일 보이기(위 「상단 바 접기 · 오른쪽 목차 레일」). 마우스로 메뉴를 누른 뒤 남는 초점으로는 접기를 막지 않는다(키보드 초점만)
     const kb = n => { try { return n.matches(':focus-visible'); } catch (err) { return true; } };
-    let lastY = scrollY, acc = 0;
     const hideBar = () => {
-      const y = scrollY, dy = y - lastY; lastY = y;
-      const past = y >= th(), f = document.activeElement;
+      const y = scrollY, past = y >= th(), f = document.activeElement;
       root.classList.toggle('rail-on', railMQ.matches && past);
-      if (!(hideMQ.matches || railMQ.matches) || !past || (mast.contains(f) && kb(f))) { root.classList.remove('mast-off'); acc = 0; }
-      else {
-        acc = (dy > 0) === (acc > 0) ? acc + dy : dy;   // 방향이 바뀌면 처음부터 센다 — 손가락 떨림(몇 px)으로 깜빡이지 않게
-        if (acc > 24) root.classList.add('mast-off'); else if (acc < -24) root.classList.remove('mast-off');
-      }
+      root.classList.toggle('mast-fold-on', past);   // 접기 탭은 첫 화면을 지나서만
+      root.classList.toggle('mast-off', mastFold && past && !(mast.contains(f) && kb(f) && f !== foldBtn));   // 키보드로 메뉴에 들어오면 잠깐 펼쳐 보임
       const atEnd = y + innerHeight >= document.documentElement.scrollHeight - 120;
       toTop.classList.toggle('on', past && (railMQ.matches || atEnd || !root.classList.contains('mast-off') || f === toTop));
     };
+    foldBtn.addEventListener('click', () => {
+      mastFold = !mastFold;
+      try { mastFold ? localStorage.setItem('psj-mast-fold', '1') : localStorage.removeItem('psj-mast-fold'); } catch (err) {}
+      paintFold(); hideBar();
+    });
     addEventListener('scroll', hideBar, { passive: true }); addEventListener('resize', hideBar); hideBar();
-    mast.addEventListener('focusin', e => { if (kb(e.target)) root.classList.remove('mast-off'); });
+    mast.addEventListener('focusin', hideBar); mast.addEventListener('focusout', () => setTimeout(hideBar, 0));
+    /* (2026-12-14 본인 「페이지 내릴 때 헤드값은 고정되는 식으로 가독성 올릴 순 없나?」) 절 제목 고정 띠 — 스크롤판에서 절 머리(꼬리표 · 제목)가 화면 위로 지나가면
+       상단 바 바로 아래(접어 두었으면 맨 위)에 그 절의 「꼬리표 · 제목」 얇은 띠가 붙어 따라온다. 화면에 고정된 띠 하나라 배치 · 장 수 · 인쇄가 그대로이고,
+       장 넘김 · 인쇄 · 첫 화면 · 핵심 요약에서는 숨긴다(style.css 「절 제목 고정 띠」). 같은 제목이 본문에 있으므로 읽기 프로그램에는 숨김(aria-hidden) — 누르면 그 절 머리로 */
+    const stick = el('div', { class: 'sec-stick', 'aria-hidden': 'true' }, '<div class="shell"><button type="button" tabindex="-1"><span class="ss-tag"></span><b class="ss-h"></b></button></div>');
+    document.body.appendChild(stick);
+    const heads = $$('main > section').map(s => ({ s, h: s.querySelector('.sec-h, .growth-h') })).filter(x => x.h && x.h.querySelector('h2'));
+    const ssTxt = n => { if (!n) return ''; const c = n.cloneNode(true); c.querySelectorAll('[aria-hidden]').forEach(x => x.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); };
+    let ssCur = null, ssRaf = 0;
+    const ssPaint = () => {
+      ssRaf = 0;
+      if (root.classList.contains('tabmode')) { stick.classList.remove('on'); return; }
+      const top = root.classList.contains('mast-off') ? 2 : mast.offsetHeight, line = top + 40;
+      let cur = null;
+      for (const x of heads) { if (x.s.hidden) continue; const r = x.s.getBoundingClientRect(); if (r.top <= line && r.bottom > line + 48) cur = x; }
+      // 글자는 그릴 때마다 다시 읽는다 — 꼬리표는 fx.js 해독 효과(최대 0.9초)가 도는 동안 영문 · 숫자가 임의 글자라, 절이 바뀐 1초 뒤 한 번 더 그려 끝난 글자로 맞춘다
+      if (cur !== ssCur) { ssCur = cur; if (cur) setTimeout(ssQ, 1000); }
+      if (cur) {
+        const tg = ssTxt(cur.h.querySelector('.tag')), hh = ssTxt(cur.h.querySelector('h2')), a = $('.ss-tag', stick), b = $('.ss-h', stick);
+        if (a.textContent !== tg) a.textContent = tg;
+        if (b.textContent !== hh) b.textContent = hh;
+      }
+      stick.classList.toggle('on', !!cur && cur.h.getBoundingClientRect().bottom < top);
+    };
+    const ssQ = () => { if (!ssRaf) ssRaf = requestAnimationFrame(ssPaint); };
+    addEventListener('scroll', ssQ, { passive: true }); addEventListener('resize', ssQ);
+    ['tm:ready', 'tm:mode', 'tm:stop'].forEach(t => document.addEventListener(t, ssQ));
+    foldBtn.addEventListener('click', () => setTimeout(ssQ, 30));
+    $('button', stick).addEventListener('click', () => { if (ssCur) scrollTo({ top: goY(ssCur.h), behavior: reduceMotion ? 'auto' : 'smooth' }); });
+    ssQ();
     // 휴대폰 메뉴 줄 양 끝 흐림 — 왼쪽으로 넘겼으면 왼쪽 끝도, 끝까지 넘겼으면 오른쪽은 흐리지 않는다(style.css .nav-l · .nav-end, 2026-10-26)
     const nav = $('.mast nav');
     const edge = () => { const max = nav.scrollWidth - nav.clientWidth; nav.classList.toggle('nav-l', nav.scrollLeft > 4); nav.classList.toggle('nav-end', nav.scrollLeft >= max - 4); };
@@ -2331,6 +2394,14 @@
   wireReveal();
   wireSpot();
   wireDeckBtn();
+  /* (2026-12-14 본인 「위아랫 줄 줄바꿈 어느 정도 맞도록」) 줄바꿈(<br>)으로 두 문장을 이은 카드 hook 은 balance 가 문장마다 걸리지 않아(크롬은 강제 줄바꿈이 낀 덩어리를 고르지 않음)
+     둘째 문장 끝 「…, 주력 광고비는 그대로.」 가 짧게 떨어졌다 → <br> 사이를 블록 조각(.tw-seg)으로 나눠 조각마다 balance(style.css 「줄바꿈 맞춤」). 글자 · 줄 수 그대로 */
+  $$('main .hook, main .lede').forEach(p => {
+    if (!p.querySelector(':scope > br') || p.querySelector('.tw-seg')) return;
+    const parts = p.innerHTML.split(/<br\s*\/?>/i);
+    if (parts.length < 2 || parts.some(s => /<\/?(?:div|p|ul|li)\b/i.test(s))) return;
+    p.innerHTML = parts.map(s => `<span class="tw-seg">${s}</span>`).join('');
+  });
   printWrap();   // 인쇄 줄바꿈 묶음 — 다른 beforeprint(차트 다시 그리기 · 요약 옮기기 · 등장 끝내기) 뒤에 돌게 맨 끝에 건다
   onFirstView($('#kpis'), () => setTimeout(() => rollNumbers($('#kpis')), reduceMotion ? 0 : 200), 0.2);
   onFirstView($('#perfChart'), () => drawPerf(true), 0.2);

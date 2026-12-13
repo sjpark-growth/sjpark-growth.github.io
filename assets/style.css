@@ -3249,3 +3249,79 @@ html.tm-wide .sv-toast { top: 16px; }
 #nojs h4 { font-size: 1rem; margin: 18px 0 4px; }
 #nojs ul { margin: 6px 0 10px; padding-left: 1.2em; }
 #nojs .nojs-note { color: var(--ink-3, #5d6b80); font-size: .9rem; }
+/* ============================================================ 상단 바 접기 단추 (2026-12-14 본인 「스크롤로 보기에서도 위 GNB 가 밑으로 드래그했을 때 안 줄여지게 하고 접었다 피는 버튼으로」)
+   상단 바는 내려도 저절로 접히지 않는다(app.js wireChrome hideBar). 첫 화면을 지나면(html.mast-fold-on) 상단 바 오른쪽 아래에 걸린 탭이 나오고,
+   누르면 접기(html.mast-off — 위 「상단 바 접기」 규칙이 바를 올림) · 다시 누르면 펴기. 접힌 동안 탭은 화면 맨 위 진행 막대 아래에 걸려 남는다. 장 넘김 · 인쇄에는 없음 */
+.mast-fold { display: none; }
+@media screen {
+  html.mast-fold-on:not(.tabmode) .mast-fold {
+    display: inline-flex; align-items: center; gap: 4px;
+    position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: -26px; height: 26px; padding: 0 10px 1px 8px;
+    border: 1px solid var(--rule); border-top: 0; border-radius: 0 0 10px 10px;
+    background: color-mix(in srgb, var(--paper) 92%, transparent); color: var(--ink-2);
+    -webkit-backdrop-filter: saturate(1.4) blur(10px); backdrop-filter: saturate(1.4) blur(10px);
+    font: 600 11.5px/1 var(--f-sans); letter-spacing: -0.01em; cursor: pointer;
+  }
+  .mast-fold svg { width: 13px; height: 13px; transition: transform .25s ease; }
+  html.mast-off .mast-fold svg { transform: rotate(180deg); }
+  .mast-fold:hover { color: var(--ink); }
+  .mast-fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+}
+@media (prefers-reduced-motion: reduce) { .mast-fold svg { transition: none; } }
+@media print { .mast-fold { display: none !important; } }
+/* ============================================================ 절 제목 고정 띠 (2026-12-14 본인 「페이지 내릴 때 헤드값은 고정되는 식으로 가독성 올릴 순 없나?」)
+   스크롤판에서 절 머리가 화면 위로 지나가면 상단 바 바로 아래(접었으면 맨 위 2px 아래)에 「꼬리표 · 제목」 띠(app.js wireChrome .sec-stick).
+   화면에 고정된 요소 하나라 문서 배치 · 장 넘김 장 수 · 인쇄 그대로. 장 넘김(.tabmode) · 인쇄에서는 없음. 상단 바(z 50) 아래 · 맨 위로 단추(45)와 같은 층 */
+.sec-stick { display: none; }
+@media screen {
+  html:not(.tabmode) .sec-stick {
+    display: block; position: fixed; left: 0; right: 0; top: var(--mast-h, 54px); z-index: 44;
+    background: color-mix(in srgb, var(--paper) 90%, transparent); border-bottom: 1px solid var(--rule);
+    -webkit-backdrop-filter: saturate(1.4) blur(10px); backdrop-filter: saturate(1.4) blur(10px);
+    opacity: 0; visibility: hidden; transform: translateY(-6px); pointer-events: none;
+    transition: opacity .2s ease, transform .2s ease, visibility .2s, top .25s ease;
+  }
+  html.mast-off .sec-stick { top: 2px; }
+  html:not(.tabmode) .sec-stick.on { opacity: 1; visibility: visible; transform: none; pointer-events: auto; }
+  .sec-stick button { all: unset; display: flex; align-items: center; gap: 10px; min-height: 34px; max-width: calc(100% - 90px); cursor: pointer; white-space: nowrap; overflow: hidden; }
+  .sec-stick .ss-tag { flex: none; font: 500 11px/1 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-ink); }
+  .sec-stick .ss-h { font-size: 14px; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.01em; }
+  .sec-stick button:hover .ss-h { text-decoration: underline; text-underline-offset: 3px; }
+}
+@media screen and (max-width: 600px) { .sec-stick button { min-height: 32px; gap: 8px; } .sec-stick .ss-h { font-size: 13px; } .sec-stick .ss-tag { font-size: 10.5px; } }
+@media (prefers-reduced-motion: reduce) { .sec-stick { transition: none !important; } }
+@media print { .sec-stick { display: none !important; } }
+/* ============================================================ 장 넘김 왼쪽 메뉴 접기 (2026-12-14 본인 「장으로 보기 할 때 좌측 GNB 접었다 필 수 있으면 좋겠어」)
+   넓은 장 넘김(html.tm-wide)에서만. app.js 가 html.gnb-folded 를 달면 --gnb-w 를 0 으로(장 · 안내 카드 · 목차가 화면 폭 전체로) 하고
+   메뉴(.mast)는 폭은 그대로 둔 채 왼쪽 밖으로 민다. 탭(.gnb-fold)은 펼친 동안 메뉴 오른쪽 위 테두리에 걸린 작은 원(‹), 접힌 동안 화면 왼쪽 위 「› 메뉴」 */
+.gnb-fold { display: none; }
+@media screen {
+  html.tm-wide.gnb-folded { --gnb-w: 0px; }
+  /* topics.css 가 장 넘김 .mast 에 transform: none !important 를 걸어 두어 개별 속성 translate 로 민다. 펼친 항목 목록(.tm-sub)은 visibility: visible 이라 따로 숨김(키보드 초점 제외) */
+  html.tm-wide .mast { transition: translate .3s ease, visibility .3s; }
+  html.tm-wide.gnb-folded .mast { width: clamp(208px, 15vw, 248px); translate: -101% 0; visibility: hidden; }
+  html.tm-wide.gnb-folded .tm-item.on .tm-sub { visibility: hidden; }
+  html.tm-wide .gnb-fold {
+    display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+    position: fixed; z-index: 62; top: 14px; left: calc(var(--gnb-w) - 13px);
+    width: 26px; height: 26px; padding: 0; border-radius: 50%;
+    border: 1px solid var(--rule); background: var(--surface, var(--paper)); color: var(--ink-2);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .12); cursor: pointer; transition: left .3s ease, width .2s ease, border-radius .2s ease;
+  }
+  html.tm-wide .gnb-fold span { display: none; font: 600 11.5px/1 var(--f-sans); }
+  html.tm-wide .gnb-fold svg { width: 13px; height: 13px; transition: transform .25s ease; }
+  html.tm-wide.gnb-folded .gnb-fold { left: 0; width: auto; padding: 0 10px 0 7px; border-left: 0; border-radius: 0 13px 13px 0; }
+  html.tm-wide.gnb-folded .gnb-fold svg { transform: rotate(180deg); }
+  html.tm-wide.gnb-folded .gnb-fold span { display: inline; }
+  html.tm-wide .gnb-fold:hover { color: var(--ink); border-color: var(--rule-2, var(--rule)); }
+  html.tm-wide .gnb-fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+}
+@media (prefers-reduced-motion: reduce) { html.tm-wide .mast, html.tm-wide .gnb-fold, html.tm-wide .gnb-fold svg { transition: none !important; } }
+@media print { .gnb-fold { display: none !important; } }
+/* ============================================================ 줄바꿈 맞춤 (2026-12-14 본인 「" 씁니다." 로 끝나서 줄바꿈 어색 — 위아랫 줄 줄바꿈 어느 정도 맞도록 전체 문맥상 점검」)
+   넓은 화면 스크롤판에는 고아 줄을 막는 규칙이 없었다(휴대폰 화면 · 인쇄 · 넓은 장 넘김에만 pretty) → 「…근거로 / 씁니다.」처럼 마지막 줄에 한 낱말만 떨어졌다.
+   ① 화면 전체 body pretty ② 짧은 덩어리(목록 줄 · 카드 hook · 그림 설명 · 펼침 설명 · 주석 · 인적 사항 칸)는 balance — 줄 수는 그대로 두고 위아랫 줄 길이를 고르게 해
+   장 넘김 장 수 · PDF 장 수가 바뀌지 않는다. 핵심 성과 칸(.kpi)은 「41억 / (+33.1%)」로 갈라져 뺀다(11-23 인쇄와 같은 이유). id 한 개 무게(:not(#_tw))는
+   topics.css 넓은 장 넘김의 pretty 규칙(html.tm-wide .tm-stage :is(…))보다 앞서려고 */
+@media screen { body { text-wrap: pretty; } }
+main:not(#_tw) :is(li, .hook, figcaption, .how-pd, .note, dd):not(.kpi, .kpi *) { text-wrap: balance; }main .tw-seg { display: block; text-wrap: balance; }

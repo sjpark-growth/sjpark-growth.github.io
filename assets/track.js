@@ -397,7 +397,9 @@
       : el.id === 'themeBtn' ? 'theme' : el.id === 'labelBtn' ? 'perf_labels' : el.id === 'tableBtn' ? 'perf_table'
       : el.getAttribute('data-view') ? 'perf_view_' + el.getAttribute('data-view') : el.id === 'toolMoreBtn' ? 'tools_more'
       : el.classList.contains('how-tg') ? 'how_toggle' : el.classList.contains('tip-chip') ? 'tip_chip' : el.classList.contains('sk-more') ? 'skills_more'
-      : el.classList.contains('pbtn') || el.classList.contains('bigplay') ? 'motion_play' : el.classList.contains('pg-help') ? 'guide' : '';
+      : el.classList.contains('pbtn') || el.classList.contains('bigplay') ? 'motion_play' : el.classList.contains('pg-help') ? 'guide'
+      // (2026-12-14) 상단 바 · 장 넘김 왼쪽 메뉴 접기 · 펴기(app.js wireMastFold · wireGnbFold) — fold_mast · unfold_mast · fold_gnb · unfold_gnb(누르기 전 상태로)
+      : el.hasAttribute('data-fold') ? (el.getAttribute('aria-expanded') === 'true' ? 'fold_' : 'unfold_') + el.getAttribute('data-fold') : '';
     if (u) ui('ui', u);
   }, true);
   // (2026-11-30) 테마 창 「바탕 밝기」 막대 — 손을 뗄 때(change) 한 번: dim_0 어둡게 · dim_1 기본 · dim_2 밝게 · dim_3 더 밝게
