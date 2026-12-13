@@ -206,6 +206,13 @@
       gl = cv.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: TEST, powerPreference: 'low-power' });
     } catch (e) { gl = null; }
     if (!gl) { fail(); return; }
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); api.lost = true; api.world = false; R.classList.add('s3-noworld'); });
+    cv.addEventListener('webglcontextrestored', () => {   // 되찾으면 셰이더 · 버퍼를 새로 만들고 배경을 다시 보인다(교차 검증 12-14)
+      api.lost = false; R.classList.remove('s3-noworld'); build(); gatesDirty = true; camTarget(); kick();
+    });
+    build();
+  }
+  function build() {
     const deriv = !!gl.getExtension('OES_standard_derivatives');
     const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
     const prec = hp && hp.precision > 0 ? 'highp' : 'mediump';
@@ -257,7 +264,6 @@
       a.set([x, 0.12 + Math.pow(rnd(), 1.6) * 6.5, -rnd() * L, 0.035 + rnd() * 0.06, Math.floor(rnd() * 3)], i * 5);
     }
     pbuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, pbuf); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW);
-    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); api.lost = true; fail(); });
     api.world = true;
     recolor(); size();
   }
@@ -309,7 +315,7 @@
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   }
   function draw() {
-    if (!gl || deck()) return;
+    if (!gl || api.lost || deck()) return;
     const w = cv.width, h = cv.height;
     gl.viewport(0, 0, w, h);
     gl.disable(gl.BLEND);
@@ -348,7 +354,7 @@
   }
   // 관문 자리 = 그 절 위 끝이 화면 55% 에 올 때의 카메라 깊이(조금 더 앞) — 절이 바뀔 때 관문을 지난다
   function buildGates() {
-    gatesDirty = false; if (!gl) return;
+    gatesDirty = false; if (!gl || api.lost) return;
     const max = Math.max(1, R.scrollHeight - innerHeight), H = innerHeight;
     gates = [{ z: -7.5, k: 1, w: 9.6, h: 7.4 }];   // 첫 문 = 첫 화면 전체를 두르는 큰 틀(기둥이 내용 바깥에)
     secs.forEach((s, i) => {
@@ -395,7 +401,7 @@
     camT.y += 0.5 * hp;
   }
   function worldStep(dt) {
-    if (!gl || deck()) return false;
+    if (!gl || api.lost || deck()) return false;
     let more = false;
     if (intro && from.cam) {
       const p = Math.min(1, (performance.now() - intro) / INTRO), e = ease(p);
