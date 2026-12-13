@@ -350,7 +350,7 @@
   function buildGates() {
     gatesDirty = false; if (!gl) return;
     const max = Math.max(1, R.scrollHeight - innerHeight), H = innerHeight;
-    gates = [];
+    gates = [{ z: -7.5, k: 1, w: 9.6, h: 7.4 }];   // 첫 문 = 첫 화면 전체를 두르는 큰 틀(기둥이 내용 바깥에)
     secs.forEach((s, i) => {
       if (!i || s.parentElement !== main) return;
       const op = s.offsetParent; if (!op) return;
@@ -358,12 +358,12 @@
       const pr = Math.min(1, Math.max(0, (top - H * 0.55) / max));
       gates.push({ z: -pr * PATH - 0.8, k: i % 3 });
     });
-    const Wg = 3.4, Hh = 3.9, t = 0.32, v = [];
+    const t = 0.32, v = [];
     const quad = (a, b, c, d, k) => { // a b c d = [x,y,z,u]
       for (const q of [a, b, c, a, c, d]) v.push(q[0], q[1], q[2], q[3], 0, k);
     };
     for (const g of gates) {
-      const z = g.z, k = g.k;
+      const z = g.z, k = g.k, Wg = g.w || 3.4, Hh = g.h || 3.9;
       for (const x of [-Wg, Wg]) quad([x - t, 0, z, -1], [x + t, 0, z, 1], [x + t, Hh, z, 1], [x - t, Hh, z, -1], k);
       quad([-Wg - t, Hh - t, z, -1], [Wg + t, Hh - t, z, -1], [Wg + t, Hh + t, z, 1], [-Wg - t, Hh + t, z, 1], k);
       quad([-Wg, 0.004, z + t, -1], [Wg, 0.004, z + t, -1], [Wg, 0.004, z - t, 1], [-Wg, 0.004, z - t, 1], k);
@@ -389,7 +389,9 @@
     camT.x = Math.sin(pr * T) * 0.9;
     camT.y = 1.35 + Math.sin(pr * T * 1.5) * 0.32;
     camT.yaw = Math.sin(pr * T + 0.6) * 0.1 + mouse.x * 0.07;
-    camT.pit = -0.1 + mouse.y * 0.035;
+    const hp = 1 - sm(scrollY / (innerHeight * 0.9));
+    camT.pit = -0.1 + 0.26 * hp + mouse.y * 0.035;
+    camT.y += 0.5 * hp;
   }
   function worldStep(dt) {
     if (!gl || deck()) return false;
