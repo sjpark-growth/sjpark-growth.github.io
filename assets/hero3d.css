@@ -1,0 +1,79 @@
+/* 첫 화면 3D 데이터 오브제 — 시험판 (2026-12-13) · hero3d.html 에서만 읽는다(본판은 안 읽음).
+   칸 안 차트 자리에 캔버스를 겹칠 뿐 배치는 그대로 — 2D 차트(svg)는 화면에서만 투명, 인쇄 · PDF 는 2D 그대로. */
+
+/* 칸 — 3D 가 준비되는 동안 2D 를 감춰 두 번 자라지 않게 */
+.mp.h3d-pending .mp-chart svg, .mp.h3d-on .mp-chart svg { opacity: 0; pointer-events: none; transition: opacity .35s; }
+.mp.h3d-on .mp-chart { pointer-events: none; }
+.h3d-wrap { position: absolute; z-index: 2; }
+.h3d-cv { position: absolute; left: 0; top: 0; display: block; outline: none; }
+.h3d-labs { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+
+/* 글자 — 캔버스 위 HTML(또렷하고 테마 색 그대로). 자리 · 기준점 · 겹침 숨김은 JS(transform) */
+.h3d-lab { position: absolute; left: 0; top: 0; white-space: nowrap; font: 500 10.5px/1.25 var(--f-sans); color: var(--ink-3);
+  text-shadow: 0 0 3px var(--surface), 0 0 3px var(--surface), 0 0 1px var(--surface); transition: opacity .3s; will-change: transform; }
+.h3d-lab.h-strong { color: var(--accent-ink); font-weight: 700; }
+.h3d-lab.h-base { color: var(--ink-2); }
+.h3d-lab.h-good { color: var(--good); font-weight: 700; font-size: 10.5px; }
+.h3d-lab.h-end { color: var(--ink-2); font-size: 10.5px; }
+.h3d-lab.h-end b, .h3d-lab.h-mixl b { font: 600 12.5px/1 var(--f-num); font-stretch: 85%; color: var(--accent-ink); }
+.h3d-lab.h-mixl { color: var(--ink); font-size: 11px; font-weight: 600; }
+.h3d-lab.h-row { color: var(--ink); font-size: 12.5px; font-weight: 700; }
+
+/* 「3D 크게 보기」 — 칸에 마우스를 올리거나 키보드로 오면 보인다(손가락 기기는 늘) */
+.h3d-open { position: absolute; left: 0; top: 0; z-index: 3; display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px 0 8px;
+  border-radius: 999px; border: 1px solid var(--rule-2); background: var(--surface); color: var(--ink-2); font: 600 11.5px/1 var(--f-sans);
+  box-shadow: 0 4px 14px rgba(12, 26, 43, .1); opacity: 0; transform: translateY(-2px); transition: opacity .2s, transform .2s, border-color .2s; }
+.h3d-open svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mp:hover .h3d-open, .h3d-open:focus-visible { opacity: 1; transform: none; }
+.h3d-open:hover { border-color: var(--accent); color: var(--accent-ink); }
+@media (hover: none) { .h3d-open { opacity: 1; transform: none; } }
+
+/* 크게 보기 창 */
+.h3d-dlg { padding: 0; border: 0; background: transparent; color: var(--ink); width: min(1120px, calc(100vw - 32px)); max-width: none; max-height: none; overflow: visible; }
+.h3d-dlg::backdrop { background: rgba(6, 12, 22, .6); backdrop-filter: blur(3px); }
+.h3d-in { background: var(--surface); border-radius: 16px; box-shadow: 0 30px 80px rgba(0, 0, 0, .35); padding: 20px 22px 16px;
+  display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow: auto; }
+.h3d-dhead { display: flex; gap: 16px; align-items: flex-start; }
+.h3d-dhead > div { flex: 1; min-width: 0; }
+.h3d-tag { font: 500 11.5px/1 var(--f-mono); letter-spacing: .12em; color: var(--accent-ink); text-transform: uppercase; }
+.h3d-dhead h2 { margin: 6px 0 6px; font-size: clamp(20px, 2.2vw, 26px); font-weight: 800; letter-spacing: -.03em; line-height: 1.2; text-wrap: balance; }
+.h3d-dhead p { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.55; max-width: 76ch; word-break: keep-all; text-wrap: pretty; }
+.h3d-x { flex: none; width: 38px; height: 38px; border-radius: 9px; border: 1px solid var(--rule-2); background: var(--surface); color: var(--ink-2); display: grid; place-items: center; }
+.h3d-x:hover { border-color: var(--accent); color: var(--accent-ink); }
+.h3d-x svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; }
+.h3d-stage { position: relative; height: min(58vh, 540px); min-height: 260px; border-radius: 12px; background: var(--paper); overflow: hidden; }
+.h3d-stage:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.h3d-stage .h3d-cv { touch-action: none; }
+.h3d-fail { margin: 0; padding: 40px; text-align: center; color: var(--ink-3); }
+.h3d-foot { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+.h3d-views { display: inline-flex; border: 1px solid var(--rule-2); border-radius: 9px; overflow: hidden; flex: none; }
+.h3d-views button { min-height: 34px; padding: 0 13px; font: 600 13px/1 var(--f-sans); background: var(--surface); color: var(--ink-2); border: 0; border-right: 1px solid var(--rule-2); }
+.h3d-views button:last-child { border-right: 0; }
+.h3d-views button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.h3d-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--ink-2); }
+.h3d-legend li { display: inline-flex; gap: 6px; align-items: center; }
+.h3d-legend i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.h3d-legend span { color: var(--ink); font-weight: 600; }
+.h3d-legend b { font: 600 14px/1 var(--f-num); font-stretch: 85%; color: var(--ink); }
+.h3d-legend em { font-style: normal; color: var(--accent-ink); font-weight: 700; font-size: 12.5px; }
+.h3d-legend .h3d-span { color: var(--ink-3); font-size: 12px; }
+.h3d-hint { margin: 0 0 0 auto; font-size: 12px; color: var(--ink-3); }
+
+/* 시험판 막대 */
+.h3d-testbar { position: fixed; right: 64px; bottom: 12px; z-index: 46; display: flex; gap: 2px; align-items: center; padding: 4px 4px 4px 12px;
+  border-radius: 999px; background: var(--ink); color: var(--surface); font: 600 12px/1 var(--f-sans); box-shadow: 0 8px 24px rgba(12, 26, 43, .25); }
+.h3d-testbar b { margin-right: 6px; font-weight: 800; letter-spacing: -.01em; }
+.h3d-testbar a { color: inherit; text-decoration: none; padding: 7px 10px; border-radius: 999px; opacity: .78; }
+.h3d-testbar a:hover { opacity: 1; }
+.h3d-testbar a[aria-current="page"] { background: var(--surface); color: var(--ink); opacity: 1; }
+
+@media (max-width: 600px) {
+  .h3d-in { padding: 14px 14px 12px; border-radius: 14px; }
+  .h3d-stage { height: 44vh; min-height: 240px; }
+  .h3d-hint { margin: 0; }
+  .h3d-testbar { right: 8px; left: 8px; bottom: 8px; justify-content: center; padding-left: 10px; }
+}
+@media print {
+  .h3d-wrap, .h3d-tip, .h3d-dlg, .h3d-testbar { display: none !important; }
+  .mp.h3d-on .mp-chart svg, .mp.h3d-pending .mp-chart svg { opacity: 1 !important; }
+}
