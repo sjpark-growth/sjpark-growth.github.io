@@ -950,6 +950,13 @@
     $('#phaseList').innerHTML = R.phases.map(p => `<li><span class="pn">${p.n}</span><div><b>${p.t}</b><span class="pp">${mLabel(p.from)}–${mLabel(p.to)} · ${p.s}</span><p>${p.d}</p></div></li>`).join('');
     setView(curView, true);
     observeWidth($('#perfChart'), () => drawPerf(false));
+    /* (2026-12-13) 「장으로 보기」 ↔ 「스크롤로 보기」 — 차트 높이 규칙(장 넘김 넓은 화면은 창 높이 × 0.36)이 바뀌는데 칸 폭이 그대로면 위 관찰자가 안 불려
+       스크롤판에서 그린 400px 차트가 장 넘김에 그대로 남았다(11-23 스크롤판 기본 뒤 — 1463×800 성과 추이가 두 장, 둘째 장엔 네 단계 카드만). 높이가 달라질 때만 다시 그린다.
+       그 자리에서(동기) 그린다 — tm:ready 직후 topics.js 가 0ms 다시 나누기(document.fonts.ready → relayout(0))를 걸어 두므로, setTimeout 으로 미루면
+       그 나누기가 옛 400px 차트로 재고 끝나 두 장이 그대로 남았다(장 수가 안 바뀌어 0.8초 확인도 안 돎). tm:stop 은 tabmode 를 뗀 뒤에 온다 */
+    const perfRedo = () => { const sv = $('#perfChart svg'), box = $('#perfChart'); if (!sv || !box) return; const vb = sv.viewBox && sv.viewBox.baseVal;
+      if (vb && Math.round(vb.height) !== perfH(Math.max(320, box.clientWidth || 800) < 560)) drawPerf(false); };
+    ['tm:ready', 'tm:mode', 'tm:stop'].forEach(ev => document.addEventListener(ev, perfRedo));
     /* (2026-11-23) 「효율 경로」를 보던 중 인쇄하면 「광고비와 매출」로 그려 찍고(PDF 쪽 수 · 글자 그대로) 끝나면 보던 보기로 되돌린다 */
     let printBack = null;
     addEventListener('beforeprint', () => { PRINTING = true; if (curView === 'path') { printBack = curView; setView('amount', true); } else drawPerf(false); });
@@ -994,6 +1001,11 @@
     s('line', { x1: tx, x2: tx, y1: m.t - 44, y2: plotB, style: 'stroke:var(--accent);stroke-width:1.5' }, svg);
   }
 
+  /* (2026-12-13) 장 넘김 넓은 화면에서는 차트 높이를 CSS 로 못 박는다 — 폭 비례(height: auto)면 장 나누기(topics.js layout)가 절을 줄여(zoom) 잴 때
+     폭이 넓어진 만큼 차트가 그 자리에서 커져(다시 그리기는 ResizeObserver 로 나중) 「조금 넘치면 줄여 한 장에」가 늘 실패했다 —
+     성과 추이가 1463×800 에서 두 장으로 갈려 둘째 장엔 네 단계 카드 한 줄(장 높이의 17%)만 남았다. 다시 그릴 때마다 새 폭 · 같은 H 라 모양은 그대로 */
+  const fixH = (svg, H) => { if (!PRINTING && TM_WIDE()) svg.style.height = H + 'px'; };
+  const perfH = narrow => PRINTING ? 300 : narrow ? 320 : TM_WIDE() ? Math.round(Math.max(250, Math.min(400, innerHeight * 0.36))) : 400;
   function drawPerf(animate) {
     const v = VIEWS.find(x => x.id === curView);
     const box = $('#perfChart');
@@ -1002,13 +1014,14 @@
     const small = narrow && window.matchMedia('(max-width: 600px)').matches;   // 휴대폰 — 라벨이 막대 · 선에 덮이지 않게 옮긴다(2026-10-26)
     // 인쇄는 1:1 폭이라 400 이면 차트가 종이에서 너무 길다. (2026-11-16) 주제별 보기 넓은 화면(topics.html · topics.js wideMQ 와 같은 조건 — 한 장 = 화면 높이)은
     // 창 높이에 맞춰 낮춘다. 클래스(tm-wide)가 아니라 조건으로 본다 — 인쇄 뒤 app.js 가 먼저 다시 그릴 때는 클래스가 아직 빠져 있어 400 으로 그려져 「성과」가 두 장으로 갈렸다
-    const H = PRINTING ? 300 : narrow ? 320 : TM_WIDE() ? Math.round(Math.max(250, Math.min(400, innerHeight * 0.36))) : 400;
+    const H = perfH(narrow);
     if (v.type === 'path') return drawPath(v, box, W, H, narrow, animate);
     /* 오른쪽 여백 = 끝 라벨 자리. duo 는 끝 라벨이 짧아(값 · 「9월 월 환산」) 168 이면 오른쪽이 비어 보인다 (2026-09-19) */
     const m = { l: 48, r: narrow ? 56 : (v.type === 'stack' ? 110 : v.type === 'duo' ? 96 : v.series.length > 1 ? 168 : 76), t: 62, b: 30 };
     const step = (W - m.l - m.r) / N;
     const X = i => m.l + (i + 0.5) * step;
     const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `${v.title} 월별 차트` });
+    fixH(svg, H);
     const plotB = H - m.b;
     phaseBands(svg, m, step, plotB, narrow);
     const grid = s('g', {}, svg), marks = s('g', {}, svg);
@@ -1171,6 +1184,7 @@
     const x0 = xs[0], x1 = xs[xs.length - 1], y0 = ys[0], y1 = ys[ys.length - 1], plotB = H - m.b;
     const X = val => m.l + (val - x0) / (x1 - x0) * (W - m.l - m.r), Y = val => m.t + (1 - (val - y0) / (y1 - y0)) * (plotB - m.t);
     const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `월 광고비 지수와 통합 ROAS 의 달별 경로, ${mLabel(S.months[0])}–${mLabel(S.months[lastIdx])}` });
+    fixH(svg, H);
     const grid = s('g', {}, svg), marks = s('g', {}, svg);
     ys.forEach(t => { s('line', { x1: m.l, x2: W - m.r, y1: Y(t), y2: Y(t), style: 'stroke:var(--grid)' }, grid); txt(grid, m.l - 8, Y(t) + 4, nf(t), 'tick', 'end'); });
     xs.forEach(t => { s('line', { x1: X(t), x2: X(t), y1: m.t, y2: plotB, style: 'stroke:var(--grid)' }, grid); txt(grid, X(t), plotB + 16, nf(t), 'tick', 'middle'); });
