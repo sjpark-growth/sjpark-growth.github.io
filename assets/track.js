@@ -107,6 +107,11 @@
   /* ---------- 지금 보는 곳 · 본 곳(깊이) · 머문 시간 ---------- */
   var cur = null, curIdx = -1, curN = 0, since = 0, seen = {}, nSeen = 0, seenK = '', secT = 0, held = false;
   var dwell = 0, visAt = D.visibilityState === 'visible' ? now() : 0, leaves = 0;
+  /* (2026-12-13 · 12-07 이탈 분석에서 나옴) 지금 절에 머문 시간은 「그 절이 보이던 시간」만 — 탭을 숨긴 동안은 멈추고 돌아오면 이어 센다, 절이 바뀌면 0.
+     예전엔 절에 들어간 뒤 지난 벽시계 시간이라 숨겨 둔 시간까지 들어갔다(지난 7일 첫 화면 줄 · 나간 4건 합 28,620초 · 보이던 시간 46초).
+     그래서 늘 psj_engaged_sec(페이지가 보이던 시간 누적) 이하다 */
+  var secVis = 0, secAt = 0;
+  var secSec = function () { return Math.round((secVis + (secAt ? now() - secAt : 0)) / 1000); };
   /* (2026-11-30 본인 「기존 포트폴리오 수준으로 보강」) 데모의 「절」 — 탭으로 화면을 바꾸는 데모는 그 화면이 절이다(지금 화면 = 선택 표시).
      대시보드 = 화면 6개 main · go-kpi · go-trend · go-daily · go-prod · go-camp · 브리핑룸 = 몰 탭(#mallBar — 전체 · 쿠팡 · 네이버 …, mall0~6 — 탭 글자가 한글뿐이라 순번. 카드마다 있는 작은 보기 탭은 demo_ui 로만) ·
      쇼핑 인사이트 = 탭 16개(#insTabs data-tab). 깊이는 「본 화면 수 ÷ 전체 화면 수」(탭은 차례가 없어서). 나머지 데모(판매가 트래커 · 설명서 · 재고)는
@@ -155,6 +160,7 @@
     if (!id) return;
     if (id === cur) { if (held) arm(via); return; }                 // 옮겨 가다(navStart) 그 절에 그대로 도착 — 멈춰 둔 0.8초 판정을 다시 건다
     cur = id; curIdx = idx; curN = n; since = now();
+    secVis = 0; secAt = D.visibilityState === 'visible' ? since : 0;
     // 깊이를 세는 판(보기 · 전체 수)이 바뀌면(스크롤 ↔ 장 넘김 · 창 크기로 장 수가 바뀜) 본 곳을 비우고 새로 센다 — 비운 뒤에 이 절을 넣는다.
     // 탭형 데모는 예전처럼 이어 센다(화면 수는 그대로 — 모르는 화면일 때만 하나 는다)
     var k = view() + ':' + n;
@@ -327,16 +333,18 @@
       return;
     }
     if (!cur) return;
+    if (secAt) { secVis += now() - secAt; secAt = 0; }             // 절 시간도 여기서 멈춤 — 돌아오면(visibilitychange) 이어 센다
     leaves++;
     // Clarity 「나간 곳」 — 숨길 때만 넣는다. Clarity 는 pagehide 때 마지막 묶음을 보내며 그때 태그도 싣는다(clarity-js data/upload.ts —
     // 이 파일의 pagehide 듣개가 Clarity 보다 먼저 붙어 먼저 돈다). 탭을 오가면 값이 여럿 — 녹화 끝을 보면 마지막이 진짜 나간 곳
     clarity('set', 'exit_section', cur);
     push({ event: 'psj_leave', psj_section: cur, psj_section_index: curIdx + 1, psj_section_total: curN, psj_depth: depth(), psj_seen: nSeen,
-      psj_engaged_sec: Math.round(dwell / 1000), psj_section_sec: Math.round((now() - since) / 1000), psj_leave_n: leaves, psj_view: view() });
+      psj_engaged_sec: Math.round(dwell / 1000), psj_section_sec: secSec(), psj_leave_n: leaves, psj_view: view() });
   }
   D.addEventListener('visibilitychange', function () {
     if (D.visibilityState === 'hidden') { hidden(); return; }
     if (!visAt) visAt = now();
+    if (cur && !secAt) secAt = now();
     // 쉬는 중에 돌아옴 — 숨기 전에 걸어 둔 멈춤 확인(두 프레임)은 무르고(navSeq) 이어지는 스크롤을 처음부터 본다 · 멈추면 도착한 절 하나만
     if (nav && !navLoad) { navSeq++; navArm(300, 3000); }
   });
