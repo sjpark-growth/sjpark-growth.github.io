@@ -49,9 +49,17 @@
   let secs = [];
   // 다시 모을 때 빠진 절(장 넘김이 판 안으로 옮긴 절)은 젖힘을 지운다 — 안 지우면 장 안에 젖힌 채 남는다
   const collect = () => { const old = secs; secs = Array.from(main.querySelectorAll(':scope > section:not([hidden])'));
-    old.forEach(s => { if (!secs.includes(s)) { clear(s); s.style.willChange = ''; } }); };
+    old.forEach(s => { if (!secs.includes(s)) { clear(s); s.style.willChange = ''; } });
+    secs.forEach(s => { if (!s.s3fog) { const f = D.createElement('div'); f.className = 's3-fog'; f.setAttribute('aria-hidden', 'true'); s.appendChild(f); s.s3fog = f; } }); };
   collect();
-  function clear(el) { if (el.style.transform) { el.style.transform = ''; el.style.transformOrigin = ''; } }
+  function clear(el) { if (el.style.transform) { el.style.transform = ''; el.style.transformOrigin = ''; } if (el.s3fog && el.s3fog.style.opacity) el.s3fog.style.opacity = ''; }
+  // 젖힌 판의 먼 쪽(경첩에서 멀어질수록) 공간 색 안개 — 깊이 단서. 경첩 쪽은 맑음
+  function fog(s, e, below, len) {
+    const f = s.s3fog; if (!f) return;
+    f.style.setProperty('--s3-fd', below ? '180deg' : '0deg');
+    f.style.setProperty('--s3-fl', Math.round(len) + 'px');
+    f.style.opacity = (e * (mode === 'deep' ? 0.8 : 0.62)).toFixed(3);
+  }
   function drum() {
     if (!DRUM || RM() || deck()) { secs.forEach(s => { clear(s); s.style.willChange = ''; }); return; }
     const H = W.innerHeight, Wd = R.clientWidth, small = Wd <= 760;
@@ -73,6 +81,7 @@
       if (T > c + band) { e = sm((T - c - band) / span); th = -A * e; hy = T - c; }
       else if (B < c - band) { e = sm((c - band - B) / span); th = A * e; hy = B - c; }
       if (e < 0.003) { clear(s); continue; }
+      fog(s, e, T > c, H * 0.75);
       const ox = Wd / 2 - (or.left + op.clientLeft + s.offsetLeft);
       s.style.transformOrigin = ox.toFixed(1) + 'px ' + (c - T).toFixed(1) + 'px';
       s.style.transform = 'perspective(' + P + 'px) translateZ(' + (-ZR * e).toFixed(1) + 'px) translateY(' + hy.toFixed(1) +
@@ -80,6 +89,51 @@
       n++;
     }
     api.tilted = n;
+  }
+
+  /* ---------------- ②-2 카드 일어서기 — 긴 절 안에서도 카드가 화면 아래에서 바닥에 누운 채 들어와 일어선다 ----------------
+     (Shopify Editions 깊이 겹 패널 · Codrops 3D 회전 스크롤 식). 개별 rotate 속성 + 부모 perspective — 원래 등장 효과(transform)와 안 부딪힘.
+     카드 기울기 효과(fx.js TILT 가 rotate 를 쓰는 칸)는 대상에서 뺀다. 절이 젖혀져 있는 동안은 카드는 반듯(두 번 젖히지 않음) */
+  const CARD_Q = '#work .proj, #xdash .xd, #career .job';
+  let cards = [], conts = [], cardsDirty = true;
+  function clearCard(k) { if (k.el.style.rotate) { k.el.style.rotate = ''; k.el.style.transformOrigin = ''; } k.el.style.willChange = ''; }
+  function measureCards() {
+    cardsDirty = false;
+    cards.forEach(clearCard); conts.forEach(c => { c.el.style.perspective = ''; c.el.style.perspectiveOrigin = ''; });
+    secs.forEach(s => { s.style.transform = ''; }); drumDirty = true;
+    const cm = new Map();
+    cards = Array.from(main.querySelectorAll(CARD_Q)).map(el => {
+      const pe = el.parentElement; if (!cm.has(pe)) cm.set(pe, { el: pe, sec: el.closest('#main > section') });
+      return { el, c: cm.get(pe) };
+    });
+    conts = Array.from(cm.values());
+    conts.forEach(c => { c.top = c.el.getBoundingClientRect().top; });
+    cards.forEach(k => { const r = k.el.getBoundingClientRect(); k.rel = r.top - k.c.top; k.h = r.height; });
+  }
+  function cardStep() {
+    if (!DRUM || RM() || deck()) { cards.forEach(clearCard); return; }
+    if (cardsDirty) measureCards();
+    const H = W.innerHeight, small = R.clientWidth <= 760;
+    const A = (mode === 'deep' ? 30 : 22) * (small ? 0.55 : 1), P = Math.round(Math.max(900, H * 1.3));
+    for (const c of conts) {
+      const off = !c.sec || c.sec.parentElement !== main || !!c.sec.style.transform;
+      const r = off ? null : c.el.getBoundingClientRect();
+      let any = false;
+      for (const k of cards) {
+        if (k.c !== c) continue;
+        if (off) { clearCard(k); continue; }
+        const T = r.top + k.rel, B = T + k.h;
+        if (B < -H * 0.3 || T > H * 1.3) { clearCard(k); continue; }
+        k.el.style.willChange = 'transform';
+        let e = 0, th = 0, o = '50% 0';
+        if (T > H * 0.62) { e = sm((T - H * 0.62) / (H * 0.38)); th = -A * e; }
+        else if (B < H * 0.24) { e = sm((H * 0.24 - B) / (H * 0.3)); th = A * 0.7 * e; o = '50% 100%'; }
+        if (e < 0.003) { if (k.el.style.rotate) { k.el.style.rotate = ''; k.el.style.transformOrigin = ''; } continue; }
+        k.el.style.transformOrigin = o; k.el.style.rotate = 'x ' + th.toFixed(2) + 'deg'; any = true;
+      }
+      if (any) { c.el.style.perspective = P + 'px'; c.el.style.perspectiveOrigin = '50% ' + (H / 2 - r.top).toFixed(1) + 'px'; }
+      else if (c.el.style.perspective) { c.el.style.perspective = ''; c.el.style.perspectiveOrigin = ''; }
+    }
   }
 
   /* ---------------- ③ 첫 화면 = 깊이가 다른 층 ---------------- */
@@ -141,7 +195,8 @@
   /* ---------------- ① 뒤 배경 = WebGL 3D 공간 ---------------- */
   const cam = { x: 0, y: 1.35, z: 0, yaw: 0, pit: -0.1 }, camT = { ...cam };
   const mouse = { x: 0, y: 0 };
-  let gl = null, cv = null, prog = null, pprog = null, pbuf = null, NP = 0, cols = null, dpr = 1;
+  let gl = null, cv = null, prog = null, pprog = null, gprog = null, pbuf = null, gbuf = null, NP = 0, NG = 0, cols = null, dpr = 1;
+  let gates = [], gatesDirty = true;   // 절마다 지나가는 빛의 관문 — { z, k(색 번호) }
   const F = Math.tan(0.62);           // 세로 화각의 반(약 71°)
   const PATH = 64;                    // 페이지 끝까지 스크롤하면 나아가는 거리
   function world() {
@@ -179,8 +234,17 @@
     const FP = 'precision mediump float;varying float vA,vK;uniform vec3 uK1,uK2,uK3;uniform float uPa;\n' +
       'void main(){vec2 c=gl_PointCoord*2.-1.;float r=dot(c,c);if(r>1.)discard;float a=(1.-r);a*=a*vA*uPa;' +
       'vec3 k=vK<.5?uK1:(vK<1.5?uK2:uK3);gl_FragColor=vec4(k*a,a);}';
-    prog = link(VQ, FQ); pprog = link(VP, FP);
-    if (!prog || !pprog) { fail(); return; }
+    // 관문 = 빛 기둥 둘 + 윗보 + 바닥 문턱(카메라 쪽을 보는 판) — 클립 공간 w = 깊이라 카메라 뒤는 GPU 가 자름
+    const VG = 'attribute vec3 aP;attribute vec3 aU;uniform vec3 uC;uniform vec2 uA;uniform float uF,uAs;varying vec3 vU;varying float vZ;\n' +
+      'void main(){vec3 q=aP-uC;float cy=cos(uA.x),sy=sin(uA.x);q=vec3(q.x*cy+q.z*sy,q.y,-q.x*sy+q.z*cy);' +
+      'float cp=cos(uA.y),sp=sin(uA.y);q=vec3(q.x,q.y*cp+q.z*sp,-q.y*sp+q.z*cp);float z=-q.z;vU=aU;vZ=z;' +
+      'gl_Position=vec4(q.x/(uF*uAs),q.y/uF,z-.2,z);}';
+    const FG = 'precision mediump float;varying vec3 vU;varying float vZ;uniform vec3 uK1,uK2,uK3;uniform float uGg;\n' +
+      'void main(){float d=vU.x;float a=(exp(-d*d*30.)+exp(-d*d*3.2)*.32)*exp(-vZ*.04)*smoothstep(.6,3.2,vZ)*uGg;' +
+      'vec3 k=vU.z<.5?uK1:(vU.z<1.5?uK2:uK3);gl_FragColor=vec4(k*a,a);}';
+    prog = link(VQ, FQ); pprog = link(VP, FP); gprog = link(VG, FG);
+    if (!prog || !pprog || !gprog) { fail(); return; }
+    gbuf = gl.createBuffer();
     prog.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, prog.buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     // 빛 알갱이 — 고정 씨앗(새로 열어도 같은 자리)
@@ -222,17 +286,25 @@
     const dark = lum < 0.4;
     const a1 = g('--fx-a1'), a2 = g('--fx-a2'), a3 = g('--fx-a3');
     cols = dark ? {
-      bg: paper.map(v => v * 0.55), ln: mixc(acc, [1, 1, 1], 0.18), gw: mixc(acc, a2, 0.5), ga: 0.62, pa: 0.95,
+      bg: paper.map(v => v * 0.55), ln: mixc(acc, [1, 1, 1], 0.18), gw: mixc(acc, a2, 0.5), ga: 0.62, pa: 0.95, gg: 0.9,
       k1: mixc(acc, [1, 1, 1], 0.25), k2: a2, k3: a3
     } : {
-      bg: mixc(paper.map(v => v * 0.955), acc, 0.05), ln: acc, gw: mixc(acc, [1, 1, 1], 0.45), ga: 0.34, pa: 0.7,
+      bg: mixc(paper.map(v => v * 0.955), acc, 0.05), ln: acc, gw: mixc(acc, [1, 1, 1], 0.45), ga: 0.34, pa: 0.7, gg: 0.55,
       k1: acc, k2: a2, k3: a3
     };
+  }
+  const QS = [1, 0.78, 0.6, 0.45];
+  let qLv = 0; try { qLv = Math.min(3, +sessionStorage.getItem('psj-s3q') || 0); } catch (e) { /* 저장소 없음 */ }
+  const qBuf = [];
+  function qNote(dt) {   // ZERO · Brice 식 — 평균 32ms(약 31fps) 넘게 밀리면 한 단계 낮춤(올리지는 않음)
+    qBuf.push(dt); if (qBuf.length < 24) return;
+    const avg = qBuf.reduce((a, b) => a + b, 0) / qBuf.length; qBuf.length = 0;
+    if (avg > 0.032 && qLv < 3) { qLv++; try { sessionStorage.setItem('psj-s3q', qLv); } catch (e) { /* 저장소 없음 */ } size(); }
   }
   function size() {
     if (!gl) return;
     const small = R.clientWidth <= 760;
-    dpr = Math.min(W.devicePixelRatio || 1, 2) * (small ? 0.55 : 0.7);
+    dpr = Math.min(W.devicePixelRatio || 1, 2) * (small ? 0.55 : 0.7) * QS[qLv];
     const w = Math.max(1, Math.round(innerWidth * dpr)), h = Math.max(1, Math.round(innerHeight * dpr));
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   }
@@ -246,7 +318,7 @@
     const lp = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 2, gl.FLOAT, false, 0, 0);
     gl.uniform2f(prog.u('uR'), w, h); gl.uniform3f(prog.u('uC'), cam.x, cam.y, cam.z); gl.uniform2f(prog.u('uA'), cam.yaw, cam.pit);
     gl.uniform1f(prog.u('uF'), F); gl.uniform3fv(prog.u('uBg'), cols.bg); gl.uniform3fv(prog.u('uLn'), cols.ln);
-    gl.uniform3fv(prog.u('uGw'), cols.gw); gl.uniform1f(prog.u('uGa'), cols.ga);
+    gl.uniform3fv(prog.u('uGw'), station()); gl.uniform1f(prog.u('uGa'), cols.ga);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.disableVertexAttribArray(lp);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -260,7 +332,55 @@
     gl.uniform1f(pprog.u('uPa'), cols.pa);
     gl.drawArrays(gl.POINTS, 0, NP);
     gl.disableVertexAttribArray(aP); gl.disableVertexAttribArray(aS);
+    if (NG) {
+      gl.useProgram(gprog); gl.bindBuffer(gl.ARRAY_BUFFER, gbuf);
+      const gP = gl.getAttribLocation(gprog, 'aP'), gU = gl.getAttribLocation(gprog, 'aU');
+      gl.enableVertexAttribArray(gP); gl.vertexAttribPointer(gP, 3, gl.FLOAT, false, 24, 0);
+      gl.enableVertexAttribArray(gU); gl.vertexAttribPointer(gU, 3, gl.FLOAT, false, 24, 12);
+      gl.uniform3f(gprog.u('uC'), cam.x, cam.y, cam.z); gl.uniform2f(gprog.u('uA'), cam.yaw, cam.pit);
+      gl.uniform1f(gprog.u('uF'), F); gl.uniform1f(gprog.u('uAs'), w / h);
+      gl.uniform3fv(gprog.u('uK1'), cols.k1); gl.uniform3fv(gprog.u('uK2'), cols.k2); gl.uniform3fv(gprog.u('uK3'), cols.k3);
+      gl.uniform1f(gprog.u('uGg'), cols.gg);
+      gl.drawArrays(gl.TRIANGLES, 0, NG);
+      gl.disableVertexAttribArray(gP); gl.disableVertexAttribArray(gU);
+    }
     api.frames++;
+  }
+  // 관문 자리 = 그 절 위 끝이 화면 55% 에 올 때의 카메라 깊이(조금 더 앞) — 절이 바뀔 때 관문을 지난다
+  function buildGates() {
+    gatesDirty = false; if (!gl) return;
+    const max = Math.max(1, R.scrollHeight - innerHeight), H = innerHeight;
+    gates = [];
+    secs.forEach((s, i) => {
+      if (!i || s.parentElement !== main) return;
+      const op = s.offsetParent; if (!op) return;
+      const top = op.getBoundingClientRect().top + op.clientTop + s.offsetTop + scrollY;
+      const pr = Math.min(1, Math.max(0, (top - H * 0.55) / max));
+      gates.push({ z: -pr * PATH - 0.8, k: i % 3 });
+    });
+    const Wg = 3.4, Hh = 3.9, t = 0.32, v = [];
+    const quad = (a, b, c, d, k) => { // a b c d = [x,y,z,u]
+      for (const q of [a, b, c, a, c, d]) v.push(q[0], q[1], q[2], q[3], 0, k);
+    };
+    for (const g of gates) {
+      const z = g.z, k = g.k;
+      for (const x of [-Wg, Wg]) quad([x - t, 0, z, -1], [x + t, 0, z, 1], [x + t, Hh, z, 1], [x - t, Hh, z, -1], k);
+      quad([-Wg - t, Hh - t, z, -1], [Wg + t, Hh - t, z, -1], [Wg + t, Hh + t, z, 1], [-Wg - t, Hh + t, z, 1], k);
+      quad([-Wg, 0.004, z + t, -1], [Wg, 0.004, z + t, -1], [Wg, 0.004, z - t, 1], [-Wg, 0.004, z - t, 1], k);
+    }
+    NG = v.length / 6;
+    gl.bindBuffer(gl.ARRAY_BUFFER, gbuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+    api.gates = gates.length;
+  }
+  function station() {
+    if (!gates.length) return cols.gw;
+    const st = [cols.k1, cols.k2, cols.k3];
+    let i = -1; while (i + 1 < gates.length && cam.z < gates[i + 1].z) i++;
+    const a = i < 0 ? cols.gw : st[gates[i].k];
+    const b = i + 1 < gates.length ? st[gates[i + 1].k] : a;
+    const z0 = i < 0 ? 0 : gates[i].z, z1 = i + 1 < gates.length ? gates[i + 1].z : z0 - 1;
+    const t = sm((z0 - cam.z) / Math.max(0.001, z0 - z1) * 1.6 - 0.6);
+    return mixc(cols.gw, mixc(a, b, t), 0.55);
   }
   function camTarget() {
     const max = Math.max(1, R.scrollHeight - innerHeight), pr = Math.min(1, Math.max(0, scrollY / max));
@@ -295,15 +415,30 @@
   function frame(t) {
     raf = 0;
     const dt = last ? Math.min(0.05, (t - last) / 1000) : 1 / 60; last = t;
-    if (drumDirty) { drumDirty = false; drum(); }
+    if (drumDirty) { drumDirty = false; drum(); cardStep(); }
+    if (gatesDirty) buildGates();
     const a = heroStep(dt), b = worldStep(dt);
+    if (b && dt < 0.05 && last) qNote(dt);
     if (a || b) kick(); else last = 0;
   }
   function onScroll() { drumDirty = true; camTarget(); kick(); }
-  function relayout() { heroDirty = true; drumDirty = true; collect(); size(); camTarget(); kick(); }
+  function relayout() { heroDirty = true; drumDirty = true; gatesDirty = true; cardsDirty = true; collect(); size(); camTarget(); kick(); }
 
+  // 절 제목 — 처음 화면에 들어올 때 바닥에 누운 데서 일어선다(개별 rotate 속성 · 원래 등장 효과의 transform 과 안 부딪힘)
+  function heads() {
+    if (RM() || !('IntersectionObserver' in W)) return;
+    const hs = secs.map(s => s.querySelector('h2')).filter(Boolean);
+    const io = new IntersectionObserver(es => es.forEach(en => {
+      if (!en.isIntersecting || deck()) return;
+      io.unobserve(en.target);
+      en.target.animate([{ rotate: 'x -84deg' }, { rotate: 'x 7deg', offset: 0.7 }, { rotate: 'x 0deg' }],
+        { duration: 950, easing: 'cubic-bezier(.2,.7,.2,1)' });
+    }), { threshold: 0.6 });
+    hs.forEach(h => { if (h.getBoundingClientRect().top > innerHeight) { h.classList.add('s3-h'); io.observe(h); } });
+  }
   function start() {
     world();
+    heads();
     camTarget();
     if (!RM() && scrollY < 40) {   // 처음 한 번 — 뒤에서 날아 들어옴(약 1.3초, 막는 것 없음)
       intro = performance.now();
@@ -330,11 +465,11 @@
     W.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retheme);
     RMQ.addEventListener('change', relayout);
     const unDeck = () => { secs.forEach(s => { clear(s); s.style.willChange = ''; }); clearHero(); };
-    D.addEventListener('tm:ready', () => { unDeck(); setTimeout(unDeck, 300); drumDirty = true; kick(); });
+    D.addEventListener('tm:ready', () => { unDeck(); cards.forEach(clearCard); conts.forEach(c => { c.el.style.perspective = ''; }); setTimeout(unDeck, 300); drumDirty = true; kick(); });
     D.addEventListener('tm:mode', () => { drumDirty = true; kick(); });
     D.addEventListener('tm:stop', () => setTimeout(relayout, 60));
     W.addEventListener('afterprint', relayout);
-    api.info = () => ({ mode, world: api.world, frames: api.frames, tilted: api.tilted || 0, layers: layers.length, cam: { ...cam }, intro: !!intro, running: !!raf });
+    api.info = () => ({ mode, world: api.world, frames: api.frames, tilted: api.tilted || 0, cards: cards.filter(k => k.el.style.rotate).length, gates: gates.length, q: qLv, layers: layers.length, cam: { ...cam }, intro: !!intro, running: !!raf });
     kick();
   }
   // app.js 가 절을 다 그린 뒤(같은 이벤트 차례) — 첫 화면 크기가 정해진 다음 잰다

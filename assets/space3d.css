@@ -37,6 +37,22 @@
   html.s3-on:not(.tabmode) main > section:last-of-type { margin-bottom: 0; }
   /* 첫 화면 층은 transform 을 JS 가 쓴다 — 마우스로 도는 동안 부드럽게 보이게 합성 층으로 */
   html.s3-on:not(.tabmode) .hero .s3-l { will-change: transform; }
+  /* 안개 — 젖힌 판의 먼 쪽(경첩에서 --s3-fl 만큼 가면 가장 짙음). 세기는 JS 가 opacity 로 */
+  html.s3-on:not(.tabmode) main > section { position: relative; isolation: isolate; }
+  html.s3-on:not(.tabmode) main > section > .s3-fog {
+    position: absolute; inset: 0; z-index: 30; pointer-events: none; opacity: 0; will-change: opacity;
+    --s3-fc: color-mix(in srgb, var(--paper) 40%, #000);
+    background: linear-gradient(var(--s3-fd, 180deg), transparent 0, color-mix(in srgb, var(--s3-fc) 55%, transparent) calc(var(--s3-fl, 600px) * .55), var(--s3-fc) var(--s3-fl, 600px));
+  }
+  html.s3-on.tabmode .s3-fog { display: none; }
+  @media (prefers-color-scheme: light) { html.s3-on:not([data-theme="dark"]):not(.tabmode) main > section > .s3-fog { --s3-fc: color-mix(in srgb, var(--paper) 82%, var(--accent)); } }
+  html.s3-on[data-theme="light"]:not(.tabmode) main > section > .s3-fog { --s3-fc: color-mix(in srgb, var(--paper) 82%, var(--accent)); }
+  /* 절 제목 일어서기 — 아래 끝을 축으로(부모에 원근) */
+  html.s3-on:not(.tabmode) :has(> .s3-h) { perspective: 900px; }
+  html.s3-on:not(.tabmode) .s3-h { transform-origin: 50% 100%; }
+  /* 더 깊게: 판을 살짝 유리처럼(뒤 공간이 아주 옅게 비침) */
+  html.s3-deep:not(.tabmode) main > section { background-color: color-mix(in srgb, var(--paper) 90%, transparent); }
+  html.s3-deep:not(.tabmode) main > .sec:nth-of-type(even) { background-color: color-mix(in srgb, var(--paper-2, var(--paper)) 90%, transparent); }
   /* 가로가 좁은 휴대폰: 판 사이만 조금 */
   @media (max-width: 600px) {
     html.s3-on:not(.tabmode) main > section { border-radius: 14px; }
@@ -51,4 +67,8 @@
     box-shadow: none !important; overflow: visible !important; }
   html.s3-on main { padding: 0 !important; }
   html.s3-on .hero .s3-l { transform: none !important; }
+  .s3-fog { display: none !important; }
+  html.s3-on .s3-h { rotate: none !important; }
+  html.s3-on #work .proj, html.s3-on #xdash .xd, html.s3-on #career .job { rotate: none !important; }
+  html.s3-on main * { perspective: none !important; }
 }
