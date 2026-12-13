@@ -358,6 +358,7 @@
       const pr = Math.min(1, Math.max(0, (top - H * 0.55) / max));
       gates.push({ z: -pr * PATH - 0.8, k: i % 3 });
     });
+    gates.sort((g1, g2) => g2.z - g1.z);   // 가까운 문부터(station 이 차례를 가정 — 첫 문이 둘째 절 문보다 멀 수 있다, 교차 검증 12-14)
     const t = 0.32, v = [];
     const quad = (a, b, c, d, k) => { // a b c d = [x,y,z,u]
       for (const q of [a, b, c, a, c, d]) v.push(q[0], q[1], q[2], q[3], 0, k);
