@@ -1,0 +1,24 @@
+Copyright (c) 2026 박성준 (Seongjoon Park). All rights reserved.
+
+이 저장소와 sjpark-growth.github.io 에 올린 페이지 · 라이브 데모 · 코드 · 디자인 · 글 · 그림의
+저작권은 박성준에게 있습니다. 보는 것은 자유롭지만, 허락 없이 복제 · 수정 · 재사용 · 재배포
+(다른 사이트 · 서비스 · 제품에 쓰거나 AI 학습 데이터로 쓰는 것 포함)할 수 없습니다.
+데모 화면의 숫자 · 상품 · 브랜드 이름은 실제 값이 아닌 임의 값입니다.
+
+예외: .claude/skills/ 안의 외부 스킬은 각 폴더의 LICENSE 를 따릅니다
+(목록과 출처는 .claude/skills/THIRD_PARTY.md). 데모 안에 넣은 Pretendard 글꼴은
+SIL Open Font License 1.1 을 따릅니다.
+
+---
+
+Copyright (c) 2026 Seongjoon Park. All rights reserved.
+
+The pages, live demos, code, design, text and images in this repository and on
+sjpark-growth.github.io are the property of Seongjoon Park. You may view them, but
+you may not copy, modify, reuse or redistribute them (including use in other sites,
+services or products, or as AI training data) without written permission.
+Numbers, product and brand names shown in the demos are synthetic, not real values.
+
+Exceptions: third-party skills under .claude/skills/ are covered by the LICENSE file
+in each folder (see .claude/skills/THIRD_PARTY.md). The Pretendard font embedded in
+the demos is licensed under the SIL Open Font License 1.1.

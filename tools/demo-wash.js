@@ -253,9 +253,35 @@ function addTrack(src) {
   return at >= 0 ? src.slice(0, at) + TRACK_TAG + src.slice(at) : src.replace(/\s*$/, '') + TRACK_TAG + '\n';
 }
 
+/* 출처 · 저작권 표시(2026-12-14 본인 「라이브데모를 AI 로 베껴 갈 수 있다」 → 출처 표시안) — 막지는 못해도 베낀 것이 드러나게.
+   ① 문서 맨 앞(doctype 바로 뒤) 주석 — 소스 보기 · 「다른 이름으로 저장」한 파일 · AI 에 통째로 넣은 파일에 남는다(fixHead 가 doctype 앞 글자를 지우므로 뒤에)
+   ② 화면 오른쪽 아래 작은 표시 — fixed · 누르기 통과(pointer-events: none)라 배치 · 클릭 · 스크롤 깊이(track.js)가 그대로. 사용자 정의 태그라 데모의 div · p 규칙에 안 걸린다.
+   글자는 짧게(폭 약 130px) — 고정 표시라 지나가는 글자와 겹칠 수 있다. 왼쪽 아래는 대시보드 왼쪽 메뉴 끝 링크를 늘 덮어(PC 8개 중 6개 겹침) 오른쪽으로(2개 · 둘 다 스크롤되는 글).
+   글자에 주소(http) · 메일을 넣지 않는다 — 주간 동기화 전수 검사(copy-scan C 주소)가 막는다.
+   모양을 바꾸면 옛 주석 · 표시를 지우고 새 것으로 바꿔 넣는다(같으면 그대로 — 두 번 돌려도 같음). CLAUDE.md 5-3 8 */
+const NOTICE_HEAD = '<!-- psj-notice: © 2026 박성준 (Seongjoon Park). All rights reserved. 박성준 포트폴리오의 데모입니다 — 화면 · 코드 · 구성을 허락 없이 복제 · 재사용 · 재배포할 수 없습니다. '
+  + 'Portfolio demo by Seongjoon Park: copying, reusing or redistributing its design or code without permission is not allowed. -->';
+const NOTICE_TAG = '<psj-notice role="note" style="all:initial;position:fixed;z-index:2147483000;right:max(8px,env(safe-area-inset-right,0px));bottom:max(6px,env(safe-area-inset-bottom,0px));'
+  + 'display:block;pointer-events:none;user-select:none;-webkit-user-select:none;padding:1px 6px;border-radius:4px;background:rgba(20,20,19,.58);color:rgba(255,255,255,.94);'
+  + 'font:500 10px/1.5 -apple-system,BlinkMacSystemFont,&quot;Segoe UI&quot;,&quot;Malgun Gothic&quot;,sans-serif;white-space:nowrap;-webkit-print-color-adjust:exact;print-color-adjust:exact">'
+  + '© 박성준 · 무단 복제 금지</psj-notice>';
+function addNotice(src) {
+  src = src.replace(/<!-- psj-notice:[\s\S]*?-->/g, (m) => (m === NOTICE_HEAD ? m : ''));
+  if (!src.includes(NOTICE_HEAD)) {
+    const m = /^\s*<!doctype html>/i.exec(src);
+    src = m ? src.slice(0, m[0].length) + NOTICE_HEAD + src.slice(m[0].length) : NOTICE_HEAD + src;
+  }
+  src = src.replace(/<psj-notice [^>]*>[\s\S]*?<\/psj-notice>/g, (m) => (m === NOTICE_TAG ? m : ''));
+  if (!src.includes(NOTICE_TAG)) {
+    const at = src.search(/<\/body>\s*(<\/html>\s*)?$/i);
+    src = at >= 0 ? src.slice(0, at) + NOTICE_TAG + src.slice(at) : src.replace(/\s*$/, '') + NOTICE_TAG + '\n';
+  }
+  return src;
+}
+
 function washFile(name, src) {
   const f = conf.files[name] || {};
-  let out = addTrack(f.head ? fixHead(src) : src);
+  let out = addTrack(addNotice(f.head ? fixHead(src) : src));
   const bl = blocks(out).sort((a, b) => b.start - a.start);
   for (const b of bl) {
     const B = { [b.name]: JSON.parse(JSON.stringify(b.value)) };
@@ -393,7 +419,8 @@ function main() {
     if (out === srcs[n]) { console.log(`✓ ${n}: 가릴 것 없음`); continue; }
     if (check) {
       const noTrack = !isSite && !srcs[n].includes(TRACK_TAG);
-      console.error(`✗ ${n}: ${noTrack ? '방문 분석 태그(track.js)가 없음 · ' : ''}가리지 않은 것이 있음 — node tools/demo-wash.js 로 고친다`); bad = 1; continue;
+      const noNotice = !isSite && !(srcs[n].includes(NOTICE_HEAD) && srcs[n].includes(NOTICE_TAG));
+      console.error(`✗ ${n}: ${noTrack ? '방문 분석 태그(track.js)가 없음 · ' : ''}${noNotice ? '출처 표시(psj-notice)가 없거나 옛 판 · ' : ''}가리지 않은 것이 있음 — node tools/demo-wash.js 로 고친다`); bad = 1; continue;
     }
     fs.writeFileSync(path.join(ROOT, n), out); written.push(n);
     console.log(`✓ ${n}: 가림 (${srcs[n].length} → ${out.length} 글자)`);
