@@ -361,9 +361,24 @@ function residue(text) {
       }
     }
   };
-  scan(publicText(text), false);
-  for (const b of blocks(text)) scan(JSON.stringify(b.value), true);
-  for (const z of zBlocks(text)) { if (z.err) { add('zblock:' + z.id + ' 못 풂'); continue; } scan(z.json, false); }   // 압축 묶음(data-z)도 풀어서 범주 · 맛 실명을 — 덮어쓰기 모드는 안을 고치지 않고 실패만(생성 도구에서 다시 만든다). 「상품명에서 지운 낱말」(deny)은 시장 검색어 · 타사 일반어(구운계란 · 비엔나 …)라 보지 않는다
+  /* (2026-12-20) 띄어 쓴 꼴 — 「○○ ○○」처럼 빈칸 1~2개로 이어진 한글 낱말(최대 4개)을 낱말째 이어 붙인 꼴(시작 · 끝이 낱말 경계, 낱말 2개 이상)을 해시로 본다.
+     대응표 해시는 붙여 쓴 꼴뿐이라 띄어 적힌 실명이 빠져나갔다(쇼핑 인사이트 데모 · 12-14 독립 검증). 낱말 중간에서 끊긴 조각(「실온 닭가슴살」 속 「실온닭」)과
+     끝 낱말이 「맛」 하나인 꼴(「바베큐 맛」 — 일반 설명)은 세지 않는다. 허용어끼리 붙은 말(allowed)은 예전처럼 뺀다 */
+  const scanSp = (body) => {
+    for (const m of body.matchAll(/[가-힣]+(?:[ \u00a0]{1,2}[가-힣]+){1,3}/g)) {
+      const runs = m[0].split(/[ \u00a0]+/);
+      for (let s = 0; s < runs.length; s++) for (let e = s + 1; e < runs.length; e++) {
+        if (runs[e] === '맛') continue;
+        const w = runs.slice(s, e + 1).join('');
+        if (w.length < 3 || w.length > maxLen) continue;
+        const h = hash(w);
+        if ((conf.cats[h] || conf.flavors[h]) && !allowed(w)) add(h);
+      }
+    }
+  };
+  scan(publicText(text), false); scanSp(publicText(text));
+  for (const b of blocks(text)) { const t = JSON.stringify(b.value); scan(t, true); scanSp(t); }
+  for (const z of zBlocks(text)) { if (z.err) { add('zblock:' + z.id + ' 못 풂'); continue; } scan(z.json, false); scanSp(z.json); }   // 압축 묶음(data-z)도 풀어서 범주 · 맛 실명을 — 덮어쓰기 모드는 안을 고치지 않고 실패만(생성 도구에서 다시 만든다). 「상품명에서 지운 낱말」(deny)은 시장 검색어 · 타사 일반어(구운계란 · 비엔나 …)라 보지 않는다
   for (const m of text.matchAll(/"([가-힣]{1,2})"/g)) if (conf.cats[hash(m[1])]) add(hash(m[1]));
   return hits;
 }
