@@ -367,7 +367,7 @@
         // 대시보드 칸 — 가벼운 썸네일만 먼저 보이고, 누르면 실제 데모(약 3MB)를 연다
         a.innerHTML = `${head}
           <p class="mp-sub">${b.sub}</p>
-          <button class="mp-shot" type="button" aria-label="퍼포먼스 대시보드 데모 크게 열기 — 직접 조작">
+          <button class="mp-shot" type="button" aria-label="숫자는 모두 임의 값 클릭해서 직접 조작 — 퍼포먼스 대시보드 데모 크게 열기">
             <img src="${b.poster}" alt="" width="800" height="450" loading="lazy" decoding="async">
             <span class="mp-badge">숫자는 모두 임의 값</span>
             <span class="mp-open">${ICON.expand}클릭해서 직접 조작</span>
@@ -687,10 +687,10 @@
      본인 「우측 하단 설명이 너무 장황해 — 핵심 위주로」 → (같은 날 둘째) 「좌측 아래가 너무 비어 보여 — 블록 위 제목 하나 더, 블록 간격 · 글자 살짝 키우고,
      클릭 시 아래에 내용이 펼쳐지게」. how 줄(「<b>이름</b> — 설명」)의 이름만 칩으로 보이고, 고른 칩의 설명을 칩 아래 칸(.how-panel)에 펼친다.
      처음엔 첫 칩이 열려 있다(아래가 비어 보이지 않게) · 열린 칩을 다시 누르면 접힘. 칩마다 설명 원문(.tip-src)은 숨겨 두고 인쇄 때만 「이름 — 설명」 줄로(style.css) */
-  function howTips(list, pre, title = '구축 내용') {
+  function howTips(list, pre, title = '구축 내용', owner = '') {   // owner = 같은 제목 구역이 여러 개일 때 앞에 붙일 이름표 id(axe landmark-unique — 기타 대시보드 「핵심 기능」 6개)
     const items = list.map(x => { const m = String(x).match(/^<b>([\s\S]*?)<\/b>\s*—\s*([\s\S]+)$/); return m ? { t: m[1], d: m[2] } : null; });
     if (!items.length || items.some(x => !x)) return `<ul class="how">${list.map(x => `<li>${x}</li>`).join('')}</ul>`;
-    return `<section class="how-box" aria-labelledby="${pre}-h">
+    return `<section class="how-box" aria-labelledby="${owner ? owner + ' ' : ''}${pre}-h">
         <div class="how-head"><h3 class="how-h" id="${pre}-h">${title}</h3><span class="how-sub">항목을 누르면 설명이 펼쳐집니다</span></div>
         <ul class="how how-tips">${items.map((x, i) => `<li><button type="button" class="tip-chip" aria-expanded="${i === 0}" aria-controls="${pre}-panel">${x.t}</button><span class="tip-src" hidden>${x.d}</span></li>`).join('')}</ul>
         <div class="how-panel" id="${pre}-panel" role="region" aria-live="polite" aria-labelledby="${pre}-pt"><div class="how-pin"><b class="how-pt" id="${pre}-pt">${items[0].t}</b><p class="how-pd">${items[0].d}</p></div></div>
@@ -1359,14 +1359,14 @@
       const uses = Array.isArray(d.uses) && d.uses.length ? `<div class="xd-uses"><h4 class="xd-uh">활용</h4><ul>${d.uses.map(u => `<li>${u}</li>`).join('')}</ul></div>` : '';
       return `
       <article class="xd${feats ? ' xd-full' : ''}" id="xd-${d.id}" aria-labelledby="xdt-${d.id}">
-        ${d.demo ? `<a class="xd-shot" href="${d.demo}" target="_blank" rel="noopener" aria-label="${d.name} 데모 새 탭에서 열기"><img src="${d.shot}" alt="${d.name} 데모 첫 화면 — 숫자는 임의 값" width="960" height="720" loading="lazy" decoding="async"><span class="xd-open">${ICON.ext}데모 열기</span></a>`
+        ${d.demo ? `<a class="xd-shot" href="${d.demo}" target="_blank" rel="noopener" aria-label="${d.name} 데모 열기 (새 탭)"><img src="${d.shot}" alt="${d.name} 데모 첫 화면 — 숫자는 임의 값" width="960" height="720" loading="lazy" decoding="async"><span class="xd-open">${ICON.ext}데모 열기</span></a>`
           : `<div class="xd-shot xd-none" role="img" aria-label="${d.name} — ${d.note}">${XD_ART}<span class="xd-badge">${d.note}</span></div>`}
         <div class="xd-body${feats ? ' dash-side' : ''}">
           <div class="xd-meta"><span class="xd-n">${String(i + 1).padStart(2, '0')}</span><span>${d.kind}</span>${d.pill ? `<span class="pill">${d.pill}</span>` : ''}</div>
           <h3 id="xdt-${d.id}">${d.name}</h3>
           <p class="hook">${d.hook}</p>
           ${feats ? `<div class="actions">${d.demo ? `<a class="btn" href="${d.demo}" target="_blank" rel="noopener">${ICON.ext}데모 열기 · 직접 조작</a>` : `<span class="xd-note">${d.note}</span>`}</div>
-          ${facts}${uses}${howTips(feats, 'xtip-' + d.id, '핵심 기능')}`
+          ${facts}${uses}${howTips(feats, 'xtip-' + d.id, '핵심 기능', 'xdt-' + d.id)}`
           : `<ul class="how">${d.how.map(x => `<li>${x}</li>`).join('')}</ul>
           ${d.demo ? `<a class="btn" href="${d.demo}" target="_blank" rel="noopener">${ICON.ext}데모 열기</a>` : `<span class="xd-note">${d.note}</span>`}`}
         </div>
@@ -1859,7 +1859,9 @@
     const root = document.documentElement; const label = $('#themeLabel');
     const names = { system: '자동', light: '라이트', dark: '다크' };
     const cur = () => root.getAttribute('data-theme') || 'system';
-    label.textContent = names[cur()];
+    /* (2026-12-21 axe label-content-name-mismatch · WCAG 2.5.3) 접근성 이름에 보이는 글자(「다크」 등)를 넣는다 — 예전 고정 이름 「화면 테마 바꾸기」에는 없었다 */
+    const nameBtn = t => { const b = $('#themeBtn'); if (b) b.setAttribute('aria-label', `화면 테마 바꾸기 — 지금 ${names[t]}`); };
+    label.textContent = names[cur()]; nameBtn(cur());
     /* (2026-11-28 본인 「다크 모드를 기본 화면으로 하고 밝기를 직접 조정」 → 「셋 다 적용」) 테마 단추 = 작은 창 — 테마(다크 · 라이트 · 자동) + 다크 바탕 밝기 4단계.
        예전엔 누를 때마다 자동 → 라이트 → 다크로 돌았다. 단추를 더하지 않아 상단 바 · 장 넘김 GNB 배치는 그대로.
        저장 psj-theme = dark · light · system(없으면 다크 — 머리 스크립트), psj-dim = 0 · 2 · 3(1 기본은 지움). 밝기는 html[data-dim](style.css 「다크 바탕 밝기 4단계」).
@@ -1884,7 +1886,7 @@
     const syncMeta = () => { const t = cur(), pc = PAPER[dimOf()]; $$('meta[name="theme-color"]').forEach(m => { m.content = t === 'light' ? '#f3f5f9' : (t === 'dark' || /dark/.test(m.media)) ? pc : '#f3f5f9'; }); };
     const sync = () => {
       const t = cur(), d = dimOf(), dk = darkNow();
-      label.textContent = names[t];
+      label.textContent = names[t]; nameBtn(t);
       $$('[data-t]', pop).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
       range.value = d; range.disabled = !dk; range.setAttribute('aria-valuetext', DIM[d]);
       note.textContent = dk ? DIM[d] : '다크에서만';

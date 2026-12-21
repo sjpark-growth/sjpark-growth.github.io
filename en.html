@@ -255,12 +255,13 @@
     var root = document.documentElement, label = document.getElementById('themeLabel');
     var names = { system: 'Auto', light: 'Light', dark: 'Dark' };
     var cur = function () { return root.getAttribute('data-theme') || 'system'; };
-    label.textContent = names[cur()];
+    var nameBtn = function (t) { document.getElementById('themeBtn').setAttribute('aria-label', 'Color theme: ' + names[t] + ' — change'); };   // (2026-12-21 axe · WCAG 2.5.3) 보이는 글자를 이름에
+    label.textContent = names[cur()]; nameBtn(cur());
     document.getElementById('themeBtn').addEventListener('click', function () {
       var next = { dark: 'light', light: 'system', system: 'dark' }[cur()];   // (2026-11-28) 기본 다크 — 다크 → 라이트 → 자동(바탕 밝기는 본판 테마 창에서 고른 값을 따름)
       if (next === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', next);
       try { localStorage.setItem('psj-theme', next); } catch (e) {}   // 「자동」도 적는다 — 안 적으면 다음에 다크로 시작
-      label.textContent = names[next];
+      label.textContent = names[next]; nameBtn(next);
     });
     /* (2026-11-05) 저장되는 PDF 파일 이름 — 크롬은 문서 제목을 기본 파일 이름으로 쓴다. 인쇄하는 동안만 「Seongjoon_Park_Portfolio_EN_YYYYMM」(2026-11-17 Resume → Portfolio) */
     var baseTitle = document.title;
