@@ -19,12 +19,25 @@
   .s3-bar a[aria-current] { background: var(--ink); color: var(--paper); }
   .s3-bar a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .s3-bar small { flex-basis: 100%; padding: 2px 4px 1px; color: var(--ink-3); font-weight: 500; font-size: 11.5px; }
+  /* 5초 뒤 지금 안 하나만 — 마우스 · 키보드로 들어오면 다시 펼침 */
+  .s3-bar.s3-mini:not(:hover):not(:focus-within) a:not([aria-current]),
+  .s3-bar.s3-mini:not(:hover):not(:focus-within) small { display: none; }
 
   html.s3-on body { isolation: isolate; }
   html.s3-on .s3-world { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; display: block; pointer-events: none; }
   html.s3-on.tabmode .s3-world, html.s3-noworld .s3-world { display: none; }
   /* 배경이 없을 때(WebGL 없음 · 끊김) — 판 사이가 휑하지 않게 조용한 그라데이션 */
   html.s3-noworld:not(.tabmode) body { background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--accent) 10%, var(--paper)), var(--paper) 70%); }
+
+  /* 바닥 시간 눈금 글자 — 캔버스 바로 위 · 본문 판 아래(판이 덮으면 안 보임). 자리 · 투명도는 JS */
+  html.s3-on .s3-tags { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; contain: strict; }
+  html.s3-on.tabmode .s3-tags, html.s3-noworld .s3-tags { display: none; }
+  .s3-tag { position: absolute; left: 0; top: 0; opacity: 0; translate: -50% 6px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    font: 600 11px/1.1 var(--f-num, var(--f-sans, sans-serif)); letter-spacing: .06em; color: var(--ink-3); white-space: nowrap; will-change: transform, opacity; }
+  .s3-tag::before { content: ''; width: 1px; height: 12px; margin-bottom: 3px; background: currentColor; opacity: .55; }
+  .s3-tag i { font: 700 11px/1.1 var(--f-sans, sans-serif); font-style: normal; letter-spacing: .02em; }
+  .s3-tag-ten { color: var(--accent-ink, var(--accent)); }
+  .s3-tag-ten::before { opacity: .9; }
 
   /* 떠 있는 판 */
   html.s3-on:not(.tabmode) { --s3-g: clamp(8px, 3.2vw, 56px); --s3-gap: clamp(64px, 20vh, 220px); --s3-r: clamp(14px, 1.4vw, 22px); }
@@ -68,8 +81,8 @@
 }
 
 @media print {
-  .s3-bar, .s3-world { display: none !important; }
-  html.s3-on main > section { transform: none !important; width: auto !important; margin: 0 !important; border-radius: 0 !important;
+  .s3-bar, .s3-world, .s3-tags { display: none !important; }
+  html.s3-on main > section { transform: none !important; width: auto !important; backdrop-filter: none !important; margin: 0 !important; border-radius: 0 !important;
     box-shadow: none !important; overflow: visible !important; }
   html.s3-on main { padding: 0 !important; }
   .s3-fog { display: none !important; }
