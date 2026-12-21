@@ -1,63 +1,69 @@
-/* 3D 공간 구도 시험판 — space3d.html 전용 (2026-12-14) · space3d.js 짝. index.html 은 읽지 않는다.
-   판(절)은 공간에 떠 있게: 폭을 조금 좁히고 둥근 모서리 · 테두리 빛 · 그림자. 그 바깥 · 판 사이로 뒤 3D 공간(캔버스)이 보인다.
+/* 3D 공간 구도 시험판 둘째 판 — space3d.html 전용 (2026-12-21) · space3d.js 짝. index.html 은 읽지 않는다.
+   판(절)은 공간에 떠 있게: 폭을 본문 틀(--maxw)에 맞춰 좁히고, 판 사이를 「창」으로 벌려(20vh) 뒤 데이터 도시가 보이게.
+   판 재질은 중립 — 머리카락 테두리 · 위쪽 빛 한 줄 · 두 겹 그림자(강조색 테두리 빛은 첫 판의 싼 티라 뺐다).
    장 넘김(tabmode) · 인쇄에서는 원래 모양. */
 .s3-bar { display: none; }
 
 @media screen {
   .s3-bar {
-    display: flex; align-items: center; gap: 4px; flex-wrap: wrap; position: fixed; z-index: 70;
-    right: calc(12px + env(safe-area-inset-right, 0px)); bottom: calc(62px + env(safe-area-inset-bottom, 0px));
-    max-width: calc(100vw - 24px); padding: 6px 8px; border-radius: 12px;
-    background: color-mix(in srgb, var(--surface) 88%, transparent); border: 1px solid var(--rule-2, var(--rule));
-    box-shadow: 0 10px 30px -12px rgb(0 0 0 / .45); font: 600 12.5px/1.2 var(--f-sans, sans-serif); color: var(--ink);
+    display: flex; align-items: center; gap: 2px; flex-wrap: wrap; position: fixed; z-index: 70;
+    left: calc(12px + env(safe-area-inset-left, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 24px); padding: 4px 6px; border-radius: 10px;
+    background: color-mix(in srgb, var(--surface) 86%, transparent); border: 1px solid var(--rule-2, var(--rule));
+    box-shadow: 0 10px 30px -14px rgb(0 0 0 / .5); font: 600 12px/1.2 var(--f-sans, sans-serif); color: var(--ink);
     -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   }
-  .s3-bar b { padding: 0 6px 0 2px; color: var(--ink-3); font-weight: 700; }
-  .s3-bar a { padding: 6px 9px; border-radius: 8px; color: var(--ink); text-decoration: none; }
+  .s3-bar b { padding: 0 6px 0 4px; color: var(--ink-3); font-weight: 700; }
+  .s3-bar a { padding: 5px 8px; border-radius: 7px; color: var(--ink); text-decoration: none; }
   .s3-bar a:hover { background: var(--sunk); }
-  .s3-bar a[aria-current] { background: var(--accent); color: #fff; }
+  .s3-bar a[aria-current] { background: var(--ink); color: var(--paper); }
   .s3-bar a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .s3-bar small { flex-basis: 100%; padding: 2px 4px 1px; color: var(--ink-3); font-weight: 500; font-size: 11.5px; }
 
   html.s3-on body { isolation: isolate; }
   html.s3-on .s3-world { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; display: block; pointer-events: none; }
   html.s3-on.tabmode .s3-world, html.s3-noworld .s3-world { display: none; }
+  /* 배경이 없을 때(WebGL 없음 · 끊김) — 판 사이가 휑하지 않게 조용한 그라데이션 */
+  html.s3-noworld:not(.tabmode) body { background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--accent) 10%, var(--paper)), var(--paper) 70%); }
 
   /* 떠 있는 판 */
-  html.s3-on:not(.tabmode) { --s3-g: clamp(8px, 3.6vw, 72px); --s3-gap: clamp(16px, 2.6vw, 40px); }
-  html.s3-on:not(.tabmode) main { padding: clamp(10px, 1.6vw, 24px) 0 clamp(28px, 4vw, 64px); }
+  html.s3-on:not(.tabmode) { --s3-g: clamp(8px, 3.2vw, 56px); --s3-gap: clamp(64px, 20vh, 220px); --s3-r: clamp(14px, 1.4vw, 22px); }
+  html.s3-tight:not(.tabmode) { --s3-gap: clamp(16px, 2.6vw, 40px); }
+  html.s3-on:not(.tabmode) main { padding: clamp(10px, 1.6vw, 24px) 0 clamp(64px, 24vh, 260px); }
   html.s3-on:not(.tabmode) main > section {
-    width: min(calc(100% - 2 * var(--s3-g)), 1360px); margin: 0 auto var(--s3-gap);
-    border-radius: clamp(14px, 1.5vw, 24px); background-color: var(--paper); overflow: clip;
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 26%, var(--rule)),
-                0 1px 0 0 color-mix(in srgb, var(--accent) 40%, transparent) inset,
-                0 56px 120px -56px rgb(0 0 0 / .72);
+    position: relative; isolation: isolate;
+    width: min(calc(100% - 2 * var(--s3-g)), var(--maxw, 1320px)); margin: 0 auto var(--s3-gap);
+    border-radius: var(--s3-r); background-color: var(--paper); overflow: clip;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent),
+                inset 0 1px 0 0 color-mix(in srgb, #fff 10%, transparent),
+                0 24px 48px -28px rgb(0 0 0 / .5),
+                0 90px 160px -70px rgb(0 0 0 / .65);
     backface-visibility: hidden;
   }
   html.s3-on:not(.tabmode) main > .sec:nth-of-type(even) { background-color: var(--paper-2, var(--paper)); }
   html.s3-on:not(.tabmode) main > section:last-of-type { margin-bottom: 0; }
-  /* 첫 화면 층은 transform 을 JS 가 쓴다 — 마우스로 도는 동안 부드럽게 보이게 합성 층으로 */
-  html.s3-on:not(.tabmode) .hero .s3-l { will-change: transform; }
-  /* 안개 — 젖힌 판의 먼 쪽(경첩에서 --s3-fl 만큼 가면 가장 짙음). 세기는 JS 가 opacity 로 */
-  html.s3-on:not(.tabmode) main > section { position: relative; isolation: isolate; }
+  /* 라이트 — 종이 판이 흰 작업실에 떠 있게: 그림자는 옅게 · 넓게 */
+  @media (prefers-color-scheme: light) {
+    html.s3-on:not([data-theme="dark"]):not(.tabmode) main > section {
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent), 0 20px 40px -26px rgb(20 30 60 / .22), 0 80px 140px -60px rgb(20 30 60 / .28);
+    }
+  }
+  html.s3-on[data-theme="light"]:not(.tabmode) main > section {
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent), 0 20px 40px -26px rgb(20 30 60 / .22), 0 80px 140px -60px rgb(20 30 60 / .28);
+  }
+  /* 안개 — 물러나는 판의 먼 쪽. 세기는 JS 가 opacity 로 */
   html.s3-on:not(.tabmode) main > section > .s3-fog {
     position: absolute; inset: 0; z-index: 30; pointer-events: none; opacity: 0; will-change: opacity;
-    --s3-fc: color-mix(in srgb, var(--paper) 40%, #000);
-    background: linear-gradient(var(--s3-fd, 180deg), transparent 0, color-mix(in srgb, var(--s3-fc) 55%, transparent) calc(var(--s3-fl, 600px) * .55), var(--s3-fc) var(--s3-fl, 600px));
+    --s3-fc: color-mix(in srgb, var(--paper) 35%, #000);
+    background: linear-gradient(var(--s3-fd, 180deg), transparent 0, color-mix(in srgb, var(--s3-fc) 60%, transparent) 45%, var(--s3-fc) 100%);
   }
   html.s3-on.tabmode .s3-fog { display: none; }
-  @media (prefers-color-scheme: light) { html.s3-on:not([data-theme="dark"]):not(.tabmode) main > section > .s3-fog { --s3-fc: color-mix(in srgb, var(--paper) 82%, var(--accent)); } }
-  html.s3-on[data-theme="light"]:not(.tabmode) main > section > .s3-fog { --s3-fc: color-mix(in srgb, var(--paper) 82%, var(--accent)); }
-  /* 절 제목 일어서기 — 아래 끝을 축으로(부모에 원근) */
-  html.s3-on:not(.tabmode) :has(> .s3-h) { perspective: 900px; }
-  html.s3-on:not(.tabmode) .s3-h { transform-origin: 50% 100%; }
-  /* 더 깊게: 판을 살짝 유리처럼(뒤 공간이 아주 옅게 비침) */
-  html.s3-deep:not(.tabmode) main > section { background-color: color-mix(in srgb, var(--paper) 90%, transparent); }
-  html.s3-deep:not(.tabmode) main > .sec:nth-of-type(even) { background-color: color-mix(in srgb, var(--paper-2, var(--paper)) 90%, transparent); }
-  /* 가로가 좁은 휴대폰: 판 사이만 조금 */
+  @media (prefers-color-scheme: light) { html.s3-on:not([data-theme="dark"]):not(.tabmode) main > section > .s3-fog { --s3-fc: color-mix(in srgb, var(--paper) 70%, #c9d3e6); } }
+  html.s3-on[data-theme="light"]:not(.tabmode) main > section > .s3-fog { --s3-fc: color-mix(in srgb, var(--paper) 70%, #c9d3e6); }
   @media (max-width: 600px) {
-    html.s3-on:not(.tabmode) main > section { border-radius: 14px; }
-    .s3-bar { left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); justify-content: center; font-size: 12px; }
-    .s3-bar b { display: none; }
+    html.s3-on:not(.tabmode) { --s3-gap: clamp(36px, 11vh, 96px); --s3-r: 14px; }
+    .s3-bar { left: 8px; right: 8px; justify-content: center; }
+    .s3-bar b, .s3-bar small { display: none; }
   }
 }
 
@@ -66,9 +72,5 @@
   html.s3-on main > section { transform: none !important; width: auto !important; margin: 0 !important; border-radius: 0 !important;
     box-shadow: none !important; overflow: visible !important; }
   html.s3-on main { padding: 0 !important; }
-  html.s3-on .hero .s3-l { transform: none !important; }
   .s3-fog { display: none !important; }
-  html.s3-on .s3-h { rotate: none !important; }
-  html.s3-on #work .proj, html.s3-on #xdash .xd, html.s3-on #career .job { rotate: none !important; }
-  html.s3-on main * { perspective: none !important; }
 }

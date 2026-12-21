@@ -1,11 +1,12 @@
-/* 3D 공간 구도 시험판 — space3d.html 전용 (2026-12-14). index.html 은 이 파일을 읽지 않는다.
-   본인 「차트를 3D 로 만들라는 게 아니라 웹페이지 구도나 전체적인 시각 효과 포함해 자체를 3D 구도로」.
-   ① 뒤 배경 = WebGL 3D 공간(바닥 격자 · 지평선 빛 · 떠 있는 빛 알갱이) — 스크롤하면 카메라가 그 공간을 앞으로 나아간다
-   ② 절 = 공간에 떠 있는 판 — 화면 가운데(읽는 띠)에서는 반듯, 위아래로 벗어나면 큰 원통 안쪽처럼 뒤로 젖혀진다(눈 = 화면 가운데)
-   ③ 첫 화면 = 깊이가 다른 층(소개 · 핵심 과업 · 핵심 성과) — 마우스로 살짝 돌아보고, 처음 한 번 날아 들어온다
-   모두 덧그림(transform · 캔버스) — 글자 배치 · 인쇄 그대로. 루프는 움직임이 멎으면 멈춘다(끝없이 도는 것 없음).
-   동작 줄이기 = 멈춘 한 장 · 판 반듯 · 첫 화면 층 없음. 장 넘김(tabmode)에서는 모두 끈다. ?fx=0 이면 원래 화면.
-   안: ?s3=on(기본) · deep(더 깊게) · world(배경 + 판만, 젖힘 없음) · flat(원래 화면) */
+/* 3D 공간 구도 시험판 둘째 판 — space3d.html 전용 (2026-12-21). index.html 은 이 파일을 읽지 않는다.
+   본인 「3D 고급 웹페이지처럼 — 지난번 내용이 너무 B급」 → 첫 판(12-14 네온 격자 바닥 · 빛 기둥 · 글자 판 사다리꼴 젖힘 · 첫 화면 상시 기울임)을 걷어내고:
+   ① 뒤 공간 = 조명을 받는 「데이터 도시」(WebGL) — 기둥 높이는 series.js 의 실제 22개월 지표(25.1–26.10, 이미 화면 차트에 공개된 비율 · 지수).
+      입사(25.07) 자리 바닥에 강조색 빛줄, 입사 뒤 기둥은 윗면에 강조색. 윤나는 바닥(반사) · 안개 · 역광 · 바닥 그늘(AO) · 디더 · 비네트.
+      스크롤 = 시간: 카메라가 달 방향으로 지나가며 기둥이 차례로 솟고, 판 사이 「창」마다 다른 구도가 오며, 맨 끝은 도시 전체를 내려다봄.
+   ② 절 = 떠 있는 판 — 읽는 동안 늘 반듯(글자를 기울이지 않음). 화면 위로 떠나는 판은 살짝 작아지며 안개 속으로 물러나고, 아래에서 오는 판은 물러난 데서 다가온다(scale · 안개만).
+   ③ 판 사이 = 창(간격 20vh) — 그 사이로 도시가 보인다. ?s3=tight 는 간격을 예전처럼 좁게.
+   모두 덧그림(transform · 캔버스). 쉴 때는 그리지 않는다(카메라가 멎으면 루프 멈춤 — 끝없이 도는 것 없음).
+   동작 줄이기 = 도시 전체 한 장 · 판 그대로. 장 넘김(tabmode) · 인쇄 · ?fx=0 은 원래 화면. 라이브러리 · 외부 요청 없음. */
 (() => {
   'use strict';
   const D = document, R = D.documentElement, W = window;
@@ -13,7 +14,7 @@
   const TEST = Q.has('s3test');
   let fxOff = Q.get('fx') === '0';
   try { if (sessionStorage.getItem('psj-fx') === '0' || localStorage.getItem('psj-fx') === '0') fxOff = true; } catch (e) { /* 저장소 없음 */ }
-  const MODES = { on: '3D 공간', deep: '더 깊게', world: '배경 + 판만', flat: '원래 화면' };
+  const MODES = { on: '3D 공간', tight: '판 간격 좁게', flat: '원래 화면' };
   let mode = Q.get('s3') in MODES ? Q.get('s3') : 'on';
   if (fxOff) mode = 'flat';
   const RMQ = W.matchMedia('(prefers-reduced-motion: reduce)');
@@ -24,7 +25,6 @@
   testbar();
   if (mode === 'flat') return;
   R.classList.add('s3-on', 's3-' + mode);
-  const DRUM = mode === 'on' || mode === 'deep';
   const RM = () => RMQ.matches;
   const deck = () => R.classList.contains('tabmode');
   const sm = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
@@ -36,235 +36,188 @@
     const b = D.createElement('nav');
     b.className = 's3-bar'; b.setAttribute('aria-label', '3D 시험 안 고르기');
     const keep = new URLSearchParams(location.search); keep.delete('s3');
-    b.innerHTML = '<b>3D 공간 시험</b>' + Object.keys(MODES).map(k => {
+    b.innerHTML = '<b>3D 시험</b>' + Object.keys(MODES).map(k => {
       const p = new URLSearchParams(keep); if (k !== 'on') p.set('s3', k);
       const qs = p.toString();
       return '<a href="' + (qs ? '?' + qs : location.pathname.split('/').pop() || './') + '"' + (k === mode ? ' aria-current="true"' : '') + '>' + MODES[k] + '</a>';
-    }).join('');
+    }).join('') + '<small>배경 기둥 = 25.1–26.10 월별 지표</small>';
     const put = () => D.body.appendChild(b);
     D.body ? put() : D.addEventListener('DOMContentLoaded', put);
   }
 
-  /* ---------------- ② 절 = 떠 있는 판 · 원통 안쪽처럼 젖힘 ---------------- */
+  /* ---------------- ② 절 = 떠 있는 판 — 떠날 때 물러나고, 올 때 다가온다(기울이지 않음) ---------------- */
   let secs = [];
-  // 다시 모을 때 빠진 절(장 넘김이 판 안으로 옮긴 절)은 젖힘을 지운다 — 안 지우면 장 안에 젖힌 채 남는다
   const collect = () => { const old = secs; secs = Array.from(main.querySelectorAll(':scope > section:not([hidden])'));
-    old.forEach(s => { if (!secs.includes(s)) { clear(s); s.style.willChange = ''; } });
+    old.forEach(s => { if (!secs.includes(s)) clear(s); });
     secs.forEach(s => { if (!s.s3fog) { const f = D.createElement('div'); f.className = 's3-fog'; f.setAttribute('aria-hidden', 'true'); s.appendChild(f); s.s3fog = f; } }); };
   collect();
-  function clear(el) { if (el.style.transform) { el.style.transform = ''; el.style.transformOrigin = ''; } if (el.s3fog && el.s3fog.style.opacity) el.s3fog.style.opacity = ''; }
-  // 젖힌 판의 먼 쪽(경첩에서 멀어질수록) 공간 색 안개 — 깊이 단서. 경첩 쪽은 맑음
-  function fog(s, e, below, len) {
-    const f = s.s3fog; if (!f) return;
-    f.style.setProperty('--s3-fd', below ? '180deg' : '0deg');
-    f.style.setProperty('--s3-fl', Math.round(len) + 'px');
-    f.style.opacity = (e * (mode === 'deep' ? 0.8 : 0.62)).toFixed(3);
+  function clear(el) {
+    if (el.style.transform) { el.style.transform = ''; el.style.transformOrigin = ''; }
+    el.style.willChange = '';
+    if (el.s3fog && el.s3fog.style.opacity) el.s3fog.style.opacity = '';
   }
-  function drum() {
-    if (!DRUM || RM() || deck()) { secs.forEach(s => { clear(s); s.style.willChange = ''; }); return; }
-    const H = W.innerHeight, Wd = R.clientWidth, small = Wd <= 760;
-    const A = (mode === 'deep' ? 44 : 32) * (small ? 0.6 : 1);
-    const ZR = (mode === 'deep' ? 170 : 90) * (small ? 0.4 : 1);
-    const P = Math.round(Math.max(900, H * 1.25));
-    const c = H / 2, band = H * 0.1, span = H * 0.38;
+  function stack() {
+    if (RM() || deck()) { secs.forEach(clear); return; }
+    const H = W.innerHeight;
     let n = 0;
     for (const s of secs) {
-      // 장 넘김이 절을 판 안으로 옮기는 사이에 남지 않게 — main 바로 아래 절만
-      if (s.parentElement !== main) { clear(s); s.style.willChange = ''; continue; }
-      const op = s.offsetParent; if (!op) { clear(s); continue; }
-      const or = op.getBoundingClientRect();
-      const T = or.top + op.clientTop + s.offsetTop, Hs = s.offsetHeight, B = T + Hs;
-      const near = B > -H * 0.8 && T < H * 1.8;
-      s.style.willChange = near ? 'transform' : '';
-      if (!near) { clear(s); continue; }
-      let e = 0, th = 0, hy = 0;
-      if (T > c + band) { e = sm((T - c - band) / span); th = -A * e; hy = T - c; }
-      else if (B < c - band) { e = sm((c - band - B) / span); th = A * e; hy = B - c; }
-      if (e < 0.003) { clear(s); continue; }
-      fog(s, e, T > c, H * 0.75);
-      const ox = Wd / 2 - (or.left + op.clientLeft + s.offsetLeft);
-      s.style.transformOrigin = ox.toFixed(1) + 'px ' + (c - T).toFixed(1) + 'px';
-      s.style.transform = 'perspective(' + P + 'px) translateZ(' + (-ZR * e).toFixed(1) + 'px) translateY(' + hy.toFixed(1) +
-        'px) rotateX(' + th.toFixed(2) + 'deg) translateY(' + (-hy).toFixed(1) + 'px)';
+      if (s.parentElement !== main) { clear(s); continue; }
+      const r = s.getBoundingClientRect();
+      if (r.bottom < -H * 0.2 || r.top > H * 1.2) { clear(s); continue; }
+      let e = 0, top = false;
+      if (r.bottom < H * 0.42) { e = sm((H * 0.42 - r.bottom) / (H * 0.5)); top = true; }        // 위로 떠남
+      else if (r.top > H * 0.72) e = sm((r.top - H * 0.72) / (H * 0.36)) * 0.8;               // 아래에서 옴
+      if (e < 0.004) { clear(s); continue; }
+      s.style.willChange = 'transform';
+      // 보이는 쪽 끝을 축으로 — 떠나는 판은 아래 끝, 오는 판은 위 끝이 제자리
+      s.style.transformOrigin = top ? '50% 100%' : '50% 0';
+      s.style.transform = 'translateY(' + (top ? e * H * 0.035 : 0).toFixed(1) + 'px) scale(' + (1 - 0.045 * e).toFixed(4) + ')';
+      const f = s.s3fog;
+      if (f) { f.style.setProperty('--s3-fd', top ? '0deg' : '180deg'); f.style.opacity = (e * 0.7).toFixed(3); }
       n++;
     }
-    api.tilted = n;
+    api.stacked = n;
   }
 
-  /* ---------------- ②-2 카드 일어서기 — 긴 절 안에서도 카드가 화면 아래에서 바닥에 누운 채 들어와 일어선다 ----------------
-     (Shopify Editions 깊이 겹 패널 · Codrops 3D 회전 스크롤 식). 개별 rotate 속성 + 부모 perspective — 원래 등장 효과(transform)와 안 부딪힘.
-     카드 기울기 효과(fx.js TILT 가 rotate 를 쓰는 칸)는 대상에서 뺀다. 절이 젖혀져 있는 동안은 카드는 반듯(두 번 젖히지 않음) */
-  const CARD_Q = '#work .proj, #xdash .xd, #career .job';
-  let cards = [], conts = [], cardsDirty = true;
-  function clearCard(k) { if (k.el.style.rotate) { k.el.style.rotate = ''; k.el.style.transformOrigin = ''; } k.el.style.willChange = ''; }
-  function measureCards() {
-    cardsDirty = false;
-    cards.forEach(clearCard); conts.forEach(c => { c.el.style.perspective = ''; c.el.style.perspectiveOrigin = ''; });
-    secs.forEach(s => { s.style.transform = ''; }); drumDirty = true;
-    const cm = new Map();
-    cards = Array.from(main.querySelectorAll(CARD_Q)).map(el => {
-      const pe = el.parentElement; if (!cm.has(pe)) cm.set(pe, { el: pe, sec: el.closest('#main > section') });
-      return { el, c: cm.get(pe) };
-    });
-    conts = Array.from(cm.values());
-    conts.forEach(c => { c.top = c.el.getBoundingClientRect().top; });
-    cards.forEach(k => { const r = k.el.getBoundingClientRect(); k.rel = r.top - k.c.top; k.h = r.height; });
-  }
-  function cardStep() {
-    if (!DRUM || RM() || deck()) { cards.forEach(clearCard); return; }
-    if (cardsDirty) measureCards();
-    const H = W.innerHeight, small = R.clientWidth <= 760;
-    const A = (mode === 'deep' ? 30 : 22) * (small ? 0.55 : 1), P = Math.round(Math.max(900, H * 1.3));
-    for (const c of conts) {
-      const off = !c.sec || c.sec.parentElement !== main || !!c.sec.style.transform;
-      const r = off ? null : c.el.getBoundingClientRect();
-      let any = false;
-      for (const k of cards) {
-        if (k.c !== c) continue;
-        if (off) { clearCard(k); continue; }
-        const T = r.top + k.rel, B = T + k.h;
-        if (B < -H * 0.3 || T > H * 1.3) { clearCard(k); continue; }
-        k.el.style.willChange = 'transform';
-        let e = 0, th = 0, o = '50% 0';
-        if (T > H * 0.62) { e = sm((T - H * 0.62) / (H * 0.38)); th = -A * e; }
-        else if (B < H * 0.24) { e = sm((H * 0.24 - B) / (H * 0.3)); th = A * 0.7 * e; o = '50% 100%'; }
-        if (e < 0.003) { if (k.el.style.rotate) { k.el.style.rotate = ''; k.el.style.transformOrigin = ''; } continue; }
-        k.el.style.transformOrigin = o; k.el.style.rotate = 'x ' + th.toFixed(2) + 'deg'; any = true;
-      }
-      if (any) { c.el.style.perspective = P + 'px'; c.el.style.perspectiveOrigin = '50% ' + (H / 2 - r.top).toFixed(1) + 'px'; }
-      else if (c.el.style.perspective) { c.el.style.perspective = ''; c.el.style.perspectiveOrigin = ''; }
-    }
-  }
+  /* ---------------- ① 뒤 배경 = 데이터 도시(WebGL) ---------------- */
+  // 기둥 줄 — 실제 공개 시계열(비율 · 지수, 절대 금액 없음). 가운데 줄이 통합 ROAS. 줄마다 자기 최댓값으로 나눠 높이만 씀
+  const S = W.SERIES;
+  const M = S && S.months ? S.months.length : 22;
+  const TEN = S && S.tenureStart ? Math.max(0, S.months.indexOf(S.tenureStart)) : 6;
+  const inv = a => a.map(v => 100 - v);
+  const ROWS = S ? [
+    [S.index && S.index.spend, 2.4], [S.roas.naver, 3.2], [S.roas.cp1, 4.2], [S.roas.total, 5.4],
+    [S.index && S.index.revenue, 4.4], [S.roas.cp3, 3.0], [S.brand && inv(S.brand.total), 2.2]
+  ].filter(r => Array.isArray(r[0]) && r[0].length === M) : [];
+  if (!ROWS.length) { let sd = 7; for (let j = 0; j < 7; j++) ROWS.push([Array.from({ length: M }, (_, i) => 60 + i * 2 + ((sd = (sd * 9301 + 49297) % 233280) / 233280) * 30), 2.2 + 3.2 * (1 - Math.abs(j - 3) / 3)]); }
+  const NR = ROWS.length, CX = 1.0, CZ = 1.2, HW = 0.31;      // 칸 · 기둥 반폭
+  const Z0 = -(NR - 1) / 2 * CZ, XT = TEN - 0.5;               // 입사 빛줄 자리
+  const CITY = { cx: (M - 1) / 2, cz: 0, hx: (M - 1) / 2 + HW, hz: (NR - 1) / 2 * CZ + HW };
 
-  /* ---------------- ③ 첫 화면 = 깊이가 다른 층 ---------------- */
-  const hero = main.querySelector(':scope > .hero');
-  const LAYERS = [['.hero-l', 14], ['.mb-h', 22], ['.mboard', -30], ['.hkey', 40]];
-  const HP = 1700;
-  let layers = [], heroDirty = true;
-  const REST = { rx: 2.2, ry: -3.6, z: 0 };
-  const orb = { ...REST }, orbT = { ...REST };
-  let intro = 0;                     // 날아 들어오기 시작 시각(0 = 없음)
-  const INTRO = 1400, ease = p => 1 - Math.pow(1 - p, 3);
-  const from = { cam: null, orb: null };
-  const heroOK = () => DRUM && hero && !RM() && !deck() && R.clientWidth > 760;
-  function measureHero() {
-    heroDirty = false; layers = [];
-    if (!heroOK()) return;
-    const ht = hero.style.transform; hero.style.transform = '';
-    const els = LAYERS.map(([q, z]) => [hero.querySelector(q), z]).filter(([el]) => el);
-    els.forEach(([el]) => { el.style.transform = ''; });
-    const h = hero.getBoundingClientRect(), cx = h.left + h.width / 2, cy = h.top + h.height / 2;
-    for (const [el, z] of els) {
-      const r = el.getBoundingClientRect();
-      if (r.width < 2 || r.height < 2) continue;
-      layers.push({ el, z, ox: (cx - r.left) / r.width * 100, oy: (cy - r.top) / r.height * 100 });
-      el.classList.add('s3-l');
-    }
-    hero.style.transform = ht;
-  }
-  function paintHero() {
-    for (const l of layers) {
-      const z = l.z + orb.z, k = (HP - l.z) / HP;   // 쉴 때는 원래 크기(깊이로 커지는 몫을 되돌림) — 돌 때만 층이 어긋나 보인다
-      l.el.style.transformOrigin = l.ox.toFixed(2) + '% ' + l.oy.toFixed(2) + '%';
-      l.el.style.transform = 'perspective(' + HP + 'px) rotateX(' + orb.rx.toFixed(3) + 'deg) rotateY(' + orb.ry.toFixed(3) +
-        'deg) translateZ(' + z.toFixed(2) + 'px) scale(' + k.toFixed(4) + ')';
-    }
-  }
-  function clearHero() { for (const l of layers) { l.el.style.transform = ''; l.el.style.transformOrigin = ''; l.el.classList.remove('s3-l'); } layers = []; }
-  function heroStep(dt) {
-    if (!heroOK()) { if (layers.length) clearHero(); return false; }
-    if (heroDirty) measureHero();
-    if (!layers.length) return false;
-    let more = false;
-    if (intro && from.orb) {
-      const p = Math.min(1, (performance.now() - intro) / INTRO), e = ease(p);
-      for (const key in orb) orb[key] = from.orb[key] + (orbT[key] - from.orb[key]) * e;
-      more = p < 1;
-      if (!more && !gl) intro = 0;     // 배경이 없으면 여기서 끝냄(배경이 있으면 worldStep 이 끝냄)
-    } else {
-      const k = 1 - Math.exp(-dt / 0.2);
-      for (const key of ['rx', 'ry', 'z']) {
-        const d = orbT[key] - orb[key];
-        if (Math.abs(d) > (key === 'z' ? 0.3 : 0.01)) { orb[key] += d * k; more = true; } else orb[key] = orbT[key];
-      }
-    }
-    paintHero();
-    return more;
-  }
-
-  /* ---------------- ① 뒤 배경 = WebGL 3D 공간 ---------------- */
-  const cam = { x: 0, y: 1.35, z: 0, yaw: 0, pit: -0.1 }, camT = { ...cam };
+  // 판 사이 창마다 하나씩 오는 구도 — 앞(눈) · 볼 곳. 마지막은 도시 전체를 내려다봄
+  const SHOTS = [
+    { e: [-10, 2.4, 14], t: [6, 1.9, -1] },           // 첫 화면 — 아직 낮은 25년 초 기둥 너머로 솟는 도시
+    { e: [-3, 5.0, 16], t: [8, 1.2, 0] },             // 입사 빛줄이 보이는 자리
+    { e: [3.5, 1.4, 12], t: [12, 2.4, -1] },          // 낮게 — 기둥 높이에서 길게
+    { e: [9, 9.5, 16], t: [12, 0.8, 0] },             // 높이 올라 비스듬히
+    { e: [19, 3.2, -21], t: [12, 2.0, 0] },           // 반대편 — 달빛을 받는 쪽
+    { e: [28, 3.8, -9], t: [15, 1.8, 0] },            // 26년 끝 너머에서 지나온 길을 돌아봄
+    { e: [31, 5.5, 10], t: [14, 2.0, 0] },            // 다시 이쪽으로
+    { e: [CITY.cx, 19, 25], t: [CITY.cx, 0.6, 0] }    // 전체
+  ];
+  const cam = { e: SHOTS[0].e.slice(), t: SHOTS[0].t.slice(), rev: 6.5 }, camT = { e: cam.e.slice(), t: cam.t.slice(), rev: cam.rev };
   const mouse = { x: 0, y: 0 };
-  let gl = null, cv = null, prog = null, pprog = null, gprog = null, pbuf = null, gbuf = null, NP = 0, NG = 0, cols = null, dpr = 1;
-  let gates = [], gatesDirty = true;   // 절마다 지나가는 빛의 관문 — { z, k(색 번호) }
-  const F = Math.tan(0.62);           // 세로 화각의 반(약 71°)
-  const PATH = 64;                    // 페이지 끝까지 스크롤하면 나아가는 거리
+  let gl = null, cv = null, pSky = null, pCol = null, cbuf = null, qbuf = null, htex = null, NV = 0, cols = null, dpr = 1;
+  let journey = [[0, 0], [1, 1]], journeyDirty = true;
+  const FOV = 34 * Math.PI / 180;     // 망원 쪽 — 건축 사진처럼 원근이 눌려 차분하다(넓은 화각은 장난감처럼 보였다)
+
   function world() {
     cv = D.createElement('canvas'); cv.className = 's3-world'; cv.setAttribute('aria-hidden', 'true');
     D.body.insertBefore(cv, D.body.firstChild);
     try {
-      gl = cv.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: TEST, powerPreference: 'low-power' });
+      gl = cv.getContext('webgl', { alpha: false, antialias: true, depth: true, stencil: false, preserveDrawingBuffer: TEST, powerPreference: 'low-power' });
     } catch (e) { gl = null; }
     if (!gl) { fail(); return; }
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); api.lost = true; api.world = false; R.classList.add('s3-noworld'); });
-    cv.addEventListener('webglcontextrestored', () => {   // 되찾으면 셰이더 · 버퍼를 새로 만들고 배경을 다시 보인다(교차 검증 12-14)
-      api.lost = false; R.classList.remove('s3-noworld'); build(); gatesDirty = true; camTarget(); kick();
-    });
+    cv.addEventListener('webglcontextrestored', () => { api.lost = false; R.classList.remove('s3-noworld'); build(); camTarget(); kick(); });
     build();
   }
+
+  // 두 셰이더가 같이 쓰는 하늘 · 마무리(톤 · 디더 · 비네트) · 기둥 높이 찾기 · 해 그림자(해 쪽으로 광선을 쏘아 기둥에 걸리면 그늘)
+  const G = (x, d) => x.toFixed(d == null ? 3 : d);
+  const COMMON =
+    'uniform vec3 uSkyZ,uSkyH,uKey,uL,uAcc,uGnd;uniform float uSun,uVig,uExp,uRevF,uShK;uniform vec2 uR;uniform sampler2D uH;\n' +
+    'vec3 sky(vec3 d){float h=max(d.y,0.);vec3 c=mix(uSkyH,uSkyZ,pow(h,.45));float s=max(dot(d,uL),0.);' +
+    'c+=mix(uSkyH,uKey,.5)*(pow(s,5.)*.06+pow(s,48.)*.14)*uSun;c=mix(c,uGnd,smoothstep(0.,-.3,d.y));return c;}\n' +
+    'vec3 fin(vec3 c){c*=uExp;c=c/(1.+c*.18);c=pow(max(c,0.),vec3(.4545));' +
+    'vec2 q=gl_FragCoord.xy/uR-.5;c*=1.-uVig*pow(length(q*vec2(1.1,1.)),2.4);' +
+    'float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);return c+(n-.5)*.02;}\n' +
+    // 그 자리를 덮는 기둥: x = 높이(없으면 0), y = 발자국 안쪽 거리
+    'vec2 colAt(vec2 xz){vec2 c=vec2(xz.x/' + G(CX) + ',(xz.y-(' + G(Z0) + '))/' + G(CZ) + ');vec2 ci=floor(c+.5);' +
+    'if(ci.x<0.||ci.x>' + G(M - 1, 1) + '||ci.y<0.||ci.y>' + G(NR - 1, 1) + ')return vec2(0.,-1.);' +
+    'vec2 f=abs(c-ci)*vec2(' + G(CX) + ',' + G(CZ) + ');float m=' + G(HW) + '-max(f.x,f.y);if(m<0.)return vec2(0.,m);' +
+    'float h=texture2D(uH,(ci+.5)/vec2(' + G(M, 1) + ',' + G(NR, 1) + ')).r*8.;float g=smoothstep(ci.x-.4,ci.x+1.6,uRevF);return vec2(max(h*g,.015),m);}\n' +
+    'float shade(vec3 p){if(uShK<.5)return 1.;float s=1.,t=.04;for(int i=0;i<44;i++){vec3 q=p+uL*t;if(q.y>6.2)break;' +
+    'vec2 c=colAt(q.xz);if(c.y>0.&&q.y<c.x)s=min(s,1.-smoothstep(0.,.012+t*.035,c.y));if(s<.01)break;t+=.05+t*.07;}return s;}\n';
+
   function build() {
-    const deriv = !!gl.getExtension('OES_standard_derivatives');
     const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
-    const prec = hp && hp.precision > 0 ? 'highp' : 'mediump';
+    const prec = 'precision ' + (hp && hp.precision > 0 ? 'highp' : 'mediump') + ' float;\n';
+    // 하늘 + 바닥(광선과 바닥 평면이 만나는 곳을 그 자리에서 셈) — 해 그림자 · 기둥 발치 그늘 · 입사 빛줄 · 윤기 · 안개
     const VQ = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
-    const FQ = (deriv ? '#extension GL_OES_standard_derivatives : enable\n#define DERIV 1\n' : '') +
-      'precision ' + prec + ' float;\n' +
-      'uniform vec2 uR;uniform vec3 uC;uniform vec2 uA;uniform float uF;uniform vec3 uBg,uLn,uGw;uniform float uGa;\n' +
-      'void main(){vec2 p=(gl_FragCoord.xy*2.-uR)/uR.y;vec3 d=normalize(vec3(p*uF,-1.));' +
-      'float cp=cos(uA.y),sp=sin(uA.y);d=vec3(d.x,d.y*cp-d.z*sp,d.y*sp+d.z*cp);' +
-      'float cy=cos(uA.x),sy=sin(uA.x);d=vec3(d.x*cy-d.z*sy,d.y,d.x*sy+d.z*cy);' +
-      'float hz=exp(-abs(d.y)*8.);vec3 sky=mix(uBg,uGw,hz*.30+max(d.y,0.)*.04);vec3 col=sky;' +
-      'if(d.y<-.0005){float t=uC.y/-d.y;vec3 h=uC+d*t;vec2 g=h.xz*.5;\n' +
-      '#ifdef DERIV\nvec2 w=fwidth(g);\n#else\nvec2 w=vec2(t*.0035);\n#endif\n' +
-      'vec2 a=abs(fract(g-.5)-.5)/max(w,1e-4);float l1=1.-min(min(a.x,a.y),1.);' +
-      'vec2 g5=g*.2,w5=w*.2;vec2 a5=abs(fract(g5-.5)-.5)/max(w5*1.6,1e-4);float l5=1.-min(min(a5.x,a5.y),1.);' +
-      'float fade=1.-smoothstep(.18,.55,max(w.x,w.y));float fog=exp(-t*.055);float lane=exp(-abs(h.x)*.28);' +
-      'vec3 fl=mix(uBg,uGw,lane*.10);fl=mix(fl,uLn,clamp(l1*.5*fade+l5*.95,0.,1.)*uGa*(.5+.5*lane));col=mix(sky,fl,fog);}' +
-      'gl_FragColor=vec4(col,1.);}';
-    const VP = 'attribute vec3 aP;attribute vec2 aS;uniform vec3 uC;uniform vec2 uA;uniform float uF,uAs,uPx;varying float vA,vK;\n' +
-      'void main(){vec3 q=aP-uC;q.z=mod(q.z-2.,' + PATH.toFixed(1) + '*1.25)-' + PATH.toFixed(1) + '*1.25+2.;' +
-      'float cy=cos(uA.x),sy=sin(uA.x);q=vec3(q.x*cy+q.z*sy,q.y,-q.x*sy+q.z*cy);' +
-      'float cp=cos(uA.y),sp=sin(uA.y);q=vec3(q.x,q.y*cp+q.z*sp,-q.y*sp+q.z*cp);float z=-q.z;vK=aS.y;' +
-      'if(z<.06){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=0.;vA=0.;return;}' +
-      'gl_Position=vec4(q.x/(z*uF)/uAs,q.y/(z*uF),0.,1.);gl_PointSize=clamp(aS.x*uPx/z,1.,36.);' +
-      'vA=exp(-z*.05)*smoothstep(.06,1.2,z);}';
-    const FP = 'precision mediump float;varying float vA,vK;uniform vec3 uK1,uK2,uK3;uniform float uPa;\n' +
-      'void main(){vec2 c=gl_PointCoord*2.-1.;float r=dot(c,c);if(r>1.)discard;float a=(1.-r);a*=a*vA*uPa;' +
-      'vec3 k=vK<.5?uK1:(vK<1.5?uK2:uK3);gl_FragColor=vec4(k*a,a);}';
-    // 관문 = 빛 기둥 둘 + 윗보 + 바닥 문턱(카메라 쪽을 보는 판) — 클립 공간 w = 깊이라 카메라 뒤는 GPU 가 자름
-    const VG = 'attribute vec3 aP;attribute vec3 aU;uniform vec3 uC;uniform vec2 uA;uniform float uF,uAs;varying vec3 vU;varying float vZ;\n' +
-      'void main(){vec3 q=aP-uC;float cy=cos(uA.x),sy=sin(uA.x);q=vec3(q.x*cy+q.z*sy,q.y,-q.x*sy+q.z*cy);' +
-      'float cp=cos(uA.y),sp=sin(uA.y);q=vec3(q.x,q.y*cp+q.z*sp,-q.y*sp+q.z*cp);float z=-q.z;vU=aU;vZ=z;' +
-      'gl_Position=vec4(q.x/(uF*uAs),q.y/uF,z-.2,z);}';
-    const FG = 'precision mediump float;varying vec3 vU;varying float vZ;uniform vec3 uK1,uK2,uK3;uniform float uGg;\n' +
-      'void main(){float d=vU.x;float a=(exp(-d*d*30.)+exp(-d*d*3.2)*.32)*exp(-vZ*.04)*smoothstep(.6,3.2,vZ)*uGg;' +
-      'vec3 k=vU.z<.5?uK1:(vU.z<1.5?uK2:uK3);gl_FragColor=vec4(k*a,a);}';
-    prog = link(VQ, FQ); pprog = link(VP, FP); gprog = link(VG, FG);
-    if (!prog || !pprog || !gprog) { fail(); return; }
-    gbuf = gl.createBuffer();
-    prog.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, prog.buf);
+    const FQ = prec + COMMON +
+      'uniform vec3 uE,uF,uRt,uUp,uFl;uniform float uT,uAs,uFog,uTen,uGloss;\n' +
+      'void main(){vec2 p=(gl_FragCoord.xy/uR)*2.-1.;vec3 d=normalize(uF+p.x*uT*uAs*uRt+p.y*uT*uUp);vec3 col;\n' +
+      'if(d.y<-.0004){float t=-uE.y/d.y;vec3 h=uE+d*t;\n' +
+      'vec2 c=colAt(h.xz);float ao=c.y<0.&&c.y>-.3?mix(.45,1.,smoothstep(0.,.3,-c.y)):1.;' +
+      // 이웃 칸 기둥 발치 — 칸 경계 근처만 어둡게(솟은 달만)
+      'float sh=shade(h+vec3(0.,.002,0.));\n' +
+      'vec3 fl=uFl*ao*(.55+.45*sh)+uKey*uFl*1.6*uL.y*sh*uShK;\n' +
+      'vec2 bd=abs(h.xz-vec2(' + G(CITY.cx) + ',0.))-vec2(' + G(CITY.hx) + ',' + G(CITY.hz) + ');float sdC=length(max(bd,0.))+min(max(bd.x,bd.y),0.);' +
+      'float grow=clamp((uRevF-' + G(TEN, 1) + ')/' + G(M - TEN, 1) + ',0.,1.);fl+=uAcc*exp(-max(sdC,0.)*.55)*.05*grow*uTen;\n' +
+      'float lx=abs(h.x-' + G(XT, 2) + ');float lz=1.-smoothstep(' + G(CITY.hz) + ',' + G(CITY.hz + 2.2) + ',abs(h.z));' +
+      'fl+=uAcc*(exp(-lx*16.)*.85+exp(-lx*2.4)*.10)*lz*uTen;\n' +
+      'vec3 rd=reflect(d,vec3(0.,1.,0.));float fr=.03+.97*pow(1.-abs(d.y),5.);' +
+      'fl=mix(fl,sky(rd),fr*uGloss);fl+=uKey*pow(max(dot(rd,uL),0.),40.)*.12*uGloss*sh;\n' +
+      'col=mix(fl,sky(d),1.-exp(-t*uFog));}else col=sky(d);\n' +
+      'gl_FragColor=vec4(fin(col),1.);}';
+    // 기둥 — 한 묶음(반사 때는 아래로 뒤집어 한 번 더). 높이는 그 달이 솟은 정도만큼
+    const VC = 'attribute vec4 aC;attribute vec3 aL,aN;attribute vec2 aK;uniform mat4 uVP;uniform float uRev,uMir;\n' +
+      'varying vec3 vW,vN,vL;varying vec4 vD;\n' +
+      'void main(){float g=smoothstep(aC.z-.4,aC.z+1.6,uRev);float h=max(aC.w*g,.015);' +
+      'vec3 w=vec3(aC.x+aL.x,aL.y*h,aC.y+aL.z);vL=vec3(aL.x,aL.y*h,aL.z);vD=vec4(h,aK.x,aK.y,g);vN=aN;' +
+      'if(uMir>.5){w.y=-w.y;vN.y=-vN.y;}vW=w;gl_Position=uVP*vec4(w,1.);}';
+    const HWs = G(HW);
+    const FC = prec + COMMON +
+      'uniform vec3 uE,uBase,uCap0;uniform float uFog,uMirF,uRefl,uAccK;varying vec3 vW,vN,vL;varying vec4 vD;\n' +
+      'void main(){vec3 n=normalize(vN);vec3 v=normalize(uE-vW);float h=vD.x,k=vD.y,val=vD.z,gw=vD.w;\n' +
+      'float top=step(.5,n.y);vec3 P=vW;if(uMirF>.5)P.y=-P.y;\n' +
+      'float e=min(' + HWs + '-abs(vL.x),' + HWs + '-abs(vL.z));\n' +
+      'float ao=mix(.3,1.,smoothstep(0.,1.8,vL.y));vec3 hemi=mix(uGnd*1.3,uSkyZ+uSkyH*.35,n.y*.5+.5);\n' +
+      'float dl=max(dot(n,uL),0.);if(dl>0.)dl*=shade(P+n*.004);\n' +
+      'vec3 c=uBase*(hemi*ao+uKey*dl)*(.35+.65*gw);\n' +
+      // 윗면 = 데이터 빛: 입사 뒤는 강조색이 그 달 값만큼, 입사 전은 옅은 회색. 옆면 위쪽으로 빛이 조금 번짐
+      'vec3 cap=mix(uCap0,uAcc*(.55+2.4*val*val),k)*(.12+.88*gw*gw);float glow=top*(1.-exp(-e*60.)*.4);' +
+      'float spill=(1.-top)*exp(-(h-vL.y)*5.)*.22;c+=cap*(glow+spill)*uAccK;\n' +
+      'float fres=pow(1.-max(dot(n,v),0.),4.);c+=uSkyH*fres*.12*(1.-top);\n' +
+      'c+=uKey*exp(-e*70.)*top*.18;\n' +
+      'float dist=length(vW-uE);c=mix(c,sky(normalize(vW-uE)),1.-exp(-dist*uFog));\n' +
+      'vec3 o=fin(c);if(uMirF>.5){float a=uRefl*exp(vW.y*1.1);gl_FragColor=vec4(o*a,a);}else gl_FragColor=vec4(o,1.);}';
+    pSky = link(VQ, FQ); pCol = link(VC, FC);
+    if (!pSky || !pCol) { fail(); return; }
+    qbuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qbuf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    // 빛 알갱이 — 고정 씨앗(새로 열어도 같은 자리)
-    let seed = 20261214; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
-    const small = R.clientWidth <= 760;
-    NP = small ? 260 : 520;
-    const a = new Float32Array(NP * 5), L = PATH * 1.25;
-    for (let i = 0; i < NP; i++) {
-      let x = (rnd() - 0.5) * 24; if (Math.abs(x) < 1.2) x += x < 0 ? -1.2 : 1.2;
-      a.set([x, 0.12 + Math.pow(rnd(), 1.6) * 6.5, -rnd() * L, 0.035 + rnd() * 0.06, Math.floor(rnd() * 3)], i * 5);
-    }
-    pbuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, pbuf); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW);
-    api.world = true;
+    // 기둥 묶음 — 옆면 4 + 윗면(밑면 없음), 정점마다 [cx cz 달 높이 | lx ly lz | nx ny nz | 입사 뒤]
+    const v = [];
+    const F5 = [
+      [[0, 0, 1], [[-1, 0, 1], [1, 0, 1], [1, 1, 1], [-1, 1, 1]]],
+      [[0, 0, -1], [[1, 0, -1], [-1, 0, -1], [-1, 1, -1], [1, 1, -1]]],
+      [[1, 0, 0], [[1, 0, 1], [1, 0, -1], [1, 1, -1], [1, 1, 1]]],
+      [[-1, 0, 0], [[-1, 0, -1], [-1, 0, 1], [-1, 1, 1], [-1, 1, -1]]],
+      [[0, 1, 0], [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]]]
+    ];
+    const hts = new Uint8Array(M * NR * 4);
+    ROWS.forEach(([a, hmax], j) => {
+      const mx = Math.max(...a), mn = Math.min(...a);
+      a.forEach((val, i) => {
+        const r = val / mx, h = 0.35 + r * hmax, cx = i * CX, cz = Z0 + j * CZ, k = i >= TEN ? 1 : 0;
+        const vv = (val - mn) / Math.max(1e-6, mx - mn);              // 그 줄 안에서 값 순위(윗면 빛 세기)
+        hts[(j * M + i) * 4] = Math.round(Math.min(1, h / 8) * 255);
+        for (const [n, q] of F5) for (const ix of [0, 1, 2, 0, 2, 3]) {
+          const c = q[ix];
+          v.push(cx, cz, i, h, c[0] * HW, c[1], c[2] * HW, n[0], n[1], n[2], k, vv);
+        }
+      });
+    });
+    NV = v.length / 12;
+    // 높이 지도(그림자용) — 달 × 줄, 가까운 값 그대로
+    htex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, htex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, M, NR, 0, gl.RGBA, gl.UNSIGNED_BYTE, hts);
+    cbuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, cbuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+    api.world = true; api.columns = NR * M;
     recolor(); size();
   }
   function link(vs, fs) {
@@ -272,7 +225,7 @@
     const v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs); if (!v || !f) return null;
     const p = gl.createProgram(); gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return null;
-    p.u = n => gl.getUniformLocation(p, n);
+    const cache = {}; p.u = n => (n in cache ? cache[n] : (cache[n] = gl.getUniformLocation(p, n)));
     return p;
   }
   function fail() { api.world = false; gl = null; R.classList.add('s3-noworld'); if (cv) cv.remove(); }
@@ -284,25 +237,31 @@
       const m = v.match(/[\d.]+/g) || [0, 0, 0]; return m.slice(0, 3).map(n => +n / 255);
     };
   })();
+  const lin = a => a.map(x => Math.pow(x, 2.2));
   const mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  const mul = (a, k) => a.map(v => v * k);
+  const norm = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
   function recolor() {
-    const cs = getComputedStyle(R), g = n => rgb(cs.getPropertyValue(n));
-    const paper = g('--paper'), acc = g('--accent');
-    const lum = 0.2126 * paper[0] + 0.7152 * paper[1] + 0.0722 * paper[2];
-    const dark = lum < 0.4;
-    const a1 = g('--fx-a1'), a2 = g('--fx-a2'), a3 = g('--fx-a3');
-    cols = dark ? {
-      bg: paper.map(v => v * 0.55), ln: mixc(acc, [1, 1, 1], 0.18), gw: mixc(acc, a2, 0.5), ga: 0.62, pa: 0.95, gg: 0.9,
-      k1: mixc(acc, [1, 1, 1], 0.25), k2: a2, k3: a3
-    } : {
-      bg: mixc(paper.map(v => v * 0.955), acc, 0.05), ln: acc, gw: mixc(acc, [1, 1, 1], 0.45), ga: 0.34, pa: 0.7, gg: 0.55,
-      k1: acc, k2: a2, k3: a3
+    const cs = getComputedStyle(R), g = n => lin(rgb(cs.getPropertyValue(n)));
+    const paper = g('--paper'), surf = g('--surface'), acc = g('--accent'), ink = g('--ink'), a2 = g('--fx-a2');
+    const L = 0.2126 * paper[0] + 0.7152 * paper[1] + 0.0722 * paper[2];
+    const dark = L < 0.2;
+    const W1 = [1, 1, 1];
+    cols = dark ? {     // 밤 — 도시 뒤 낮은 달빛(긴 그림자가 이쪽으로), 기둥은 짙은 돌 · 윗면만 데이터 빛
+      skyZ: mul(paper, 0.5), skyH: mixc(mul(paper, 2.4), a2, 0.06), gnd: mul(paper, 0.55), fl: mul(paper, 1.5),
+      base: mixc(mul(surf, 0.95), a2, 0.02), key: mixc(W1, a2, 0.25), acc: mixc(a2, W1, 0.2), cap0: mul(mixc(surf, W1, 0.1), 1.6),
+      L: norm([-0.42, 0.36, -0.83]), sun: 1, vig: 0.55, exp: 1.3, fog: 0.022, ten: 0.9, gloss: 0.6, refl: 0.38, accK: 1
+    } : {               // 낮 — 하얀 작업실 조명, 기둥은 흰 건축 모형 · 윗면만 강조색
+      skyZ: mixc(paper, a2, 0.25), skyH: W1, gnd: mul(paper, 0.86), fl: mul(paper, 1.02),
+      base: [0.86, 0.88, 0.92], key: [0.62, 0.62, 0.6], acc: acc, cap0: mul(paper, 0.8),
+      L: norm([-0.5, 0.62, 0.6]), sun: 0.25, vig: 0.12, exp: 1.0, fog: 0.016, ten: 0.5, gloss: 0.28, refl: 0.12, accK: 0.75
     };
+    api.dark = dark;
   }
-  const QS = [1, 0.78, 0.6, 0.45];
+  const QS = [1, 0.8, 0.62, 0.48];
   let qLv = 0; try { qLv = Math.min(3, +sessionStorage.getItem('psj-s3q') || 0); } catch (e) { /* 저장소 없음 */ }
   const qBuf = [];
-  function qNote(dt) {   // ZERO · Brice 식 — 평균 32ms(약 31fps) 넘게 밀리면 한 단계 낮춤(올리지는 않음)
+  function qNote(dt) {   // 평균 32ms(약 31fps) 넘게 밀리면 한 단계 낮춤(올리지는 않음) — 이 탭에서 기억
     qBuf.push(dt); if (qBuf.length < 24) return;
     const avg = qBuf.reduce((a, b) => a + b, 0) / qBuf.length; qBuf.length = 0;
     if (avg > 0.032 && qLv < 3) { qLv++; try { sessionStorage.setItem('psj-s3q', qLv); } catch (e) { /* 저장소 없음 */ } size(); }
@@ -310,178 +269,162 @@
   function size() {
     if (!gl) return;
     const small = R.clientWidth <= 760;
-    dpr = Math.min(W.devicePixelRatio || 1, 2) * (small ? 0.55 : 0.7) * QS[qLv];
+    dpr = Math.min(W.devicePixelRatio || 1, 2) * (small ? 0.6 : 0.75) * QS[qLv];
     const w = Math.max(1, Math.round(innerWidth * dpr)), h = Math.max(1, Math.round(innerHeight * dpr));
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   }
+
+  /* 행렬 — 열 우선(GL) */
+  function viewProj(e, t, asp) {
+    const f = norm([t[0] - e[0], t[1] - e[1], t[2] - e[2]]);
+    const r = norm([-f[2], 0, f[0]]);   // 오른쪽 = 앞 × 위(0,1,0)
+    const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+    const n = 0.1, fr = 120, ty = 1 / Math.tan(FOV / 2);
+    const P = [ty / asp, 0, 0, 0, 0, ty, 0, 0, 0, 0, (fr + n) / (n - fr), -1, 0, 0, 2 * fr * n / (n - fr), 0];
+    const V = [r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0,
+      -(r[0] * e[0] + r[1] * e[1] + r[2] * e[2]), -(u[0] * e[0] + u[1] * e[1] + u[2] * e[2]), (f[0] * e[0] + f[1] * e[1] + f[2] * e[2]), 1];
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let rr = 0; rr < 4; rr++) { let s = 0; for (let k = 0; k < 4; k++) s += P[k * 4 + rr] * V[c * 4 + k]; o[c * 4 + rr] = s; }
+    return { m: o, f, r, u };
+  }
+  function common(p) {
+    gl.uniform3fv(p.u('uSkyZ'), cols.skyZ); gl.uniform3fv(p.u('uSkyH'), cols.skyH); gl.uniform3fv(p.u('uKey'), cols.key);
+    gl.uniform3fv(p.u('uL'), cols.L); gl.uniform3fv(p.u('uAcc'), cols.acc); gl.uniform3fv(p.u('uGnd'), cols.gnd);
+    gl.uniform1f(p.u('uSun'), cols.sun); gl.uniform1f(p.u('uVig'), cols.vig); gl.uniform1f(p.u('uExp'), cols.exp);
+    gl.uniform2f(p.u('uR'), cv.width, cv.height); gl.uniform3fv(p.u('uE'), cam.e); gl.uniform1f(p.u('uFog'), cols.fog);
+    gl.uniform1f(p.u('uRevF'), cam.rev); gl.uniform1f(p.u('uShK'), qLv < 3 ? 1 : 0);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, htex); gl.uniform1i(p.u('uH'), 0);
+  }
   function draw() {
     if (!gl || api.lost || deck()) return;
-    const w = cv.width, h = cv.height;
+    const w = cv.width, h = cv.height, asp = w / h;
+    const vp = viewProj(cam.e, cam.t, asp);
     gl.viewport(0, 0, w, h);
-    gl.disable(gl.BLEND);
-    gl.useProgram(prog);
-    gl.bindBuffer(gl.ARRAY_BUFFER, prog.buf);
-    const lp = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 2, gl.FLOAT, false, 0, 0);
-    gl.uniform2f(prog.u('uR'), w, h); gl.uniform3f(prog.u('uC'), cam.x, cam.y, cam.z); gl.uniform2f(prog.u('uA'), cam.yaw, cam.pit);
-    gl.uniform1f(prog.u('uF'), F); gl.uniform3fv(prog.u('uBg'), cols.bg); gl.uniform3fv(prog.u('uLn'), cols.ln);
-    gl.uniform3fv(prog.u('uGw'), station()); gl.uniform1f(prog.u('uGa'), cols.ga);
+    gl.depthMask(true); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT);
+    // 하늘 + 바닥
+    gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
+    gl.useProgram(pSky); common(pSky);
+    gl.bindBuffer(gl.ARRAY_BUFFER, qbuf);
+    const lp = gl.getAttribLocation(pSky, 'p'); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 2, gl.FLOAT, false, 0, 0);
+    gl.uniform3fv(pSky.u('uF'), vp.f); gl.uniform3fv(pSky.u('uRt'), vp.r); gl.uniform3fv(pSky.u('uUp'), vp.u);
+    gl.uniform1f(pSky.u('uT'), Math.tan(FOV / 2)); gl.uniform1f(pSky.u('uAs'), asp);
+    gl.uniform3fv(pSky.u('uFl'), cols.fl); gl.uniform1f(pSky.u('uTen'), cols.ten); gl.uniform1f(pSky.u('uGloss'), cols.gloss);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.disableVertexAttribArray(lp);
+    // 기둥 — 먼저 바닥에 비친 것(뒤집어 · 옅게), 그다음 실물
+    gl.useProgram(pCol); common(pCol);
+    gl.bindBuffer(gl.ARRAY_BUFFER, cbuf);
+    const at = n => gl.getAttribLocation(pCol, n);
+    const aC = at('aC'), aL = at('aL'), aN = at('aN'), aK = at('aK');
+    [aC, aL, aN, aK].forEach(x => gl.enableVertexAttribArray(x));
+    gl.vertexAttribPointer(aC, 4, gl.FLOAT, false, 48, 0); gl.vertexAttribPointer(aL, 3, gl.FLOAT, false, 48, 16);
+    gl.vertexAttribPointer(aN, 3, gl.FLOAT, false, 48, 28); gl.vertexAttribPointer(aK, 2, gl.FLOAT, false, 48, 40);
+    gl.uniformMatrix4fv(pCol.u('uVP'), false, vp.m); gl.uniform1f(pCol.u('uRev'), cam.rev);
+    gl.uniform3fv(pCol.u('uBase'), cols.base); gl.uniform3fv(pCol.u('uCap0'), cols.cap0); gl.uniform1f(pCol.u('uRefl'), cols.refl); gl.uniform1f(pCol.u('uAccK'), cols.accK);
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.useProgram(pprog); gl.bindBuffer(gl.ARRAY_BUFFER, pbuf);
-    const aP = gl.getAttribLocation(pprog, 'aP'), aS = gl.getAttribLocation(pprog, 'aS');
-    gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 3, gl.FLOAT, false, 20, 0);
-    gl.enableVertexAttribArray(aS); gl.vertexAttribPointer(aS, 2, gl.FLOAT, false, 20, 12);
-    gl.uniform3f(pprog.u('uC'), cam.x, cam.y, cam.z); gl.uniform2f(pprog.u('uA'), cam.yaw, cam.pit);
-    gl.uniform1f(pprog.u('uF'), F); gl.uniform1f(pprog.u('uAs'), w / h); gl.uniform1f(pprog.u('uPx'), h / (2 * F));
-    gl.uniform3fv(pprog.u('uK1'), cols.k1); gl.uniform3fv(pprog.u('uK2'), cols.k2); gl.uniform3fv(pprog.u('uK3'), cols.k3);
-    gl.uniform1f(pprog.u('uPa'), cols.pa);
-    gl.drawArrays(gl.POINTS, 0, NP);
-    gl.disableVertexAttribArray(aP); gl.disableVertexAttribArray(aS);
-    if (NG) {
-      gl.useProgram(gprog); gl.bindBuffer(gl.ARRAY_BUFFER, gbuf);
-      const gP = gl.getAttribLocation(gprog, 'aP'), gU = gl.getAttribLocation(gprog, 'aU');
-      gl.enableVertexAttribArray(gP); gl.vertexAttribPointer(gP, 3, gl.FLOAT, false, 24, 0);
-      gl.enableVertexAttribArray(gU); gl.vertexAttribPointer(gU, 3, gl.FLOAT, false, 24, 12);
-      gl.uniform3f(gprog.u('uC'), cam.x, cam.y, cam.z); gl.uniform2f(gprog.u('uA'), cam.yaw, cam.pit);
-      gl.uniform1f(gprog.u('uF'), F); gl.uniform1f(gprog.u('uAs'), w / h);
-      gl.uniform3fv(gprog.u('uK1'), cols.k1); gl.uniform3fv(gprog.u('uK2'), cols.k2); gl.uniform3fv(gprog.u('uK3'), cols.k3);
-      gl.uniform1f(gprog.u('uGg'), cols.gg);
-      gl.drawArrays(gl.TRIANGLES, 0, NG);
-      gl.disableVertexAttribArray(gP); gl.disableVertexAttribArray(gU);
-    }
+    gl.frontFace(gl.CW); gl.uniform1f(pCol.u('uMir'), 1); gl.uniform1f(pCol.u('uMirF'), 1); gl.drawArrays(gl.TRIANGLES, 0, NV);
+    gl.disable(gl.BLEND);
+    gl.frontFace(gl.CCW); gl.uniform1f(pCol.u('uMir'), 0); gl.uniform1f(pCol.u('uMirF'), 0); gl.drawArrays(gl.TRIANGLES, 0, NV);
+    [aC, aL, aN, aK].forEach(x => gl.disableVertexAttribArray(x));
     api.frames++;
   }
-  // 관문 자리 = 그 절 위 끝이 화면 55% 에 올 때의 카메라 깊이(조금 더 앞) — 절이 바뀔 때 관문을 지난다
-  function buildGates() {
-    gatesDirty = false; if (!gl || api.lost) return;
-    const max = Math.max(1, R.scrollHeight - innerHeight), H = innerHeight;
-    gates = [{ z: -7.5, k: 1, w: 9.6, h: 7.4 }];   // 첫 문 = 첫 화면 전체를 두르는 큰 틀(기둥이 내용 바깥에)
-    secs.forEach((s, i) => {
-      if (!i || s.parentElement !== main) return;
-      const op = s.offsetParent; if (!op) return;
-      const top = op.getBoundingClientRect().top + op.clientTop + s.offsetTop + scrollY;
-      const pr = Math.min(1, Math.max(0, (top - H * 0.55) / max));
-      gates.push({ z: -pr * PATH - 0.8, k: i % 3 });
-    });
-    gates.sort((g1, g2) => g2.z - g1.z);   // 가까운 문부터(station 이 차례를 가정 — 첫 문이 둘째 절 문보다 멀 수 있다, 교차 검증 12-14)
-    const t = 0.32, v = [];
-    const quad = (a, b, c, d, k) => { // a b c d = [x,y,z,u]
-      for (const q of [a, b, c, a, c, d]) v.push(q[0], q[1], q[2], q[3], 0, k);
-    };
-    for (const g of gates) {
-      const z = g.z, k = g.k, Wg = g.w || 3.4, Hh = g.h || 3.9;
-      for (const x of [-Wg, Wg]) quad([x - t, 0, z, -1], [x + t, 0, z, 1], [x + t, Hh, z, 1], [x - t, Hh, z, -1], k);
-      quad([-Wg - t, Hh - t, z, -1], [Wg + t, Hh - t, z, -1], [Wg + t, Hh + t, z, 1], [-Wg - t, Hh + t, z, 1], k);
-      quad([-Wg, 0.004, z + t, -1], [Wg, 0.004, z + t, -1], [Wg, 0.004, z - t, 1], [-Wg, 0.004, z - t, 1], k);
-    }
-    NG = v.length / 6;
-    gl.bindBuffer(gl.ARRAY_BUFFER, gbuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
-    api.gates = gates.length;
+
+  /* 카메라 — 판 사이 창이 화면 가운데 올 때 그 창의 구도가 오게(창 자리를 여정 눈금으로) */
+  function buildJourney() {
+    journeyDirty = false;
+    const max = Math.max(1, R.scrollHeight - innerHeight), H = innerHeight, pts = [[0, 0]];
+    const gaps = [];
+    secs.forEach((s, i) => { if (i && s.parentElement === main) { const r = s.getBoundingClientRect(); gaps.push(r.top + scrollY - H / 2); } });
+    const n = gaps.length;
+    gaps.forEach((y, i) => { const u = (i + 1) / (n + 1); if (y > pts[pts.length - 1][0] + 1 && y < max - 1) pts.push([y, u]); });
+    pts.push([max, 1]);
+    journey = pts;
   }
-  function station() {
-    if (!gates.length) return cols.gw;
-    const st = [cols.k1, cols.k2, cols.k3];
-    let i = -1; while (i + 1 < gates.length && cam.z < gates[i + 1].z) i++;
-    const a = i < 0 ? cols.gw : st[gates[i].k];
-    const b = i + 1 < gates.length ? st[gates[i + 1].k] : a;
-    const z0 = i < 0 ? 0 : gates[i].z, z1 = i + 1 < gates.length ? gates[i + 1].z : z0 - 1;
-    const t = sm((z0 - cam.z) / Math.max(0.001, z0 - z1) * 1.6 - 0.6);
-    return mixc(cols.gw, mixc(a, b, t), 0.55);
+  function journeyU(y) {
+    const J = journey;
+    for (let i = 1; i < J.length; i++) if (y <= J[i][0]) { const a = J[i - 1], b = J[i]; return a[1] + (b[1] - a[1]) * ((y - a[0]) / Math.max(1, b[0] - a[0])); }
+    return 1;
+  }
+  const cr = (p0, p1, p2, p3, t) => { const t2 = t * t, t3 = t2 * t; return 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3); };
+  function shotAt(u) {
+    const n = SHOTS.length - 1, x = Math.min(n - 1e-6, Math.max(0, u * n)), i = Math.floor(x), t = sm(x - i) * 0.5 + (x - i) * 0.5;
+    const g = k => SHOTS[Math.max(0, Math.min(n, k))];
+    const P = key => [0, 1, 2].map(c => cr(g(i - 1)[key][c], g(i)[key][c], g(i + 1)[key][c], g(i + 2)[key][c], t));
+    return { e: P('e'), t: P('t') };
   }
   function camTarget() {
-    const max = Math.max(1, R.scrollHeight - innerHeight), pr = Math.min(1, Math.max(0, scrollY / max));
-    const T = Math.PI * 2;
-    camT.z = -pr * PATH;
-    camT.x = Math.sin(pr * T) * 0.9;
-    camT.y = 1.35 + Math.sin(pr * T * 1.5) * 0.32;
-    camT.yaw = Math.sin(pr * T + 0.6) * 0.1 + mouse.x * 0.07;
-    const hp = 1 - sm(scrollY / (innerHeight * 0.9));
-    camT.pit = -0.1 + 0.26 * hp + mouse.y * 0.035;
-    camT.y += 0.5 * hp;
+    if (journeyDirty) buildJourney();
+    if (RM()) { const s = SHOTS[SHOTS.length - 1]; camT.e = s.e.slice(); camT.t = s.t.slice(); camT.rev = M + 2; return; }
+    const u = journeyU(scrollY), s = shotAt(u);
+    s.e[0] += mouse.x * 0.45; s.e[1] += mouse.y * 0.25;
+    camT.e = s.e; camT.t = s.t;
+    camT.rev = 6.5 + (M + 2 - 6.5) * sm(u / 0.86);
   }
+  let intro = 0; const INTRO = 1900, from = { e: null, t: null, rev: 0 };
+  const ease = p => 1 - Math.pow(1 - p, 3);
   function worldStep(dt) {
     if (!gl || api.lost || deck()) return false;
     let more = false;
-    if (intro && from.cam) {
+    if (intro) {
       const p = Math.min(1, (performance.now() - intro) / INTRO), e = ease(p);
-      for (const key in cam) cam[key] = from.cam[key] + (camT[key] - from.cam[key]) * e;
+      for (let c = 0; c < 3; c++) { cam.e[c] = from.e[c] + (camT.e[c] - from.e[c]) * e; cam.t[c] = from.t[c] + (camT.t[c] - from.t[c]) * e; }
+      cam.rev = from.rev + (camT.rev - from.rev) * sm(p * 1.15);
       if (p >= 1) intro = 0; else more = true;
     } else {
-      const k = RM() ? 1 : 1 - Math.exp(-dt / 0.17);
-      for (const key in cam) {
-        const d = camT[key] - cam[key];
-        if (Math.abs(d) > (key === 'yaw' || key === 'pit' ? 0.0006 : 0.004)) { cam[key] += d * k; more = true; } else cam[key] = camT[key];
-      }
+      const k = RM() ? 1 : 1 - Math.exp(-dt / 0.22);
+      const go = (a, b, eps) => { for (let c = 0; c < a.length; c++) { const d = b[c] - a[c]; if (Math.abs(d) > eps) { a[c] += d * k; more = true; } else a[c] = b[c]; } };
+      go(cam.e, camT.e, 0.002); go(cam.t, camT.t, 0.002);
+      const d = camT.rev - cam.rev; if (Math.abs(d) > 0.01) { cam.rev += d * k; more = true; } else cam.rev = camT.rev;
     }
     draw();
     return more && !RM();
   }
 
   /* ---------------- 한 프레임 · 깨우기 ---------------- */
-  let raf = 0, last = 0, drumDirty = true;
+  let raf = 0, last = 0, stackDirty = true;
   function kick() { if (!raf) raf = requestAnimationFrame(frame); }
   function frame(t) {
     raf = 0;
     const dt = last ? Math.min(0.05, (t - last) / 1000) : 1 / 60; last = t;
-    if (drumDirty) { drumDirty = false; drum(); cardStep(); }
-    if (gatesDirty) buildGates();
-    const a = heroStep(dt), b = worldStep(dt);
-    if (b && dt < 0.05 && last) qNote(dt);
-    if (a || b) kick(); else last = 0;
+    if (stackDirty) { stackDirty = false; stack(); }
+    const b = worldStep(dt);
+    if (b && dt < 0.05) qNote(dt);
+    if (b) kick(); else last = 0;
   }
-  function onScroll() { drumDirty = true; camTarget(); kick(); }
-  function relayout() { heroDirty = true; drumDirty = true; gatesDirty = true; cardsDirty = true; collect(); size(); camTarget(); kick(); }
+  function onScroll() { stackDirty = true; camTarget(); kick(); }
+  function relayout() { stackDirty = true; journeyDirty = true; collect(); size(); camTarget(); kick(); }
 
-  // 절 제목 — 처음 화면에 들어올 때 바닥에 누운 데서 일어선다(개별 rotate 속성 · 원래 등장 효과의 transform 과 안 부딪힘)
-  function heads() {
-    if (RM() || !('IntersectionObserver' in W)) return;
-    const hs = secs.map(s => s.querySelector('h2')).filter(Boolean);
-    const io = new IntersectionObserver(es => es.forEach(en => {
-      if (!en.isIntersecting || deck()) return;
-      io.unobserve(en.target);
-      en.target.animate([{ rotate: 'x -84deg' }, { rotate: 'x 7deg', offset: 0.7 }, { rotate: 'x 0deg' }],
-        { duration: 950, easing: 'cubic-bezier(.2,.7,.2,1)' });
-    }), { threshold: 0.6 });
-    hs.forEach(h => { if (h.getBoundingClientRect().top > innerHeight) { h.classList.add('s3-h'); io.observe(h); } });
-  }
   function start() {
     world();
-    heads();
     camTarget();
-    if (!RM() && scrollY < 40) {   // 처음 한 번 — 뒤에서 날아 들어옴(약 1.3초, 막는 것 없음)
+    if (!RM() && gl && scrollY < 40) {   // 처음 한 번 — 높은 데서 내려오며 25년 초 기둥이 솟는다(약 1.9초, 막는 것 없음)
       intro = performance.now();
-      from.cam = { ...camT, z: camT.z + 7, y: 2.6, pit: -0.32, yaw: -0.18 };
-      from.orb = { rx: 10, ry: -16, z: -190 };
-      Object.assign(cam, from.cam); Object.assign(orb, from.orb);
-    } else Object.assign(cam, camT);
+      from.e = [-14, 8.5, 17]; from.t = [5, 0, -1]; from.rev = -1;
+      cam.e = from.e.slice(); cam.t = from.t.slice(); cam.rev = from.rev;
+    } else { cam.e = camT.e.slice(); cam.t = camT.t.slice(); cam.rev = camT.rev; }
     W.addEventListener('scroll', onScroll, { passive: true });
     W.addEventListener('resize', relayout);
-    if ('ResizeObserver' in W) { const ro = new ResizeObserver(relayout); ro.observe(main); }
+    if ('ResizeObserver' in W) { let rt = 0; const ro = new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(relayout, 120); }); ro.observe(main); }
     W.addEventListener('pointermove', e => {
       if (!FINE.matches || RM() || e.pointerType !== 'mouse') return;
       mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = -(e.clientY / innerHeight * 2 - 1);
-      if (hero && layers.length) {
-        const r = hero.getBoundingClientRect(), inH = e.clientY >= r.top && e.clientY <= r.bottom && e.clientX >= r.left && e.clientX <= r.right;
-        orbT.ry = REST.ry + (inH ? ((e.clientX - r.left) / r.width - 0.5) * 2 * 6 : 0);
-        orbT.rx = REST.rx + (inH ? -((e.clientY - r.top) / r.height - 0.5) * 2 * 4 : 0);
-      }
       camTarget(); kick();
     }, { passive: true });
-    D.documentElement.addEventListener('pointerleave', () => { mouse.x = mouse.y = 0; orbT.rx = REST.rx; orbT.ry = REST.ry; camTarget(); kick(); });
+    D.documentElement.addEventListener('pointerleave', () => { mouse.x = mouse.y = 0; camTarget(); kick(); });
     const retheme = () => { if (gl) { recolor(); kick(); } };
     new MutationObserver(retheme).observe(R, { attributes: true, attributeFilter: ['data-theme', 'data-dim'] });
     W.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retheme);
     RMQ.addEventListener('change', relayout);
-    const unDeck = () => { secs.forEach(s => { clear(s); s.style.willChange = ''; }); clearHero(); };
-    D.addEventListener('tm:ready', () => { unDeck(); cards.forEach(clearCard); conts.forEach(c => { c.el.style.perspective = ''; }); setTimeout(unDeck, 300); drumDirty = true; kick(); });
-    D.addEventListener('tm:mode', () => { drumDirty = true; kick(); });
+    D.addEventListener('tm:ready', () => { secs.forEach(clear); setTimeout(() => secs.forEach(clear), 300); });
+    D.addEventListener('tm:mode', () => { stackDirty = true; kick(); });
     D.addEventListener('tm:stop', () => setTimeout(relayout, 60));
     W.addEventListener('afterprint', relayout);
-    api.info = () => ({ mode, world: api.world, frames: api.frames, tilted: api.tilted || 0, cards: cards.filter(k => k.el.style.rotate).length, gates: gates.length, q: qLv, layers: layers.length, cam: { ...cam }, intro: !!intro, running: !!raf });
+    api.info = () => ({ mode, world: api.world, dark: api.dark, frames: api.frames, stacked: api.stacked || 0, columns: api.columns || 0, q: qLv,
+      cam: { e: cam.e.map(v => +v.toFixed(2)), t: cam.t.map(v => +v.toFixed(2)), rev: +cam.rev.toFixed(2) }, u: +journeyU(scrollY).toFixed(3), intro: !!intro, running: !!raf });
     kick();
   }
-  // app.js 가 절을 다 그린 뒤(같은 이벤트 차례) — 첫 화면 크기가 정해진 다음 잰다
+  // app.js 가 절을 다 그린 뒤(같은 이벤트 차례)
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', () => requestAnimationFrame(start));
   else requestAnimationFrame(start);
 })();
