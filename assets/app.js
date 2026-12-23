@@ -621,7 +621,8 @@
       // 라벨은 선과 겹치지 않는 왼쪽 빈 공간(입사 전 구간 위쪽)에 두고 점선으로 구간까지 잇는다
       s('line', { x1: 4, x2: X(h0) - step / 2, y1: hy, y2: hy, style: 'stroke:var(--good);stroke-width:1;stroke-dasharray:2 3;opacity:.6' }, svg);
       s('line', { x1: X(h0) - step / 2, x2: X(h1) + step / 2, y1: hy, y2: hy, style: 'stroke:var(--good);stroke-width:2.2;stroke-dasharray:4 3' }, svg);
-      txt(svg, 4, hy - 5, `26 상반기 평균 ${nf(S.periods.H1.roas.total, 0)}%`, 'tick strong', 'start', 'fill:var(--good);font-size:10.5px');
+      // 값은 바로 위 큰 숫자에 있다 — 라벨에 붙이면 「입사」 세로선이 글자를 가른다(2026-12-23)
+      txt(svg, 4, hy - 5, '26 상반기 평균', 'tick strong', 'start', 'fill:var(--good);font-size:10.5px');
       // 「입사 전 평균」 라벨과 겹치거나 끝이 오르막이면(앞 달 → 끝 달 선이 점 아래 라벨을 지나감 — 26.10 1,195%) 점 위로
       let ly = Y(S.roas.total[lastIdx]) + 16; if (Math.abs(ly - (ry + 13)) < 12 || S.roas.total[lastIdx] > S.roas.total[lastIdx - 1]) ly = Y(S.roas.total[lastIdx]) - 9;
       txt(svg, X(lastIdx) - 2, ly, `${LAST} ${nf(S.roas.total[lastIdx], 0)}%`, 'tick', 'end', 'font-size:10px;paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round');
