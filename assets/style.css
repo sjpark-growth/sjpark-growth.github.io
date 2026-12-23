@@ -3328,3 +3328,19 @@ main:not(#_tw) :is(li, .hook, figcaption, .how-pd, .note, dd):not(.kpi, .kpi *) 
 /* ── 카드 「진행 중」 · 「제안 · 실행 예정」 알약 대비 (2026-12-21 · 보류 「따로 볼 것」) ──
    예전 글자 = var(--warn) 그대로 → 라이트 카드 위 3.6:1. 바로 가기 칩(.work-jump .pill.wip)과 같은 글자색으로(바탕 그대로). */
 .proj-meta .pill.wip { color: color-mix(in srgb, var(--warn) 72%, var(--ink)); }
+/* ============================================================ JS 동작 손질에 딸린 모양 (2026-12-23 · app.js · motion.js)
+   ① 진행 막대 --p 는 .mast::after 만 쓴다 — 상속을 끊어 굴릴 때마다 상단 바 전체 스타일을 다시 계산하지 않게
+   ② 메뉴 「주요 성과」는 휴대폰 메뉴 줄 · 오른쪽 레일에만(PC 상단 바는 폭이 모자라 숨김) ③ 메뉴로 온 절에는 초점 테두리를 그리지 않음
+   ④ 영상 진행 막대 — 옆으로 끄는 손짓은 막대가, 위아래는 화면 스크롤 ⑤ 참고 자료 크게 보기 닫기 단추 */
+@property --p { syntax: '<number>'; inherits: false; initial-value: 0; }
+.mast::after { --p: inherit; }
+@media screen and (min-width: 761px) { .mast nav .nav-m { display: none; } }
+main > section:focus { outline: none; }
+.player .bar { touch-action: pan-y; }
+.lightbox .lb-x { position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); height: 40px; min-width: 40px; padding: 0 14px; background: #101a28; color: #eff3f9; border-color: rgba(255, 255, 255, .38); }
+.lightbox .lb-x:hover { color: #fff; border-color: #fff; }
+.lightbox .lb-x:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.lightbox .lb-x kbd { font: inherit; opacity: .65; }
+@media (pointer: coarse) { .lightbox .lb-x kbd { display: none; } }
+@media screen and (max-width: 600px) { #contact2 > .chip.copy.shown { grid-column: 1 / -1; } }
+@media print { .sr-live { display: none !important; } }

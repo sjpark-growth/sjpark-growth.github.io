@@ -960,8 +960,9 @@
     stage.addEventListener('click', e => { if (e.target.closest('.bigplay')) return; P.playing ? pause(true) : play(true); });
     const scrub = e => { const r = bar.getBoundingClientRect(); seek((e.clientX - r.left) / r.width * P.dur); };
     bar.addEventListener('pointerdown', e => { bar.setPointerCapture(e.pointerId); const was = P.playing; pause(); scrub(e);
-      const mv = ev => scrub(ev), up = () => { bar.removeEventListener('pointermove', mv); bar.removeEventListener('pointerup', up); if (was) play(); };
-      bar.addEventListener('pointermove', mv); bar.addEventListener('pointerup', up); });
+      // (2026-12-23) pointercancel — 휴대폰에서 막대를 누른 채 화면을 밀면 pointerup 이 오지 않아 영상이 멈춘 채 남고 듣개가 쌓였다
+      const mv = ev => scrub(ev), up = () => { bar.removeEventListener('pointermove', mv); ['pointerup', 'pointercancel'].forEach(t => bar.removeEventListener(t, up)); if (was) play(); };
+      bar.addEventListener('pointermove', mv); ['pointerup', 'pointercancel'].forEach(t => bar.addEventListener(t, up)); });
     host.addEventListener('keydown', e => {
       if (e.target !== host) return; // 안쪽 버튼은 자체 동작을 따른다
       if (e.key === ' ' || e.key === 'k') { e.preventDefault(); P.playing ? pause(true) : play(true); }
@@ -988,12 +989,19 @@
     return P;
   }
 
-  document.addEventListener('visibilitychange', () => { if (document.hidden) players.forEach(p => p.pause(false)); });
+  /* (2026-12-23) 화면에 보이던 영상 이어서 — 탭에 돌아올 때 · 대시보드 창을 닫을 때(app.js closeDemo). 읽는 사람이 직접 멈춘 것 · 동작 줄이기 · 창이 열린 동안은 그대로 */
+  function resumeVisible() {
+    const m = document.getElementById('demoModal');
+    if (reduceMotion || document.visibilityState !== 'visible' || (m && !m.hidden)) return;
+    players.forEach(p => { if (p.visible && !p.userPaused) p.play(false); });
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) players.forEach(p => p.pause(false)); else resumeVisible(); });
 
   window.MOTION = {
     scenes: SCENES,
     mount,
-    pauseAll: () => players.forEach(p => p.pause(true)),
+    pauseAll: () => players.forEach(p => p.pause(false)),   // (2026-12-23) 「직접 멈춤」으로 적지 않는다 — 대시보드 창을 한 번 열면 그 뒤 영상이 저절로 재생되지 않았다
+    resumeVisible,
     redrawAll: () => players.forEach(p => p.render && p.render()),
   };
 })();

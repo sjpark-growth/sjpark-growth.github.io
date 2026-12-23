@@ -17,6 +17,7 @@
  *      (2026-11-29) 켬 · 끔을 번갈아 3번씩 재 가운데 값(--quick 은 1번) — 한 번 · 늘 켬 먼저일 때 라이트 1463 이 ✗ 를 오갔다
  *   6. 동작 줄이기(reduced motion) — fx 가 루프를 돌리지 않는지(FX.info().loops === 0)
  *   6-1. endless — 끝없이 도는 CSS · 스크립트 애니메이션(iterations Infinity)이 페이지에 하나도 없는지(2026-11-26 본인 「장식 애니메이션은 한 번만」 — 화면마다 · 장 넘김에서도)
+ *   6-2. mouse-rest — 메뉴 링크 위에 마우스를 3초 가만히 두면 스크립트 루프(pointer)가 멈추는지(2026-12-23 — endless 는 스크립트 루프를 못 본다)
  *   7. 장 넘김 — 「장으로 보기」를 켠 뒤 → 키 5번 · 오류 0
  *   7-1. stage — 넓은 화면 장 넘김 첫 장의 빛 무대가 장 상자(.tm-inner)를 꼭 덮는지(어긋남 1px 이하, 2026-11-29 — .hero 크기면 빛이 장 여백에서 잘렸다)
  *   8. --pdf: 전체 · 요약 PDF 장 수(효과 켬 / 끔이 같아야 한다)
@@ -49,8 +50,8 @@ const OUT = path.resolve(String(arg('out', path.join(process.cwd(), '_fx-audit')
 const QUICK = !!arg('quick', false), PDF = !!arg('pdf', false), JSONOUT = !!arg('json', false);
 fs.mkdirSync(OUT, { recursive: true });
 
-const VIEWS = QUICK ? [[1463, 800], [390, 844]] : [[1463, 800], [1280, 720], [390, 844]];
-const SCHEMES = QUICK ? ['light'] : ['light', 'dark'];
+const VIEWS = [[1463, 800], [1280, 720], [390, 844]];
+const RUNS = QUICK ? [[1463, 800, 'light'], [390, 844, 'dark']] : VIEWS.flatMap(([w, h]) => ['light', 'dark'].map(s => [w, h, s]));   // --quick 은 라이트 · 다크 하나씩
 // 배치 비교 대상 — 효과는 배치를 바꾸지 않아야 한다(transform · opacity · 덧그림만)
 const PROBES = ['.hero .shell', '.hero-l', '#h-thesis', '#kpis', '#mboard', '.mp-dash', '#summary', '#results', '#dash', '#perf', '#growth', '#work', '#pillars', '#career', '#contact', '.foot'];
 // 대비를 잴 첫 화면 글자
@@ -69,12 +70,16 @@ function parseRGB(s) { const m = /rgba?\(([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)/.exe
 
 async function open(browser, w, h, scheme, q, reduce) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: scheme, reducedMotion: reduce ? 'reduce' : 'no-preference', deviceScaleFactor: 1 });
+  // (2026-12-23) 사이트는 저장된 테마가 없으면 다크로 시작한다(11-28) — colorScheme 만 주면 라이트 줄도 다크를 쟀다. 잴 테마를 저장해 두고 연다
+  await ctx.addInitScript(t => { try { localStorage.setItem('psj-theme', t); } catch (e) {} }, scheme);
   const page = await ctx.newPage();
   const errs = [];
   page.on('pageerror', e => errs.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
   await page.goto(BASE + 'index.html' + (q || ''), { waitUntil: 'load' });
   await page.waitForTimeout(2600);
+  const th = await page.evaluate(() => document.documentElement.dataset.theme || '');
+  if (th !== scheme) errs.push(`테마가 다름: ${th} ≠ ${scheme}`);
   return { ctx, page, errs };
 }
 
@@ -175,7 +180,7 @@ async function pdfPages(browser, q) {
 
 (async () => {
   const browser = await launch();
-  for (const [w, h] of VIEWS) for (const scheme of SCHEMES) {
+  for (const [w, h, scheme] of RUNS) {
     const tag = `${w}x${h}-${scheme}`;
     const on = await open(browser, w, h, scheme, '');
     const off = await open(browser, w, h, scheme, '?fx=0');
@@ -203,6 +208,15 @@ async function pdfPages(browser, q) {
     };
     results.push(row);
     await on.ctx.close(); await off.ctx.close();
+  }
+  // (2026-12-23) 가만히 둔 마우스 — 메뉴 링크 위에 3초 두면 기울기 · 끌림 루프(pointer)가 멈춰 있는지
+  {
+    const r = await open(browser, 1463, 800, 'dark', '');
+    await r.page.hover('.mast nav a[href="#work"]'); await r.page.waitForTimeout(3000);
+    const info = await r.page.evaluate(() => window.FX && window.FX.info ? window.FX.info() : null);
+    const still = !!(info && (info.loopNames || []).includes('pointer'));
+    results.push({ view: 'mouse-rest 1463x800', info, errors: r.errs, verdict: { errors: mark(!r.errs.length), pointer: mark(!still) } });
+    await r.ctx.close();
   }
   // 동작 줄이기
   {

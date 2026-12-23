@@ -133,6 +133,20 @@
     tip.style.left = Math.max(8, left) + 'px'; tip.style.top = Math.max(8, top) + 'px';
   }
   const hideTip = () => tip.classList.remove('on');
+  /* (2026-12-23) 읽기 프로그램 안내 한 칸(보이지 않음 · 인쇄 제외) — 장 넘김 장 번호 · 이메일 복사 결과 */
+  const live = document.body.appendChild(el('div', { class: 'sr sr-live', role: 'status', 'aria-live': 'polite' }));
+  const say = t => { live.textContent = ''; if (t) setTimeout(() => { live.textContent = t; }, 60); };
+  /* (2026-12-23) 손가락으로 톡 눌러 띄운 성과 차트 풀이 — 바깥을 누르거나 굴리면(차트가 8px 넘게 움직이면) 닫는다. 듣개는 여기 한 번만, 차트를 다시 그려도 쌓이지 않는다 */
+  let tap = null;   // { box, top, clear }
+  const tapOff = () => { if (tap) { const c = tap.clear; tap = null; c(); } };
+  const tapHit = (hit, box, at, clear) => {
+    let touch = false;
+    hit.addEventListener('pointerdown', ev => { touch = ev.pointerType !== 'mouse'; });
+    hit.addEventListener('click', ev => { if (!touch) return; at(ev); tap = { box, top: box.getBoundingClientRect().top, clear }; });
+  };
+  document.addEventListener('pointerdown', e => { if (tap && !tap.box.contains(e.target)) tapOff(); });
+  document.addEventListener('scroll', () => { if (tap && Math.abs(tap.box.getBoundingClientRect().top - tap.top) > 8) tapOff(); }, { passive: true, capture: true });
+  document.addEventListener('tm:nav', tapOff);
 
   /* 숫자 굴리기: 시작값 → 목표값. 형식(부호·쉼표·소수점)은 목표 문자열을 따른다 */
   /* (12-10) 굴리기 전에 시작값부터 보이게 — 「처음 보일 때 + 잠시 뒤 굴림」 사이에 목표값이 먼저 보였다가 0 으로 떨어져 굴러가던 것
@@ -768,7 +782,23 @@
       }
       if (!('IntersectionObserver' in window)) return loadFrame();
       const watchIO = () => {
-        const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { io.disconnect(); loadFrame(); } }, { rootMargin: '200px 0px' });
+        /* (2026-12-23) 지나치기만 하면 읽지 않는다 — 0.7초 머물고 굴림이 멈췄을 때(마지막 스크롤 뒤 0.25초)만 · 한가할 때(그동안은 썸네일). 굴려 지나가기만 해도 3MB 를 읽느라 스크롤이 끊겼다.
+           장 넘김의 0.8초 규칙(11-20)과 같은 뜻, 단추를 누르면 예전처럼 바로(loadFrame) */
+        let t = 0, at = 0;
+        const idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 1000 }) : f => setTimeout(f, 0);
+        const moved = () => { at = performance.now(); };
+        addEventListener('scroll', moved, { passive: true });
+        const fire = () => {
+          if (!frameLoaded && performance.now() - at < 250) { t = setTimeout(fire, 250); return; }   // 아직 굴리는 중 — 멈추면
+          io.disconnect(); removeEventListener('scroll', moved); idle(loadFrame);
+        };
+        const io = new IntersectionObserver(es => {
+          clearTimeout(t);
+          if (frameLoaded) { io.disconnect(); removeEventListener('scroll', moved); return; }
+          if (!es[es.length - 1].isIntersecting) return;
+          showPoster();
+          t = setTimeout(fire, 700);
+        }, { rootMargin: '200px 0px' });
         io.observe($('#dash'));
       };
       /* (2026-11-20) 장 넘김(tabmode)에서는 판이 미끄러져 들어오는 순간 3MB 데모를 읽으면 0.78초짜리 멈춤이 됐다(같은 출처 iframe = 같은 메인 스레드).
@@ -1152,8 +1182,10 @@
       showTip(`<div class="t">${S.months[i].replace('-', '년 ')}월${partial}</div>${rows}<div class="f">${phase}${i >= tenureIdx ? ' · 입사 후 ' + (i - tenureIdx + 1) + '개월째' : ''}</div>`, cx, cy);
     };
     const clear = () => { cross.style.opacity = '0'; dots.forEach(sr => sr._dots.forEach(c => c && c.setAttribute('r', 0))); $$('rect[data-i]', marks).forEach(r => r.style.filter = ''); refs.forEach(([ln, lb]) => { ln.style.opacity = '0'; lb.style.opacity = '0'; }); hideTip(); };
-    hit.addEventListener('pointermove', ev => { const r = svg.getBoundingClientRect(); const i = clamp(Math.floor(((ev.clientX - r.left) / r.width * W - m.l) / step), 0, N - 1); tipAt(i, ev.clientX, ev.clientY); });
+    const at = ev => { const r = svg.getBoundingClientRect(); const i = clamp(Math.floor(((ev.clientX - r.left) / r.width * W - m.l) / step), 0, N - 1); tipAt(i, ev.clientX, ev.clientY); };
+    hit.addEventListener('pointermove', at);
     hit.addEventListener('pointerleave', clear);
+    tapHit(hit, box, at, clear);   // (2026-12-23) 휴대폰 — 톡 누르면 그 달 값
     box.tabIndex = 0; box.setAttribute('aria-label', `${v.title} 차트 — 좌우 방향키로 월을 이동합니다`);
     let ki = lastIdx;
     box.onkeydown = e => {
@@ -1245,12 +1277,14 @@
       showTip(`<div class="t">${S.months[i].replace('-', '년 ')}월</div><div class="r"><span>월 광고비 (지수)</span><b>${nf(sp[i], 0)}</b></div><div class="r"><span>통합 ROAS</span><b>${nf(ro[i], 0)}%</b></div><div class="f">${ph ? `${'①②③④⑤⑥'[ph.n - 1] || ph.n} ${ph.t} · 입사 후 ${i - tenureIdx + 1}개월째` : '입사 전'}</div>`, cx, cy);
     };
     const clear = () => { pts.forEach(p => p.c.setAttribute('r', rOf(p))); hideTip(); };
-    hit.addEventListener('pointermove', ev => {
+    const at = ev => {
       const r = svg.getBoundingClientRect(), k = W / r.width, mx = (ev.clientX - r.left) * k, my = (ev.clientY - r.top) * k;
       let best = null, bd = Infinity; pts.forEach(p => { const d = (p.x - mx) ** 2 + (p.y - my) ** 2; if (d < bd) { bd = d; best = p; } });
       if (best && bd < 44 * 44) tipAt(best.i, ev.clientX, ev.clientY); else clear();
-    });
+    };
+    hit.addEventListener('pointermove', at);
     hit.addEventListener('pointerleave', clear);
+    tapHit(hit, box, at, clear);
     box.tabIndex = 0; box.setAttribute('aria-label', `${v.title} 차트 — 좌우 방향키로 달을 이동합니다`);
     let ki = lastIdx;
     box.onkeydown = e => {
@@ -1307,7 +1341,8 @@
       if (c.deltaCol === ci && k !== 'B' && val != null && b0[ci] != null) {
         const dv = val - b0[ci]; const good = c.lowerIsBetter ? dv < 0 : dv > 0;
         const txtD = c.deltaUnit === '%p' ? `${dv > 0 ? '+' : ''}${nf(dv, c.dec)}%p` : `${dv > 0 ? '+' : ''}${nf(dv / b0[ci] * 100, 0)}%`;
-        delta = `<div class="delta ${good ? 'up' : 'down'}">${good ? '▲' : '▼'} ${txtD.replace('-', '−')}</div>`;
+        // (2026-12-23) 화살표 = 늘고 줄음(부호), 색(up · down) = 좋아짐 · 나빠짐 — 의존도처럼 낮을수록 좋은 값에 「▲ −21.5%p」 가 붙었다
+        delta = `<div class="delta ${good ? 'up' : 'down'}">${dv > 0 ? '▲' : '▼'} ${txtD.replace('-', '−')}</div>`;
       }
       return `<span class="num">${nf(val, c.dec)}</span>${delta}`;
     };
@@ -1552,18 +1587,62 @@
   });
 
   /* ------------------------------------------------------------ demo modal */
-  const modal = $('#demoModal'); let lastFocus = null;
+  /* (2026-12-23) 창 공통(대시보드 크게 보기 · 참고 자료 크게 보기) — 여는 동안 body 의 다른 자식을 inert 로 막아 Tab · 읽기 프로그램이 뒤 페이지로 새지 않게,
+     뒤 스크롤도 잠근다(사라진 스크롤 막대 폭은 padding 으로 채워 본문 폭 그대로 — 차트가 다시 그려지지 않게). 닫을 때 inert 를 먼저 풀고 초점을 원래 단추로.
+     장 넘김 판의 inert(topics.js)는 main 안쪽이라 겹치지 않는다. 원래 inert 이던 것은 건드리지 않는다 */
+  let layer = null;   // { win, last, sealed, close, … }
+  function openLayer(win, focusEl, close) {
+    if (layer) return;
+    const last = document.activeElement, B = document.body, gap = innerWidth - document.documentElement.clientWidth;
+    layer = { win, last, close, ov: B.style.overflow, pr: B.style.paddingRight };
+    win.hidden = false;
+    if (gap > 0) B.style.paddingRight = gap + 'px';
+    B.style.overflow = 'hidden';
+    focusEl && focusEl.focus({ preventScroll: true });
+    layer.sealed = Array.from(B.children).filter(n => n !== win && !n.inert && !/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(n.tagName));
+    layer.sealed.forEach(n => { n.inert = true; });
+  }
+  function closeLayer(win) {
+    if (!layer || layer.win !== win) return false;   // 이미 닫혔으면 아무 일도 하지 않는다
+    const L = layer; layer = null;
+    win.hidden = true;
+    L.sealed.forEach(n => { n.inert = false; });
+    document.body.style.overflow = L.ov; document.body.style.paddingRight = L.pr;
+    if (L.last && L.last.focus && L.last !== document.body) L.last.focus({ preventScroll: true });
+    return true;
+  }
+  document.addEventListener('keydown', e => {
+    if (!layer) return;
+    if (e.key === 'Escape') { layer.close(); return; }
+    // 창의 빈 곳을 눌러 초점이 body 로 나가 있을 때 — 뒤에서 장이 넘어가거나(topics.js) 굴러가지 않게
+    if (!layer.win.contains(e.target) && /^(Arrow|Page|Home$|End$| $)/.test(e.key)) e.preventDefault();
+  }, true);
+  const modal = $('#demoModal');
   function openDemo(src) {
-    lastFocus = document.activeElement;
     const f = $('#demoFrame'); if (f.getAttribute('src') !== src) f.setAttribute('src', src);
     $('#demoNewTab').setAttribute('href', src);
-    modal.hidden = false; document.body.style.overflow = 'hidden';
+    openLayer(modal, $('[data-close].iconbtn', modal), closeDemo);
     window.MOTION && window.MOTION.pauseAll();
-    $('[data-close].iconbtn', modal).focus();
   }
-  function closeDemo() { modal.hidden = true; document.body.style.overflow = ''; lastFocus && lastFocus.focus(); }
+  function closeDemo() { if (closeLayer(modal) && window.MOTION && MOTION.resumeVisible) MOTION.resumeVisible(); }   // 보고 있던 영상은 이어서
   modal.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeDemo(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) closeDemo(); });
+  /* (2026-12-23) 데모 안을 한 번 누르면 키 입력이 iframe 으로 가 「닫기 Esc」가 듣지 않았다 → 데모 문서에서도 Esc 를 받는다.
+     데모 자신의 창(보이는 dialog · 달력 전체 화면)이 열려 있거나 입력 칸 안이면 그 Esc 는 데모 몫(두 번째 Esc 에 닫힘).
+     무엇이 열려 있었는지는 데모가 닫기 전에(capture), 닫기는 데모 처리 뒤에(bubble · preventDefault 안 했을 때). 로컬 파일로 열어 접근이 막히면 예전 그대로 */
+  $('#demoFrame').addEventListener('load', () => {
+    try {
+      const w = $('#demoFrame').contentWindow, d = w.document; if (w.__psjEsc) return; w.__psjEsc = true;
+      let busy = false;
+      const shown = n => n.getClientRects().length > 0;
+      w.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
+        const t = e.target;
+        busy = !!(t && t.closest && t.closest('input, textarea, select, [contenteditable="true"]')) || d.documentElement.classList.contains('calfull-lock') ||
+          Array.from(d.querySelectorAll('[role="dialog"], [aria-modal="true"]')).some(shown);
+      }, true);
+      w.addEventListener('keydown', e => { if (e.key === 'Escape' && !busy && !e.defaultPrevented) closeDemo(); });
+    } catch (err) {}
+  });
 
   /* ------------------------------------------------------------ pillars */
   function shortTitle(id) { const p = R.projects.find(x => x.id === id); return p ? p.title.split(' — ')[0].replace(/\s*\([^()]*\)\s*$/, '') : id; }   /* (2026-11-22) 제목이 「핵심어 (세부 / 세부)」 꼴 — 링크엔 괄호 앞까지 */
@@ -1618,7 +1697,6 @@
       rows.forEach((r, k) => {
         const y = m.t + k * rowH;
         const a = ym(r.from), b = r.to ? ym(r.to) + 1 / 12 : now + 1 / 12;
-        txt(svg, 0, y + 17, r.gantt || r.co, 'g-lab', 'start', r.kind === 'exp' ? 'fill:var(--ink-3);font-weight:500' : null);
         const years = b - a; const yy = Math.floor(years + 1e-6), mm = Math.round((years - yy) * 12);
         const col = r.now ? 'var(--accent)' : r.kind === 'exp' ? 'var(--rule-2)' : 'var(--ink-2)';
         const bw = Math.max(4, X(b) - X(a));
@@ -1727,9 +1805,13 @@
     });
   }
   const lb = $('#lightbox');
-  function openLightbox(it) { $('#lbImg').src = it.src; $('#lbImg').alt = it.alt || it.title; $('#lbCap').textContent = `${it.title}${it.caption ? ' — ' + it.caption : ''}`; lb.hidden = false; }
-  lb.addEventListener('click', () => { lb.hidden = true; });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !lb.hidden) lb.hidden = true; });
+  function openLightbox(it) { $('#lbImg').src = it.src; $('#lbImg').alt = it.alt || it.title; $('#lbCap').textContent = `${it.title}${it.caption ? ' — ' + it.caption : ''}`; openLayer(lb, lbX, closeLightbox); }
+  /* (2026-12-23) 닫기 단추 · 초점 · 뒤 페이지 잠금 — 보이는 닫기 단추가 없었고, 초점이 뒤에 남아 → 키에 장이 넘어가고 휠에 본문이 굴러갔다. 단추는 여기서 만들어 옛 시안에서도 같다.
+     누를 것이 하나뿐이라 Tab 은 닫기 단추에 머문다. 아무 데나 누르면 닫히는 것은 그대로 */
+  const lbX = lb.appendChild(el('button', { type: 'button', class: 'iconbtn lb-x' }, '닫기 <kbd>Esc</kbd>'));
+  function closeLightbox() { closeLayer(lb); }
+  lb.addEventListener('click', closeLightbox);
+  lb.addEventListener('keydown', e => { if (e.key === 'Tab') e.preventDefault(); });
 
   /* ------------------------------------------------------------ beliefs · facts */
   function renderRest() {
@@ -1854,6 +1936,15 @@
       main.addEventListener('blur', () => main.removeAttribute('tabindex'), { once: true });
     });
   }
+  /* (2026-12-23) 장 넘김 — 넘긴 뒤 읽기 프로그램에 「성과 추이, 전체 30장 중 6장」. 연달아 넘기면 마지막 장만. topics.js 는 프리랜서판과 바이트 공유라 그 이벤트(tm:nav)만 듣는다 */
+  function wireDeckSay() {
+    let t = 0;
+    document.addEventListener('tm:nav', () => {
+      clearTimeout(t);
+      t = setTimeout(() => { const i = window.TopicsDeck && TopicsDeck.info && TopicsDeck.info(); if (i) say(`${i.label}, 전체 ${i.total}장 중 ${i.at + 1}장`); }, 900);
+    });
+    document.addEventListener('tm:stop', () => { clearTimeout(t); say(''); });
+  }
   /* ------------------------------------------------------------ chrome */
   function wireChrome() {
     const root = document.documentElement; const label = $('#themeLabel');
@@ -1976,11 +2067,23 @@
     });
     document.addEventListener('click', async e => {
       const b = e.target.closest('[data-copy]'); if (!b) return;
-      const span = b.querySelector('span'); const old = span.textContent;
-      try { await navigator.clipboard.writeText(b.dataset.copy); span.textContent = '복사됨'; }
-      catch (err) { span.textContent = b.dataset.copy; }
-      setTimeout(() => span.textContent = old, 1600);
+      /* (2026-12-23) 처음 글자는 한 번만 기억(빠르게 두 번 누르면 「복사됨」으로 굳었다). 클립보드가 막힌 앱 안 브라우저는 옛 방식으로 한 번 더, 그래도 안 되면 주소를 보여 준 채 둔다 */
+      const span = b.querySelector('span'), old = b.dataset.label || (b.dataset.label = span.textContent), v = b.dataset.copy;
+      clearTimeout(b._t);
+      let ok = false;
+      try { await navigator.clipboard.writeText(v); ok = true; } catch (err) { ok = copyOld(v); }
+      clearTimeout(b._t);
+      span.textContent = ok ? '복사됨' : v; b.classList.toggle('shown', !ok);
+      say(ok ? '이메일 주소를 복사했습니다' : `복사가 막혀 있습니다. 주소는 ${v}`);
+      if (ok) b._t = setTimeout(() => { span.textContent = old; }, 1600);
     });
+    const copyOld = v => {
+      const a = document.activeElement, t = el('textarea', { readonly: '', 'aria-hidden': 'true', style: 'position:fixed;left:-999px;top:0;opacity:0' });
+      t.value = v; document.body.appendChild(t); t.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch (err) {}
+      t.remove(); if (a && a.focus) a.focus({ preventScroll: true });
+      return ok;
+    };
     const links = $$('.mast nav a'); const secs = links.map(a => $(a.getAttribute('href')));
     const mast = $('.mast');
     // 메뉴 이동: 고정 헤더 높이(좁은 화면에서는 두 줄)를 빼고 섹션 제목이 바로 보이는 위치로
@@ -2065,6 +2168,11 @@
       const y = a.getAttribute('href') === '#top' ? 0 : goY(t);
       scrollTo({ top: y, behavior: reduceMotion ? 'auto' : 'smooth' });
       try { history.replaceState(null, '', a.getAttribute('href')); } catch (err) {}
+      /* (2026-12-23) 키보드로 골랐으면(e.detail 0) 초점도 그 절로 — 메뉴에 남아 다음 Tab 이 본문이 아니라 다음 메뉴로 갔다. tabindex 는 초점이 있는 동안만(wireSkip 과 같은 방식) */
+      if (e.detail) return;
+      if (a.getAttribute('href') === '#top') { $('.mast .id').focus({ preventScroll: true }); return; }
+      t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true });
+      t.addEventListener('blur', () => t.removeAttribute('tabindex'), { once: true });
     }));
     // 왼쪽 위 이름(박성준 · 그로스 마케터)을 누르면 맨 위로
     $('.mast .id').addEventListener('click', e => {
@@ -2077,12 +2185,13 @@
       mast.style.setProperty('--p', max > 0 ? (scrollY / max).toFixed(4) : 0);
       const y = scrollY + 120; let c = -1;
       secs.forEach((sec, i) => { if (sec && sec.offsetTop <= y) c = i; });
-      links.forEach((a, i) => a.setAttribute('aria-current', String(i === c)));
-      rlinks.forEach((a, i) => { a.setAttribute('aria-current', String(i === c)); a.classList.toggle('past', i < c); });
-      rail.style.setProperty('--rp', c > 0 ? (c / (rlinks.length - 1)).toFixed(3) : 0);
       // 휴대폰 메뉴는 옆으로 넘치므로, 지금 구간의 탭이 메뉴 가운데에 보이게 밀어 준다(2026-10-26 · PC 는 넘치지 않아 그대로)
       if (c !== lastC) {
         lastC = c;
+        // (2026-12-23) 지금 절 표시는 절이 바뀔 때만 — 굴릴 때마다 다시 써서 상단 바 스타일을 매번 계산했다
+        links.forEach((a, i) => a.setAttribute('aria-current', String(i === c)));
+        rlinks.forEach((a, i) => { a.setAttribute('aria-current', String(i === c)); a.classList.toggle('past', i < c); });
+        rail.style.setProperty('--rp', c > 0 ? (c / (rlinks.length - 1)).toFixed(3) : 0);
         // 레일 — 섹션이 바뀌면 그 이름을 1.6초 보여 준다(평소엔 점만, 마우스를 올리면 전체 이름)
         rail.classList.add('flash'); clearTimeout(flashT); flashT = setTimeout(() => rail.classList.remove('flash'), 1600);
         const a = links[c], nav = a && a.parentElement;
@@ -2307,9 +2416,19 @@
      「38.0% → 16.5%」가 화살표에서 · 「1,893% (+467%p)」가 괄호 앞에서 갈라지지 않게, 구분점 「·」이 줄 머리에 오지 않게, 짧은 괄호 풀이(12자 이하)는 통째로 넘어가게.
      숫자 칸 이름(.facts) 안 괄호는 칸이 좁아 통째로 묶으면 넘쳐 빼고 CSS(text-wrap: balance)로 고르게. 고아 줄(마지막 줄 한 낱말)은 style.css 맨 아래 「PDF 줄바꿈」 블록의 text-wrap: pretty.
      장 넘김에서 인쇄하면 topics.js 가 화면용 묶음(glue)을 푼 뒤 이것을 부른다(window.__printGlue) — 두 묶음이 같은 글자를 서로 덮어쓰지 않게. CLAUDE.md 5-1 「PDF 줄바꿈」 */
+  const WRAP_SKIP = 'svg, script, style, textarea, .player .stage, [data-roll-to], .mast, .rail, .modal, .lightbox, .tip';
+  /* (2026-12-23) 스크롤판도 「38.0% → 16.5%」가 화살표에서, 「(+…」가 괄호 앞에서 갈라지지 않게 — 화살표 앞뒤 · 「(+숫자」 앞 공백만 U+00A0. 부팅 때 한 번 · 되돌리지 않는다:
+     인쇄 묶음(printWrap) · 장 넘김 묶음(topics.js glue) 규칙의 일부라 그대로 켜 둬도 PDF · 장 수가 같다. 구분점 「·」은 넣지 않는다(줄이 늘어남) */
+  function glueScreen() {
+    const w = document.createTreeWalker($('main'), NodeFilter.SHOW_TEXT, { acceptNode: t => (t.parentElement && !t.parentElement.closest(WRAP_SKIP) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
+    for (let t; (t = w.nextNode());) {
+      const s = t.nodeValue, g = s.replace(/ (?=→)/g, '\u00a0').replace(/→ /g, '→\u00a0').replace(/(\S) (?=\([+\-−]?\d)/g, '$1\u00a0');
+      if (g !== s) t.nodeValue = g;
+    }
+  }
   function printWrap() {
     const NB = '\u00a0', done = new Map();
-    const SKIP = 'svg, script, style, textarea, .player .stage, [data-roll-to], .mast, .rail, .modal, .lightbox, .tip';
+    const SKIP = WRAP_SKIP;
     let on = false;
     const glueOn = v => {
       if (v === on) return; on = v;
@@ -2396,6 +2515,7 @@
   wireReveal();
   wireSpot();
   wireDeckBtn();
+  wireDeckSay();
   /* (2026-12-14 본인 「위아랫 줄 줄바꿈 어느 정도 맞도록」) 줄바꿈(<br>)으로 두 문장을 이은 카드 hook 은 balance 가 문장마다 걸리지 않아(크롬은 강제 줄바꿈이 낀 덩어리를 고르지 않음)
      둘째 문장 끝 「…, 주력 광고비는 그대로.」 가 짧게 떨어졌다 → <br> 사이를 블록 조각(.tw-seg)으로 나눠 조각마다 balance(style.css 「줄바꿈 맞춤」). 글자 · 줄 수 그대로 */
   $$('main .hook, main .lede').forEach(p => {
@@ -2404,6 +2524,7 @@
     if (parts.length < 2 || parts.some(s => /<\/?(?:div|p|ul|li)\b/i.test(s))) return;
     p.innerHTML = parts.map(s => `<span class="tw-seg">${s}</span>`).join('');
   });
+  glueScreen();
   printWrap();   // 인쇄 줄바꿈 묶음 — 다른 beforeprint(차트 다시 그리기 · 요약 옮기기 · 등장 끝내기) 뒤에 돌게 맨 끝에 건다
   onFirstView($('#kpis'), () => setTimeout(() => rollNumbers($('#kpis')), reduceMotion ? 0 : 200), 0.2);
   onFirstView($('#perfChart'), () => drawPerf(true), 0.2);
