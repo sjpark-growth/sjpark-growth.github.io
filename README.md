@@ -56,6 +56,7 @@
 | 경로 | 내용 |
 |---|---|
 | `tools/demo-wash.js` · `demo-wash.json` | 데모 · 본문 정리와 게시 전 점검. `--check` 는 검사만 |
+| `tools/check-facts.js` | 본문 숫자끼리 맞는지 점검(읽기만). 숫자를 고친 뒤 돌린다 |
 | `tools/static-summary.js` | `data.js` 에서 `index.html` 의 `#nojs` 요약을 찍는다. `--check` 는 검사만 |
 | `tools/resume-pages.py` | 이력서 PDF 에서 쪽 그림과 `resume-pdf.html` 의 쪽 목록을 만든다 |
 | `tools/analytics/` | 방문 분석 설정 문서와 GTM 컨테이너 파일 |
@@ -67,7 +68,7 @@
 ## 고치고 다시 올리기
 
 1. `assets/data.js` 에서 문장을 찾아 고친 뒤 `index.html` 을 브라우저로 열어 확인합니다.
-2. `node tools/demo-wash.js` 를 돌려 `#nojs` 요약을 다시 찍고, `node tools/demo-wash.js --check` 가 모두 ✓ 인지 봅니다.
+2. `node tools/demo-wash.js` 를 돌려 `#nojs` 요약을 다시 찍고, `node tools/demo-wash.js --check` 가 모두 ✓ 인지, `node tools/check-facts.js` 에 ✗ 가 없는지 봅니다.
 3. 훅을 켠 저장소에서 커밋하고 main 에 올립니다. GitHub 웹 화면의 「Upload files」는 훅을 건너뛰므로 쓰지 않습니다.
 4. 1~2분 뒤 사이트에 반영됩니다(안 보이면 Ctrl+F5).
 
