@@ -105,7 +105,7 @@
   (function () { var m = /[?&]share(?:=([^&#]*))?(?:&|#|$)/.exec(location.search), on = !!m && m[1] !== '0';
     try { if (m) { if (on) sessionStorage.setItem('psj-share', '1'); else sessionStorage.removeItem('psj-share'); } on = on || (!m && sessionStorage.getItem('psj-share') === '1'); } catch (e) {}
     if (!on) return; document.documentElement.classList.add('share-view');
-    document.addEventListener('DOMContentLoaded', function () { [].forEach.call(document.querySelectorAll('a[href="./"]'), function (a) { a.setAttribute('href', './?share'); }); }); })();
+    document.addEventListener('DOMContentLoaded', function () { [].forEach.call(document.querySelectorAll('a[href="./"], a[href^="index.html#"]'), function (a) { a.setAttribute('href', a.getAttribute('href').replace(/^(\.\/|index\.html)/, '$1?share')); }); }); })();
 </script>
 </head>
 <body>
@@ -127,7 +127,7 @@
         <span id="themeLabel">Dark</span>
       </button>
       <a class="iconbtn go hot" href="./" hreflang="ko" title="Full report in Korean — charts, projects, live demo"><span class="lg">Full report (KO) </span><span class="sm">Korean </span>↗</a>
-      <a class="iconbtn go" href="dashboard-demo.html?video&amp;explore" target="_blank" rel="noopener" title="Live demo of the performance dashboard (numbers are dummy values)"><span class="lg">Live demo </span><span class="sm">Demo </span>↗</a>
+      <a class="iconbtn go" href="index.html#xdash" hreflang="ko" title="Live demos of the tools I built, in Korean (numbers are dummy values)"><span class="lg">Live demos </span><span class="sm">Demos </span>↗</a>
       <button class="iconbtn" id="printBtn" type="button" title="Save this page as PDF or print">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6V2h8v4"/><rect x="2" y="6" width="12" height="6" rx="1.5"/><path d="M4.5 10h7v4h-7z"/></svg>
         PDF
@@ -241,7 +241,7 @@
   </div>
 
   <p class="en-foot">
-    This one-page summary is written for English-speaking readers. The full report — performance charts, project write-ups and a live demo of the dashboard I built — is in Korean at <a href="./">sjpark-growth.github.io</a>.<br>
+    This one-page summary is written for English-speaking readers. The full report — performance charts, project write-ups and live demos of the tools I built — is in Korean at <a href="./">sjpark-growth.github.io</a>.<br>
     © Seongjoon Park · <span data-year>2026</span>
   </p>
 

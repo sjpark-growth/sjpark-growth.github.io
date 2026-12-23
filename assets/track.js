@@ -131,6 +131,7 @@
     briefing: tabsOf('#mallBar [role=tab]', '#mallBar [role=tab][aria-selected="true"]', function (b, i) { return 'mall' + i; }),
     insight: tabsOf('#insTabs [role=tab]', '#insTabs [role=tab][aria-selected="true"]', function (b) { return b.getAttribute('data-tab'); })
   }[demo] || null;
+  if (DV && D.querySelector('main[data-psj-paused]')) DV = null;   // 정비 중 안내 쪽(CLAUDE.md 5-11) — 탭이 없으니 보통 스크롤 절로 센다
   /* (2026-12-04 · 할일 T-54 ①) 깊이 = 본 곳 수 ÷ 전체 — 모든 보기가 탭형 데모와 같은 식. 본 곳 = 들어간 곳(0.8초 전이라도) + 스크롤판에서 사람이 직접 굴려 지나간 절(judge).
      예전 스크롤판 · 장 넘김은 「가장 깊이 간 차례 + 1」 ÷ 전체라 메뉴로 「경력」에 가면 건너뛴 절까지 83%(depth_reached 25 · 50 · 75 가 한꺼번에)였다.
      위에서부터 차례로 내리면 예전 값과 같다 */

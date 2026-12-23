@@ -376,19 +376,24 @@
     const feat = R.projects.find(x => x.featured) || {};
     R.board.filter(b => !b.off).forEach((b, i) => {
       const a = el('article', { class: 'mp' + (b.poster ? ' mp-dash' : ''), 'data-id': b.id, style: `--d:${i}` });
-      const head = `<header><div>${b.group ? `<span class="mp-group ${b.poster ? 'g-live' : b.group === '체질 개선' ? 'g-body' : 'g-roas'}">${b.poster ? '<i aria-hidden="true"></i>' : ''}${b.group}</span>` : ''}<h3>${b.title}</h3></div><span class="mp-tag">${b.tag}</span></header>`;
+      const off = !!(b.poster && feat.paused);   // (2026-12-23) 대시보드 데모 정비 중 — data.js projects[dashboard].paused
+      const head = `<header><div>${b.group ? `<span class="mp-group ${off ? 'g-roas' : b.poster ? 'g-live' : b.group === '체질 개선' ? 'g-body' : 'g-roas'}">${b.poster && !off ? '<i aria-hidden="true"></i>' : ''}${off ? '직접 구축' : b.group}</span>` : ''}<h3>${b.title}</h3></div><span class="mp-tag">${b.tag}</span></header>`;
       if (b.poster) {
         // 대시보드 칸 — 가벼운 썸네일만 먼저 보이고, 누르면 실제 데모(약 3MB)를 연다
         a.innerHTML = `${head}
           <p class="mp-sub">${b.sub}</p>
-          <button class="mp-shot" type="button" aria-label="숫자는 모두 임의 값 클릭해서 직접 조작 — 퍼포먼스 대시보드 데모 크게 열기">
+          ${off ? `<a class="mp-shot" href="#dash" aria-label="데모 정비 중 구축 내용 보기 — 퍼포먼스 대시보드">
+            <img src="${b.poster}" alt="" width="800" height="450" loading="lazy" decoding="async">
+            <span class="mp-badge">데모 정비 중</span>
+            <span class="mp-open">구축 내용 보기</span>
+          </a>` : `<button class="mp-shot" type="button" aria-label="숫자는 모두 임의 값 클릭해서 직접 조작 — 퍼포먼스 대시보드 데모 크게 열기">
             <img src="${b.poster}" alt="" width="800" height="450" loading="lazy" decoding="async">
             <span class="mp-badge">숫자는 모두 임의 값</span>
             <span class="mp-open">${ICON.expand}클릭해서 직접 조작</span>
-          </button>
+          </button>`}
           <p class="mp-span">${b.span || ''}<a href="#dash">자세히 보기 ↓</a></p>`;
         host.appendChild(a);
-        $('.mp-shot', a).addEventListener('click', () => openDemo(feat.demo || 'dashboard-demo.html?video&explore'));
+        if (!off) $('.mp-shot', a).addEventListener('click', () => openDemo(feat.demo || 'dashboard-demo.html?video&explore'));
         return;
       }
       a.innerHTML = `${head}
@@ -727,11 +732,13 @@
     const p = R.projects.find(x => x.featured); if (!p) return;
     $('#dash-h').textContent = p.headline || p.title;
     const frame = $('#dashFrame'), side = $('#dashSide');
+    const off = !!p.paused, asideEl = $('#dash .sec-h .aside');   // (2026-12-23) 데모 정비 중 — 데모를 받지 않고 흐린 그림만, 보기 방식 · 크게 보기 단추 없음
+    if (off) { frame.classList.add('is-paused'); if (asideEl) asideEl.textContent = '데모는 정비 중입니다'; }
     frame.innerHTML = `
       <div class="dash-view">
-        <iframe data-src="${p.tourSrc}" title="퍼포먼스 대시보드 축소판" tabindex="-1" aria-hidden="true"></iframe>
-        <button class="dash-shield" type="button" aria-label="대시보드 크게 보기"><span>${ICON.expand}클릭해서 크게 보기</span></button>
-        <span class="dash-badge">숫자는 모두 임의 값</span>
+        <iframe ${off ? 'hidden' : `data-src="${p.tourSrc}"`} title="퍼포먼스 대시보드 축소판" tabindex="-1" aria-hidden="true"></iframe>
+        <button class="dash-shield" type="button" aria-label="대시보드 크게 보기"${off ? ' hidden' : ''}><span>${ICON.expand}클릭해서 크게 보기</span></button>
+        <span class="dash-badge">${off ? '데모 정비 중' : '숫자는 모두 임의 값'}</span>
       </div>
       <div class="dash-bar" hidden>
         <div class="cap" aria-hidden="true"></div>
@@ -743,11 +750,11 @@
       <div class="dash-intro">
       <div class="proj-meta">${p.pill ? `<span class="pill ${p.pill.c}">${p.pill.t}</span>` : ''}${p.meta.map(x => `<span>${x}</span>`).join('<span aria-hidden="true">·</span>')}</div>
       <p class="hook">${p.hook}</p>
-      <div class="modesw" role="group" aria-label="보기 방식">
+      ${off ? '' : `<div class="modesw" role="group" aria-label="보기 방식">
         <button type="button" data-mode="mini" aria-pressed="true">${ICON.grid}축소판</button>
         <button type="button" data-mode="video" aria-pressed="false">${ICON.play}영상으로 보기</button>
-      </div>
-      <div class="actions"><button class="btn" type="button" data-big>${ICON.expand}크게 보기 · 직접 조작</button><a class="btn ghost" href="${p.demo}" target="_blank" rel="noopener">${ICON.ext}새 창</a>${(Array.isArray(p.demo2) ? p.demo2 : p.demo2 ? [p.demo2] : []).map(d => `<a class="btn ghost" href="${d.href}" target="_blank" rel="noopener">${ICON.ext}${d.label}</a>`).join('')}</div>
+      </div>`}
+      <div class="actions">${off ? '' : `<button class="btn" type="button" data-big>${ICON.expand}크게 보기 · 직접 조작</button><a class="btn ghost" href="${p.demo}" target="_blank" rel="noopener">${ICON.ext}새 창</a>`}${(Array.isArray(p.demo2) ? p.demo2 : p.demo2 ? [p.demo2] : []).map(d => `<a class="btn ghost" href="${d.href}" target="_blank" rel="noopener">${ICON.ext}${d.label}</a>`).join('')}</div>
       <ul class="facts">${facts}</ul>
       </div>
       ${howTips(p.how, 'dtip')}`;
@@ -773,7 +780,7 @@
     const narrow = window.matchMedia ? matchMedia('(max-width: 600px), (pointer: coarse) and (max-height: 500px)') : null;
     const saveData = !!(navigator.connection && navigator.connection.saveData);
     const watchFrame = () => {
-      if (saveData) return showPoster();
+      if (off || saveData) return showPoster();
       if (narrow && narrow.matches) {
         showPoster();
         const onWide = () => { if (narrow.matches) return; narrow.removeEventListener ? narrow.removeEventListener('change', onWide) : narrow.removeListener(onWide); watchFrame(); };
