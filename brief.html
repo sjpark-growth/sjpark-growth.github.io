@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ko" class="share-view">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>박성준 · 공고 맞춤 한 장</title>
+<meta name="description" content="박성준 — 공고 요건별로 한 일 · 숫자 · 근거를 한 장에(연락처 제외)">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f3f5f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a1019" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c1a2b'/%3E%3Cpath d='M7 22 L13 15 L18 18 L25 9' fill='none' stroke='%238b9bff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<!--
+  공고 맞춤 한 장(2026-12-23 시안) — 요건 | 한 일과 숫자 | 근거 링크. 아직 어디에서도 잇지 않는다(본인 확인 전).
+  · brief.html?for=performance — 갈래는 assets/brief.js 의 ANGLES. 모르는 값 · 값 없음 = performance
+  · 문장과 숫자는 모두 assets/data.js 에서 읽는다. 여기에도 brief.js 에도 숫자를 적지 않는다
+  · 연락처 제외판 — 메일 · 전화를 그리지 않고, 포트폴리오 링크는 모두 ./?share 로
+  · 인쇄 = 라이트 · A4 한 장
+-->
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .bf { max-width: 1040px; margin: 0 auto; padding: 22px 20px 8px; }
+  .bf-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px 28px; flex-wrap: wrap; padding-bottom: 18px; border-bottom: 2px solid var(--ink); }
+  .bf-id { flex: 1 1 440px; min-width: 0; }
+  .bf-who { margin: 0 0 8px; font-size: 14px; color: var(--ink-2); display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+  .bf-who b { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+  .bf-top h1 { margin: 0; font-size: clamp(22px, 2.6vw, 30px); line-height: 1.32; letter-spacing: -0.03em; font-weight: 800; text-wrap: balance; }
+  .bf-top h1 em { font-style: normal; color: var(--accent-ink); }
+  .bf-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .bf-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 0 16px; border-radius: 10px; font-size: 14.5px; font-weight: 700; text-decoration: none; white-space: nowrap; border: 1px solid var(--rule-2); background: var(--surface); color: var(--ink); }
+  .bf-btn.main { background: var(--accent); border-color: transparent; color: #fff; }
+  @media (hover: hover) { .bf-btn:hover { border-color: var(--accent); } .bf-btn.main:hover { filter: brightness(1.08); } }
+  :root[data-theme="dark"] .bf-btn.main { color: #0a1019; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bf-btn.main { color: #0a1019; } }
+
+  .bf-cols, .bf-row { display: grid; grid-template-columns: 178px minmax(0, 1fr) 176px; gap: 0 24px; }
+  .bf-cols { padding: 12px 0 8px; font-size: 12.5px; font-weight: 700; color: var(--ink-3); }
+  .bf-rows { list-style: none; margin: 0; padding: 0; }
+  .bf-row { padding: 16px 0; border-top: 1px solid var(--rule); align-items: start; }
+  .bf-req h2 { margin: 0 0 4px; font-size: 16.5px; line-height: 1.38; font-weight: 800; letter-spacing: -0.02em; }
+  .bf-req p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink-3); }
+  .bf-say { margin: 0; padding: 0; list-style: none; font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+  .bf-say li + li { margin-top: 3px; }
+  .bf-say b, .bf-say strong { color: var(--ink); font-weight: 700; }
+  .bf-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 18px; margin: 0; }
+  .bf-nums + .bf-say { margin-top: 10px; }
+  .bf-n { display: flex; flex-direction: column; min-width: 0; }
+  .bf-n dt { font-size: 12.5px; line-height: 1.4; font-weight: 600; color: var(--ink-2); }
+  .bf-n dt b { color: var(--ink); font-weight: 800; white-space: nowrap; margin-left: 2px; }
+  #brief .bf-n dd { margin: 0; text-wrap: balance; }
+  .bf-n .v { order: -1; font-family: var(--f-num); font-stretch: 88%; font-size: 24px; line-height: 1.18; font-weight: 600; letter-spacing: -0.01em; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+  .bf-n .v .from { font-size: .72em; font-weight: 500; color: var(--ink-3); }
+  .bf-n .v small { font-size: .62em; font-weight: 500; }
+  .bf-n .s { font-size: 12px; line-height: 1.45; color: var(--ink-3); }
+  .bf-n .s b { color: var(--ink-2); font-weight: 700; }
+  .bf-ev { list-style: none; margin: 0; padding: 0; font-size: 13.5px; line-height: 1.42; }
+  .bf-ev a { display: block; padding: 4px 0; font-weight: 600; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+  .bf-ev a:hover { text-decoration-color: currentColor; }
+
+  .bf-more { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 36px; margin-top: 4px; padding: 16px 0 18px; border-top: 2px solid var(--ink); }
+  .bf-more h2 { margin: 0 0 6px; font-size: 14px; font-weight: 800; }
+  .bf-more dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 14px; font-size: 13px; line-height: 1.5; }
+  .bf-more dt { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .bf-more dd { margin: 0; color: var(--ink-2); }
+  .bf-more dd b { color: var(--ink); font-weight: 700; }
+  .bf-note { font-size: 12px; line-height: 1.55; color: var(--ink-3); }
+  .bf-foot.foot { padding-block: 14px 40px; }
+  .bf-foot.foot .shell { display: block; max-width: 1040px; padding-inline: 20px; }
+  .bf-foot.foot p { max-width: none; }
+
+  @media screen and (max-width: 760px) {
+    #brief .bf-rows .bf-say li { text-wrap: pretty; }
+    .bf { padding: 16px 16px 4px; }
+    .bf-acts { width: 100%; } .bf-btn { flex: 1 1 0; padding: 0 10px; }
+    .bf-cols { display: none; }
+    .bf-row { grid-template-columns: minmax(0, 1fr); gap: 11px; padding: 20px 0; }
+    .bf-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+    .bf-ev { display: flex; flex-wrap: wrap; gap: 0 16px; }
+    .bf-ev a { padding: 6px 0; }
+    .bf-more { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+    .bf-foot.foot .shell { padding-inline: 16px; }
+  }
+
+  @media print {
+    #brief .bf-rows .bf-say li { text-wrap: pretty; }   /* style.css 의 목록 balance 는 넓은 칸을 반만 써서 종이에서 줄 수가 는다 */
+    html, body { background: #fff; }
+    .bf { max-width: none; padding: 0; }
+    .bf-acts { display: none; }
+    .bf-top { padding-bottom: 9px; }
+    .bf-id { flex-basis: 100%; }
+    .bf-who { font-size: 11.5px; margin-bottom: 4px; } .bf-who b { font-size: 15px; }
+    .bf-top h1 { font-size: 20px; line-height: 1.3; }
+    .bf-top h1 br { display: none; }
+    .bf-cols, .bf-row { grid-template-columns: 116px minmax(0, 1fr) 112px; gap: 0 14px; }
+    .bf-cols { padding: 7px 0 5px; font-size: 10.5px; }
+    .bf-row { padding: 7px 0; break-inside: avoid; }
+    .bf-req h2 { font-size: 13px; margin-bottom: 2px; } .bf-req p { font-size: 10.5px; line-height: 1.42; }
+    .bf-nums { gap: 4px 10px; } .bf-nums + .bf-say { margin-top: 3px; }
+    .bf-n .v { font-size: 17px; } .bf-n dt { font-size: 10.3px; line-height: 1.32; } .bf-n .s { font-size: 9.6px; line-height: 1.34; }
+    .bf-say { font-size: 11px; line-height: 1.44; } .bf-say li + li { margin-top: 1px; }
+    .bf-ev { font-size: 10.5px; line-height: 1.34; } .bf-ev a { padding: 0 0 3px; color: var(--accent-ink) !important; }
+    .bf-more { padding: 8px 0 6px; margin-top: 0; gap: 4px 24px; break-inside: avoid; }
+    .bf-more h2 { font-size: 12px; margin-bottom: 3px; } .bf-more dl { font-size: 10.5px; line-height: 1.42; gap: 1px 10px; }
+    .bf-note { font-size: 9.5px; line-height: 1.42; }
+    .bf-foot.foot { padding-block: 5px 0; } .bf-foot.foot .shell { max-width: none; padding: 0; } .bf-foot.foot p { margin: 0 0 1px; }
+  }
+</style>
+<script>
+  /* 테마 — 본판 · 이력서 보기와 같은 저장값(psj-theme · psj-dim), 없으면 다크 */
+  (function () { var h = document.documentElement, t = null, d = null;
+    try { t = localStorage.getItem('psj-theme'); d = localStorage.getItem('psj-dim'); } catch (e) {}
+    if (t !== 'light' && t !== 'system') t = 'dark';
+    if (t !== 'system') h.setAttribute('data-theme', t);
+    if (d === '0' || d === '2' || d === '3') h.setAttribute('data-dim', d); else d = '1';
+    var pc = ['#05080d', '#0a1019', '#131b27', '#1b2431'][+d], ms = document.querySelectorAll('meta[name="theme-color"]');
+    for (var i = 0; i < ms.length; i++) { var dk = /dark/.test(ms[i].media); ms[i].content = t === 'light' ? '#f3f5f9' : (t === 'dark' || dk) ? pc : ms[i].content; }
+  })();
+</script>
+</head>
+<body>
+<main class="bf" id="brief">
+  <noscript><p>이 장은 자바스크립트로 그립니다. <a href="./?share">포트폴리오 요약 보기</a></p></noscript>
+</main>
+<footer class="foot bf-foot"><div class="shell bf-note" id="briefFoot"></div></footer>
+<script src="assets/data.js"></script>
+<script src="assets/brief.js"></script>
+<script src="assets/track.js"></script>
+</body>
+</html>
