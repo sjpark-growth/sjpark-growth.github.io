@@ -236,7 +236,7 @@
     $('#contact-lede').textContent = SHARE ? `${P.role} · ${P.career}. 연락은 담당자를 통해 부탁드립니다.`   /* 원래 문장보다 길면 요약 PDF 끝에 빈 장이 생겼다(7 → 8장, 11-23) */
       : `${P.role} · ${P.career}. 편하게 연락 주세요 — 메일이 가장 빠릅니다.`;
     const fl = $('#footLine');
-    if (fl) fl.innerHTML = `© ${P.name} · 2026` + (SHARE ? '' : `<span class="fsep">/</span><a href="mailto:${P.email}">${P.email}</a><span class="fsep">/</span><a href="tel:${P.phone.replace(/-/g, '')}">${P.phone}</a>`) +
+    if (fl) fl.innerHTML = `© ${P.name} · ${new Date().getFullYear()}` + (SHARE ? '' : `<span class="fsep">/</span><a href="mailto:${P.email}">${P.email}</a><span class="fsep">/</span><a href="tel:${P.phone.replace(/-/g, '')}">${P.phone}</a>`) +
       `<span class="foot-cv"><span class="fsep">/</span><a href="${shareQ('resume-pdf.html')}" target="_blank" rel="noopener nofollow" title="이력서 PDF — 새 창에서 보고 내려받기">이력서 PDF</a></span>`;   /* (11-22) 가린판 이력서(회사명 가림 · 연락처 제외) — GNB 아래 줄(topics.js tm-copy)과 같은 곳. (11-22 둘째, 본인 「클릭 시 새 페이지에서 보이게 하고 거기서 다운로드」) 바로 받지 않고 보기 페이지 resume-pdf.html 을 새 창으로 */
     // EN · 이력서 보기로 가는 링크(상단 EN · 첫 화면 .hk-cv · 장 넘김 GNB 아래 줄 topics.js tm-copy 포함)에 ?share 를 붙이거나 뗀다 — 그 페이지들도 같은 표시로 연락처를 숨긴다
     $$('a[href^="en.html"], a[href^="resume-pdf.html"]').forEach(a => {
@@ -916,12 +916,12 @@
         { id: 'rev', name: '월 전환매출', color: 'var(--accent)', values: S.index.revenue, emph: true },
         { id: 'spend', name: '월 광고비', color: 'var(--ink-3)', values: S.index.spend },
       ], dec: 0, suffix: '',
-      caption: '입사 전 월평균을 <b>100</b>으로 두면 26년 7–8월은 <b>광고비 188 · 전환매출 218</b> — 광고비를 1.9배 늘리는 동안 매출은 <b>2.2배</b>가 됐습니다. 25년 9월부터는 매달 <b>광고비 1원당 전환매출이 입사 전(9.6원)보다 높습니다</b>.',
-      cmp: { cols: [['월 광고비', p => p.index.spend], ['월 전환매출', p => p.index.revenue]], dec: 0, suffix: '', note: '지수 · 입사 전 6개월 월평균 = 100', deltaCol: 1 } },
+      caption: '입사 전 월평균을 <b>100</b>으로 두면 26년 7–8월은 <b>광고비 188 · 전환매출 218</b> — 광고비를 1.9배로 늘리는 동안 전환매출은 <b>2.2배</b>가 됐습니다. 25년 9월부터는 매달 <b>광고비 1원당 전환매출이 입사 전(9.6원)보다 높습니다</b>.',
+      cmp: { cols: [['월 광고비', p => p.index.spend], ['월 전환매출', p => p.index.revenue]], dec: 0, suffix: '', note: '지수 · 입사 전 6개월 월평균 = 100 · 표는 하루 평균 기준(차트는 월 합계)', deltaCol: 1 } },
     { id: 'roas', label: '통합 ROAS', title: '통합 ROAS', unit: '9개 매체 · 광고비 가중 · 순수 ROAS %',
       type: 'line', min: 700, max: 1700, ref: { v: P.B.roas.total, label: `입사 전 6개월 ${nf(P.B.roas.total, 0)}%` }, dec: 0, suffix: '%',
       series: [{ id: 'total', name: '통합 ROAS', color: 'var(--accent)', values: S.roas.total, emph: true }],
-      caption: '진단 구간(25.7–8)의 저점을 지난 뒤 <b>25년 9월부터 14개월 연속 입사 전 6개월 평균(962%) 위</b>. 26년 1월 1,556%로 최고치를 찍었고, 월 광고비를 입사 전의 1.9배로 늘린 확장 구간에서도 1,090% 이상을 지켰습니다.',
+      caption: '진단 구간(25.7–8)의 저점을 지난 뒤 <b>25년 9월부터 14개월 연속 입사 전 6개월 평균(962%) 위</b>. 26년 1월 1,556%로 최고치를 찍었고, 월 광고비를 입사 전의 최대 1.9배로 늘린 확장 구간에서도 1,090% 이상을 지켰습니다.',
       cmp: { cols: [['ROAS', p => p.roas.total]], dec: 0, suffix: '%', note: '순수 ROAS · 광고비 가중', deltaCol: 0, deltaUnit: '%p' } },
     { id: 'channel', label: '채널별 ROAS', title: '주력 채널 ROAS', unit: '순수 ROAS %',
       type: 'line', min: 0, max: 2300, dec: 0, suffix: '%',
@@ -963,8 +963,8 @@
         { id: 'spend', name: '월 광고비 (지수)', color: 'var(--ink-3)', values: S.index.spend },
         { id: 'roas', name: '통합 ROAS (%)', color: 'var(--accent)', values: S.roas.total, emph: true },
       ],
-      caption: '점 하나가 한 달입니다. 위로 갈수록 ROAS 가 높고, 오른쪽으로 갈수록 광고비를 많이 쓴 달입니다. 진단 구간(25.7–8)은 ROAS <b>888~923%</b>였고, 월 광고비를 입사 전의 1.9배로 늘린 확장 구간에서도 <b>1,090% 이상</b>을 지켰습니다. 비슷한 광고비 수준의 달끼리 위아래로 비교해 보세요.',
-      cmp: { cols: [['월 광고비(지수)', p => p.index.spend], ['통합 ROAS', p => p.roas.total]], dec: 0, suffix: '', note: '광고비 = 지수(입사 전 6개월 월평균 = 100) · ROAS = 순수 ROAS % · 광고비 가중', deltaCol: 1, deltaUnit: '%p' } },
+      caption: '점 하나가 한 달입니다. 위로 갈수록 ROAS 가 높고, 오른쪽으로 갈수록 광고비를 많이 쓴 달입니다. 진단 구간(25.7–8)은 ROAS <b>888~923%</b>였고, 월 광고비를 입사 전의 최대 1.9배로 늘린 확장 구간에서도 <b>1,090% 이상</b>을 지켰습니다. 비슷한 광고비 수준의 달끼리 위아래로 비교해 보세요.',
+      cmp: { cols: [['월 광고비(지수)', p => p.index.spend], ['통합 ROAS', p => p.roas.total]], dec: 0, suffix: '', note: '광고비 = 지수(입사 전 6개월 월평균 = 100) · ROAS = 순수 ROAS % · 광고비 가중 · 표의 광고비는 하루 평균 기준(차트는 월 합계)', deltaCol: 1, deltaUnit: '%p' } },
   ];
   let curView = 'amount', showLabels = false;
 
@@ -1091,7 +1091,7 @@
       s('path', { d: pathD(pts.slice(0, tenureIdx + 1)), style: 'fill:none;stroke:var(--before);stroke-width:2;stroke-linejoin:round' }, marks);
       progLine(gr, pts, tenureIdx, 'var(--accent)', 2.2, 5);
       txt(marks, X(lastIdx) + 10, Yr(rev[lastIdx]) + 4, `${nf(rev[lastIdx], 0)}`, 'dlab', 'start');
-      if (!narrow) txt(marks, X(lastIdx) + 10, Yr(rev[lastIdx]) + 20, `${+S.months[lastIdx].slice(5)}월 월 환산`, 'plabel', 'start', 'font-weight:500;fill:var(--ink-3)');
+      if (!narrow) txt(marks, X(lastIdx) + 10, Yr(rev[lastIdx]) + 20, S.partialLast ? `${+S.months[lastIdx].slice(5)}월 월 환산` : mLabel(S.months[lastIdx]), 'plabel', 'start', 'font-weight:500;fill:var(--ink-3)');
       txt(marks, X(lastIdx) + 10, Ys(sp[lastIdx]) + 4, `${nf(sp[lastIdx], 0)}`, 'dlab', 'start');
       v.series.forEach(sr => { sr._dots = sr.values.map((val, i) => s('circle', { cx: X(i), cy: sr.id === 'rev' ? Yr(val) : Ys(val), r: 0, style: `fill:${sr.color};stroke:var(--surface);stroke-width:2;pointer-events:none` }, marks)); dots.push(sr); });
     } else if (v.type === 'stack') {
@@ -1867,6 +1867,7 @@
   /* ------------------------------------------------------------ 기간 자동 계산
      "입사 후 N개월" · "N년 N개월" 을 손으로 고치지 않도록 오늘 날짜로 채운다.
      · 근속 = 입사월로부터 지난 개월(경과)
+     · 성과 기간(span) = 입사월부터 데이터 마지막 달까지(양 끝 포함) — 오늘 날짜와 상관없음(2026-12-23, 성과 추이 제목)
      · 총 경력 = jobs 의 각 구간을 시작월·종료월 포함으로 더한 값 (experience 는 제외) */
   function ym2n(s) { if (!s) return null; const m = String(s).match(/([0-9]{4})[^0-9]([0-9]{1,2})/); return m ? (+m[1]) * 12 + (+m[2]) : null; }
   function fmtMonths(m) { const y = Math.floor(m / 12), r = m % 12; return r ? y + '년 ' + r + '개월' : y + '년'; }
@@ -1880,7 +1881,7 @@
       const t = j.now || !j.to ? today : ym2n(j.to);
       if (t != null && t >= f) total += t - f + 1;
     });
-    const txt = { tenure: tenure + '개월', career: fmtMonths(total) };
+    const txt = { tenure: tenure + '개월', span: (S.months.length - tenureIdx) + '개월', career: fmtMonths(total) };
     document.querySelectorAll('[data-auto]').forEach(el => { const v = txt[el.dataset.auto]; if (v) el.textContent = v; });
     if (total) R.profile.career = '경력 ' + txt.career;
   }

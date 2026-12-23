@@ -46,6 +46,7 @@ function clean(s) {
 const arr = (x) => (Array.isArray(x) ? x.filter((v) => v != null) : []);   // 빈 칸 · null 건너뜀
 const plain = (s) => clean(s).replace(/<[^>]*>/g, '');
 const join = (arr, sep = ' · ') => arr.filter((x) => x != null && String(x).trim() !== '').join(sep);
+const before = (x) => (x.from ? plain(x.from) + (/^[\d.,]+$/.test(plain(x.from)) && plain(x.u) === '%' ? '%' : '') + ' → ' : '');   // 「962」 → 「962% → 」(「30.8억」은 그대로 · %p · 건 은 안 붙임)
 const paren = (s) => (s ? ` (${s})` : '');
 
 function build(R) {
@@ -73,9 +74,8 @@ function build(R) {
       list(arr(L.read).map(clean));
     }
     list(arr(RS.cards).map((c) => {
-      const from = c.from ? plain(c.from) + (/^[\d.,]+$/.test(plain(c.from)) && plain(c.u) === '%' ? '%' : '') : '';   // 「962」 → 「962%」(「30.8억」은 그대로 · %p · 건 은 안 붙임)
-      const val = (from ? `${from} → ` : '') + `<b>${plain(c.v)}${plain(c.u)}</b>`;
-      return `${plain(c.k)}: ${val}${c.d ? ` · ${plain(c.d)}` : ''}${paren(plain(c.s))}`;
+      const val = before(c) + `<b>${plain(c.v)}${plain(c.u)}</b>`;
+      return `${plain(c.k)}: ${val}${paren(join([plain(c.d), plain(c.s)]))}`;
     }));
     if (L && L.note) out.push(`<p>${clean(L.note)}</p>`);
     if (arr(RS.prev).length) {
@@ -87,8 +87,10 @@ function build(R) {
   out.push('<h3>주요 업무</h3>');
   list(arr(R.projects).map((p) => {
     const meta = join([...arr(p.meta).map(plain), p.pill && p.pill.t ? plain(p.pill.t) : '']);
-    const facts = arr(p.facts).map((f) => `${plain(f.k)} ${plain(f.v)}${plain(f.u)}${paren(plain(f.s))}`);
-    return `<b>${plain(p.title)}</b>${paren(meta)} — ${clean(p.hook)}${facts.length ? ` 숫자: ${facts.join(' · ')}` : ''}`;
+    /* (2026-12-23) 개선 전 값 · 개선 폭도 찍는다(「개선 폭을 늘 함께」) · 어떻게 했는지(how)는 안쪽 목록으로 */
+    const facts = arr(p.facts).map((f) => `${plain(f.k)} ${before(f)}${plain(f.v)}${plain(f.u)}${paren(join([plain(f.d), plain(f.s)]))}`);
+    const how = arr(p.how).map(clean).filter(Boolean);
+    return `<b>${plain(p.title)}</b>${paren(meta)} — ${clean(p.hook)}${facts.length ? ` 숫자: ${facts.join(' · ')}` : ''}${how.length ? `\n<ul>\n${how.map((h) => `  <li>${h}</li>`).join('\n')}\n</ul>` : ''}`;
   }));
 
   const MD = R.moreDash;
