@@ -58,7 +58,8 @@
     h.classList.add('booting'); setTimeout(off, 3000); addEventListener('error', off); })();
 </script>
 <!-- (2026-12-13) 자바스크립트가 꺼진 브라우저에서만 본문 앞 글 요약(#nojs — tools/static-summary.js 가 data.js 에서 찍음)을 보인다. 켜진 브라우저 · 인쇄에서는 style.css 가 숨김 -->
-<noscript><style>#nojs { display: block !important; }</style></noscript>
+<!-- (2026-12-23) 꺼졌을 때 빈 뼈대(본문 · 띠배너)와 눌러도 반응 없는 메뉴 · 단추도 숨긴다 — 요약 · EN · PDF 링크 · 바닥글만 -->
+<noscript><style>#nojs { display: block !important; } main, .ticker, .skip, .mast nav, .mast .tools button { display: none !important; }</style></noscript>
 </head>
 <body>
 <!-- (2026-11-26) 키보드로 들어오면 첫 Tab 에 보이는 「본문 바로가기」 — 상단 메뉴를 건너뛴다. 주소(#)는 바꾸지 않는다(app.js wireSkip — 장 넘김 · 방문 분석이 #영문 주소를 읽어서) -->

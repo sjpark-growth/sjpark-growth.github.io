@@ -3344,3 +3344,51 @@ main > section:focus { outline: none; }
 @media (pointer: coarse) { .lightbox .lb-x kbd { display: none; } }
 @media screen and (max-width: 600px) { #contact2 > .chip.copy.shown { grid-column: 1 / -1; } }
 @media print { .sr-live { display: none !important; } }
+
+/* ============================================================ 화면 다듬기 묶음 (2026-12-23 전체 점검)
+   모두 화면에만 — 인쇄 · PDF 장 수 그대로. 스크롤판에만 거는 것은 html:not(.tabmode) (장 넘김은 --mast-h 가 세로 막대 높이라 꼭 뺀다) */
+@media screen {
+  /* ① # 링크로 닿은 카드가 상단 바 + 절 제목 띠(12-14 .sec-stick 약 35px) 밑에 숨지 않게. 등장 전(.reveal — 26px 아래) 위치로 재는 만큼 더 */
+  html:not(.tabmode) :is(.proj, .xd)[id] { scroll-margin-top: calc(var(--mast-h, 64px) + 46px); }
+  html:not(.tabmode) :is(.proj, .xd)[id].reveal:not(.reveal-in) { scroll-margin-top: calc(var(--mast-h, 64px) + 72px); }
+  /* ② Shift+Tab 으로 거슬러 올라갈 때 초점이 상단 바 · 제목 띠 뒤로 가지 않게(WCAG 2.4.11). tabindex −1 은 # 도착점 임시 초점이라 뺀다 */
+  html:not(.tabmode) main :is(a, button, input, [tabindex="0"]) { scroll-margin-block: calc(var(--mast-h, 64px) + 48px) 16px; }
+  /* ③ 연락처 가리기 알림 — 닫기 × 가 둘째 줄로 떨어지지 않게. 복사가 막혀 주소를 글자로 보일 때만 줄바꿈 */
+  .sv-toast { flex-wrap: nowrap; }
+  .sv-toast p { flex: 1 1 auto; min-width: 0; }
+  .sv-toast button { flex: none; }
+  .sv-toast:has(code) { flex-wrap: wrap; }
+}
+/* ④ 휴대폰(한 칸) — 제목 띠는 제목만(꼬리표가 폭을 다 써 「매…」로 잘렸다) · 경력 카드는 성과 먼저(두 칸으로 놓이는 폭은 「성과는 오른쪽」 그대로) */
+@media screen and (max-width: 600px) {
+  .sec-stick .ss-tag { display: none; }
+  #jobs .groups > .g-result { order: -1; }
+}
+/* ⑤ 원칙 근거 링크의 「→」 가 혼자 한 줄을 차지하지 않게 */
+@media screen and (max-width: 860px) {
+  .belief a.bev { display: inline-block; }
+  .belief a.bev::before { margin-right: 6px; }
+}
+/* ⑥ 601~1100px 첫 화면 — 핵심 성과 → 「핵심 과업」 제목 → 과업 카드(제목과 카드가 떨어져 있었다 · 600px 이하와 같은 순서) */
+@media screen and (min-width: 601px) and (max-width: 1100px) {
+  .hero-r .hkey { order: 0; }
+  .hero-r .mb-h { order: 1; margin-top: 10px; }
+}
+/* ⑦ 모션 영상 배지 — 오른쪽 위에서 장면 숫자(「N개월 연속」)를 덮던 것 → 휴대폰과 같은 오른쪽 아래 */
+@media screen and (min-width: 601px) { .player .badge { top: auto; bottom: 10px; } }
+/* ⑧ 기타 대시보드 카드 — 그림을 제목과 같은 높이에서 시작 */
+@media screen and (min-width: 861px) { html:not(.tabmode) .xd.xd-full { align-items: start; } }
+/* ⑨ 오른쪽 목차 레일 — 본문 여백이 좁은 폭에서는 절이 바뀔 때 저절로 뜨는 이름만 끔(점 · 마우스 · 키보드 이름은 그대로) */
+@media screen and (max-width: 1179px) { .rail.flash:not(:hover):not(:focus-within) a[aria-current="true"] .rl { opacity: 0; } }
+/* ⑩ 두 칸 배치 끝의 넓은 카드가 짝수째면 보통 카드로 — 아홉째 옆 반 칸이 비던 것(홀수가 되면 저절로 넓은 카드) */
+@media screen and (min-width: 921px) {
+  html:not(.tabmode) .projects .proj.wide:last-child:nth-child(even) { grid-column: auto; display: flex; flex-direction: column; }
+}
+/* ⑪ 숫자 칸이 2 + 1 로 꺾이는 폭 — 셋째 칸이 줄을 채우게(회색 빈칸) */
+@media screen and (min-width: 921px) and (max-width: 1100px) { .proj .facts li:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+/* ⑫ 윈도 고대비 — 배경색으로만 그린 막대와 고른 단추 표시 되살리기, 글자 뒤 빛은 끔 */
+@media (forced-colors: active) {
+  .rs-bar i, .rs-itrack i, .rs-mini i, .rp-track i { forced-color-adjust: none; }
+  .fx-stage, .fx-spot, .fx-spot-stage { display: none; }
+  button[aria-pressed="true"], .mast nav a[aria-current="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+}
