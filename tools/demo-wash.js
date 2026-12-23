@@ -18,6 +18,8 @@
  *  5. 본문 파일(대응표의 site — 모션 영상 · data.js · index · en)도 같은 대응표로 본다. 낱말 하나로 떨어진 품목명은
  *     데모와 같은 코드로 바꾸고, 조사가 붙어 자동으로 못 바꾼 것은 줄 번호를 알려 주며 실패한다.
  *
+ *  6. (2026-12-23) 데모 보정 묶음 — doctype · lang, 화면 글 치환(FIX), 보조 글자색, 보정 CSS · 공유판 이어 가기 · 포트폴리오 링크(psj-kit · psj-back).
+ *
  * 대응표(tools/demo-wash.json)에는 실명을 적지 않는다. 실명은 해시로만 남고 코드만 평문이다 — 이 저장소는 공개라서.
  * 같은 입력이면 늘 같은 결과(멱등)라서 두 번 돌려도 바뀌지 않는다.
  */
@@ -279,9 +281,112 @@ function addNotice(src) {
   return src;
 }
 
+/* 문서 머리(2026-12-23) — doctype 이 없으면 쿼크 모드, lang 이 없으면 화면 읽기가 한국어를 다른 언어로 읽는다. 있으면 그대로 */
+const DOCTYPE = '<!doctype html>';
+const hasDoctype = (src) => /^\s*(<!--[\s\S]*?-->\s*)*<!doctype html>/i.test(src.slice(0, 4096));
+function fixLang(src) {                                         // addNotice 뒤에 — <html> 이 없으면 출처 주석 바로 뒤에 넣는다
+  const m = /<html\b[^>]*>/i.exec(src.slice(0, 4096));
+  if (!m) { const at = src.indexOf(NOTICE_HEAD) + NOTICE_HEAD.length; return src.slice(0, at) + '<html lang="ko">' + src.slice(at); }
+  return /\slang\s*=/i.test(m[0]) ? src : src.slice(0, m.index) + '<html lang="ko"' + m[0].slice(5) + src.slice(m.index + m[0].length);
+}
+
+/* 화면 글 · 코드 치환(2026-12-23) — [이름, 바꿀 꼴(글자 · 정규식), 새 꼴]. 모두 한 줄(Windows 체크아웃의 CRLF 와 상관없게).
+   새 꼴이 이미 있으면 그대로. 둘 다 없으면 원본 코드가 바뀐 것이라 --check 가 실패하고, 덮어쓰기 · 훅은 알리기만 한다(주간 동기화의 커밋을 막지 않게).
+   넷째 칸이 있으면 「없어야 하는 꼴」 — 남으면 어디서나 실패, 바꿀 꼴이 없는 것은 괜찮다 */
+const FIX = {
+  'dashboard-demo.html': [
+    ['쇼핑 인사이트 단추 배지', '<span class="brl">쇼핑 인사이트</span><span class="inbadge">사내</span>', '<span class="brl">쇼핑 인사이트</span>', /<span class="inbadge">사내<\/span>/],
+    // 데모 자료는 고정 사본이라 「N일 전 자료」가 날마다 늘어난다 → 고정 자료라고 적는다(재고 신호판도 같게)
+    ['자료 경과일 판정', 'var stale = lag >= 2;', 'var stale = false;'],
+    ['자료 경과일 풍선', ': m[0] + " 실적까지 반영";', ': "데모는 " + m[0] + " 자료의 사본으로 고정되어 있습니다. 실제 화면은 경과일을 세어 늦으면 색으로 알립니다.";'],
+    ['자료 경과일 글자', 'if (stale) { f = document.createElement("span"); f.className = "fresh"; f.textContent = lag + "일 전 자료"; a.appendChild(f); }',
+      'f = document.createElement("span"); f.className = "fresh"; f.textContent = "데모 고정 자료"; a.appendChild(f);'],
+  ],
+  'stock-demo.html': [
+    ['자료 경과일 판정', 'const stale=lag>=8;', 'const stale=false;'],
+    ['자료 경과일 글자', 'el.textContent=lag<=0?"오늘 자료":lag+"일 전";', 'el.textContent="데모 고정 자료";'],
+    ['자료 경과일 풍선', ':"이 화면의 모든 수치는 "+WEEK.asof+" 마감재고 기준입니다(원본은 주 1회 화요일 갱신).";',
+      ':"데모는 "+WEEK.asof+" 마감재고의 사본으로 고정되어 있습니다. 실제 화면은 경과일을 세어 오래되면 색으로 알립니다.";'],
+  ],
+  'guide-demo.html': [
+    ['쇼핑 인사이트 배지', '쇼핑 인사이트 <span class="alias">사내</span></h3>', '쇼핑 인사이트</h3>', /<span class="alias">사내<\/span>/],
+    ['몰 자료 안내', /<p><b>몰에서 받은 자료<\/b> — [^<]*<\/p>/g, '<p><b>몰에서 받은 자료</b> — 실제 화면은 사내 전용이고, 이 데모는 우리 숫자와 이름을 바꾼 사본입니다.</p>'],
+  ],
+  'insight-demo.html': [
+    ['CPC 구간 설명', /낮은 상한 입찰이 맞는 방향(\([^"]*\))?\.";/g, '낮은 상한 입찰이 맞는 방향.";'],
+    ['요청 상자', 'if (document.getElementById("insReq")) return;', 'return;   /* 데모에는 요청 상자를 두지 않는다 */'],
+  ],
+};
+function fixText(name, src) {
+  for (const [, from, to] of FIX[name] || []) src = from instanceof RegExp ? src.replace(from, () => to) : src.split(from).join(to);
+  return src.replace(/(--ink-3:\s*)#7b8798\b/g, '$1#5f6b7c');    // 보조 글자색 — 흰 바탕 3.65 → 5.41:1. 선언만(그래프 선 · 기본값의 같은 색은 그대로)
+}
+function fixReport(name, out) {                                 // { left: 남으면 안 되는 꼴, miss: 원본이 바뀌어 못 찾은 것 }
+  const left = [], miss = [];
+  for (const [id, from, to, never] of FIX[name] || []) {
+    if (never) { if (never.test(out)) left.push(id); } else if (!out.includes(to)) miss.push(id);
+  }
+  if (!out.includes(KIT_OPEN)) miss.push('보정 묶음 자리');
+  if (BACK[name] && !out.includes('<psj-back')) miss.push('안내 띠(.demo-strip)');
+  return { left, miss };
+}
+
+/* 데모 보정 묶음 psj-kit(2026-12-23) — 안내 띠(.demo-strip) 바로 뒤에 CSS + 스크립트 한 줄. 모양을 바꾸면 옛 묶음을 지우고 새로 넣는다(두 번 돌려도 같음).
+   ① 공유판 이어 가기: 연락처 없는 판(?share)에서 연 데모는 다른 데모 · 포트폴리오로 갈 때도 ?share 를 붙인다. 판정 = 자기 주소 → 이 탭 sessionStorage → 넘어온 주소(referrer),
+      iframe(크게 보기) 안이면 부모 화면의 지금 상태. 링크 글자(HTML)는 그대로 두고 누르는 순간 붙인다 — 나중에 그려지는 링크도 잡힌다. ?share=0 이면 끈다
+   ② 포트폴리오 링크 <psj-back>: 따로 열었을 때만 보인다(iframe · 인쇄에서는 숨김). .demo-banner 안에 넣지 않는다 — 대시보드 영상판이 그 안의 마지막 글자를 바꾼다. 설명서에는 이미 링크가 있다
+   ③ 데모별 보정 CSS
+   글자에 주소(http) · 메일을 넣지 않는다(출처 표시와 같은 이유) */
+const KIT_OPEN = '<!-- psj-kit v1 -->', KIT_CLOSE = '<!-- /psj-kit -->';
+const BACK = {                                                  // [돌아갈 자리, 글자색] — 자리 = 본판 기타 대시보드 카드 · 대시보드 절
+  'dashboard-demo.html': ['dash', 'var(--ink-2,#3e4f63)'], 'briefing-demo.html': ['xd-briefing', 'var(--ink-2,#3e4f63)'],
+  'stock-demo.html': ['xd-stock', '#dbe2ea'], 'insight-demo.html': ['xd-insight', '#dbe2ea'], 'pmc-demo.html': ['xd-price', '#dbe2ea'],
+  'promo-demo.html': ['xd-promo', '#dbe2ea'], 'sa-demo.html': ['xd-sa', '#dbe2ea'],
+};
+const KIT_CSS = {
+  'dashboard-demo.html': '.vwm{bottom:30px!important}'          // 「임의 값」 배지와 저작권 표시가 겹치지 않게
+    + '.stamp .asof .fresh{color:var(--ink-2)!important;background:color-mix(in srgb,var(--ink-3) 18%,transparent)!important}',
+  'insight-demo.html': '@media (max-width:640px){#pane-cpprem .hgrid.mgrid{grid-template-columns:58px minmax(0,1fr) 52px}#pane-cpprem .mgrid .hrow,#pane-cpprem .mgrid .haxis,#pane-cpprem .mgrid .cols{grid-template-columns:repeat(var(--mn,13),minmax(0,1fr))}#pane-cpprem .mgrid .haxis{font-size:9px;letter-spacing:-.06em}#pane-cpprem .mgrid .haxis>*{white-space:nowrap}}',   // 달 히트맵이 390 폭을 5px 넘던 것
+  'sa-demo.html': '@media (max-width:600px){.hrow>.stamp{flex:1 1 100%;min-width:0;align-items:flex-start;text-align:left;border-left:0;padding-left:0}.stamp .asof,.stamp .upd{white-space:normal;flex-wrap:wrap}}',
+  'promo-demo.html': '[data-m5="v:pr"]::after,[data-m5="v:mt"]::after,.nav [data-v="pr"]::after,.nav [data-v="mt"]::after{content:"데모 비움";flex:none;margin-left:6px;font-size:11px;font-weight:500;color:#5f6b7c}',
+};
+const KIT_JS = '(function(){var D=document,W=window,R=/[?&]share(?:=([^&#]*))?(?=&|#|$)/,K="psj-share",top=W.self===W.top,o=R.exec(location.search);'
+  + 'function get(){try{return sessionStorage.getItem(K)==="1"}catch(e){return false}}'
+  + 'function ref(){try{var u=new URL(D.referrer),m=u.origin===location.origin&&R.exec(u.search);return !!m&&m[1]!=="0"}catch(e){return false}}'
+  + 'var on=o?o[1]!=="0":get()||ref();'
+  + 'if(top){try{if(on)sessionStorage.setItem(K,"1");else if(o)sessionStorage.removeItem(K)}catch(e){}'
+  + 'if(on){D.documentElement.classList.add("share-view");'
+  + 'if(!o)try{history.replaceState(history.state,"",location.pathname+(location.search?location.search+"&":"?")+"share"+location.hash)}catch(e){}}}'   // 새로고침 · 주소 복사 · 메뉴로 연 새 탭에서도 이어지게
+  + 'function now(){if(top)return on;try{return W.parent.document.documentElement.classList.contains("share-view")||get()}catch(e){return on}}'
+  + 'function fix(a){var h=a.getAttribute("href")||"",m=/^((?:\\.\\/)?(?:(?:index|en|resume-pdf|[a-z]+-demo)\\.html)?)(\\?[^#]*)?(#.*)?$/.exec(h);if(!m||!m[1])return;'
+  + 'var s=now(),q=m[2]||"";if(s&&!R.test(q)){a.setAttribute("href",m[1]+(q?q+"&share":"?share")+(m[3]||""));a.__psj=1}'
+  + 'else if(!s&&a.__psj){a.setAttribute("href",m[1]+q.replace(/[?&]share$/,"")+(m[3]||""));a.__psj=0}}'
+  + '["pointerdown","click","auxclick","contextmenu","focusin"].forEach(function(t){D.addEventListener(t,function(e){var a=e.target&&e.target.closest&&e.target.closest("a[href]");if(a)fix(a)},true)});'
+  + 'var b=D.querySelector("psj-back");if(b&&top){b.hidden=false;b.parentNode.classList.add("psj-on");fix(b.firstChild)}})();';
+function kitFor(name) {
+  const back = BACK[name];
+  const css = (back ? '.demo-strip.psj-on{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px}.demo-strip.psj-on>[role=note]{flex:1 1 480px;min-width:0}'
+    + 'psj-back[hidden]{display:none}psj-back{display:block;flex:none;margin:-3px 0 -3px auto}'
+    + `.demo-strip psj-back>a{display:inline-block;padding:3px 2px;color:${back[1]};font-size:12.5px;font-weight:600;line-height:1.5;white-space:nowrap;text-decoration:none;border:0}`
+    + '.demo-strip psj-back>a:hover{text-decoration:underline;text-underline-offset:3px}.demo-strip psj-back>a:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:3px}'
+    + '@media print{psj-back{display:none!important}}' : '') + (KIT_CSS[name] || '');
+  return KIT_OPEN + (css ? '<style>' + css + '</style>' : '') + '<script>' + KIT_JS + '</script>' + KIT_CLOSE;
+}
+const STRIP = /<div class="demo-strip"[^>]*><div\b[^>]*>(?:(?!<\/?div\b)[\s\S])*<\/div>/;
+function addKit(name, src) {
+  const kit = kitFor(name), back = BACK[name] ? `<psj-back hidden><a href="index.html#${BACK[name][0]}">← 박성준 포트폴리오</a></psj-back>` : '';
+  src = src.replace(/<!-- psj-kit [^>]*-->[\s\S]*?<!-- \/psj-kit -->/g, '').replace(/<psj-back\b[^>]*>[\s\S]*?<\/psj-back>/g, '');
+  const m = STRIP.exec(src);
+  if (m) { const at = m.index + m[0].length, end = src.indexOf('</div>', at) + 6; return src.slice(0, at) + back + src.slice(at, end) + kit + src.slice(end); }
+  const at = src.search(/<\/body>\s*(<\/html>\s*)?$/i);          // 안내 띠가 없으면 공유판 이어 가기만 맨 끝에
+  return at >= 0 ? src.slice(0, at) + kit + src.slice(at) : src.replace(/\s*$/, '') + kit + '\n';
+}
+
 function washFile(name, src) {
   const f = conf.files[name] || {};
-  let out = addTrack(addNotice(f.head ? fixHead(src) : src));
+  if (f.head) src = fixHead(src);
+  else if (!hasDoctype(src)) src = DOCTYPE + src;
+  let out = addKit(name, fixText(name, fixLang(addTrack(addNotice(src)))));
   const bl = blocks(out).sort((a, b) => b.start - a.start);
   for (const b of bl) {
     const B = { [b.name]: JSON.parse(JSON.stringify(b.value)) };
@@ -429,13 +534,17 @@ function main() {
       }
     } else {
       const left = residue(out);
+      const fx = fixReport(n, out);
+      if (fx.left.length) { console.error(`✗ ${n}: 데모에 두지 않는 글이 남음(${fx.left.join(' · ')}) — tools/demo-wash.js 의 FIX 를 고친다`); bad = 1; }
+      if (fx.miss.length) { console.error(`${check ? '✗' : '△'} ${n}: 원본 코드가 바뀌어 보정할 자리를 못 찾음(${fx.miss.join(' · ')}) — tools/demo-wash.js 의 FIX · psj-kit 을 고친다`); if (check) bad = 1; }
       if (left.size) { console.error(`✗ ${n}: 가린 뒤에도 실명 의심 ${[...left.values()].reduce((a, b) => a + b, 0)}곳 (해시 ${[...left.keys()].slice(0, 5).join(', ')}…)`); bad = 1; }
     }
     if (out === srcs[n]) { console.log(`✓ ${n}: 가릴 것 없음`); continue; }
     if (check) {
       const noTrack = !isSite && !srcs[n].includes(TRACK_TAG);
       const noNotice = !isSite && !(srcs[n].includes(NOTICE_HEAD) && srcs[n].includes(NOTICE_TAG));
-      console.error(`✗ ${n}: ${noTrack ? '방문 분석 태그(track.js)가 없음 · ' : ''}${noNotice ? '출처 표시(psj-notice)가 없거나 옛 판 · ' : ''}가리지 않은 것이 있음 — node tools/demo-wash.js 로 고친다`); bad = 1; continue;
+      const noKit = !isSite && srcs[n] !== addKit(n, srcs[n]);
+      console.error(`✗ ${n}: ${noKit ? '데모 보정 묶음(psj-kit)이 없거나 옛 판 · ' : ''}${noTrack ? '방문 분석 태그(track.js)가 없음 · ' : ''}${noNotice ? '출처 표시(psj-notice)가 없거나 옛 판 · ' : ''}가리지 않은 것이 있음 — node tools/demo-wash.js 로 고친다`); bad = 1; continue;
     }
     fs.writeFileSync(path.join(ROOT, n), out); written.push(n);
     console.log(`✓ ${n}: 가림 (${srcs[n].length} → ${out.length} 글자)`);
