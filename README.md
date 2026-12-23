@@ -1,48 +1,83 @@
 # Growth Report 2026 — 포트폴리오
 
-그로스 마케터의 웹 포트폴리오입니다. 외부 요청 없이 동작하는 정적 사이트(HTML · CSS · JS)입니다.
+그로스 마케터의 웹 포트폴리오입니다. 빌드 과정이 없는 정적 사이트(HTML · CSS · JS)로, `index.html` 을 더블클릭하면 그대로 열립니다.
+외부 라이브러리 · 웹폰트를 받지 않습니다. 예외는 방문 분석(`assets/track.js`) 하나이고, 공개 주소에서만 켜집니다.
+
+- 사이트: <https://sjpark-growth.github.io>
+- 기본 보기는 **한 페이지 스크롤**입니다(2026-11-23 부터). 상단 「장으로 보기」를 누르면 한 장씩 넘기는 보기로 그 자리에서 바뀝니다.
+- 검색엔진에는 노출되지 않도록 페이지마다 `noindex` 가 있습니다.
 
 ## 폴더 구성
 
+### 페이지
+
 | 경로 | 내용 |
 |---|---|
-| `index.html` | 페이지 뼈대 |
-| `en.html` | 영문 한 장 요약 — 외국계 지원용, 본판과 같은 스타일 토큰을 쓰고 내용은 직접 적는다 |
-| `assets/data.js` | **모든 문구·수치** — 이력서를 고칠 때는 보통 이 파일만 바꿉니다 |
-| `assets/series.js` | 성과 차트용 월별 시계열 (비율·지수 — 절대 금액 없음). 대시보드 월별 데이터에서 자동 생성, 손으로 고치지 않음 |
-| `assets/app.js` · `assets/style.css` · `assets/motion.js` | 화면 구성 · 디자인 · 모션 영상 |
-| `assets/topics.js` · `assets/topics.css` · `assets/paged.css` · `assets/paged-guide.js` · `assets/mode-toggle.js` | 장 넘김(페이지네이션) — 기본 보기. 휠 · 방향키 · 드래그 · 스와이프로 한 장씩 넘기고, 처음 보는 사람에게 넘기는 법을 안내한다. 상단 「스크롤로 보기」로 한 페이지 보기 |
-| `dashboard-demo.html` · `briefing-demo.html` · `stock-demo.html` | 데모 3종 — 퍼포먼스 대시보드 · 브리핑룸 · 재고 신호판. **모든 숫자는 임의 값**이고 품목 · 상품 이름도 코드로 가린 사본 |
-| `favicon.ico` | 데모 3종이 쓰는 탭 아이콘(본판 · 영문판은 페이지 안 SVG 아이콘) |
-| `tools/` | 관리 도구 — `demo-wash.js`(데모 · 본문의 품목 · 상품 실명 가림, `--check` 는 검사만) · `demo-wash.json`(대응표, 실명은 해시로만) |
-| `.githooks/` | `pre-commit` — 커밋 전에 `tools/demo-wash.js --staged` 로 실명을 가린다. 저장소마다 한 번 `git config core.hooksPath .githooks` 로 켠다 |
-| `.github/workflows/` | GitHub Actions 「데모 가림」 — main 에 올라온 데모 · 본문 파일을 한 번 더 가린다 |
-| `archive/` | 참고 자료 이미지 — 같은 이름으로 **두 벌**: `.jpg`(목록 칸 · 인쇄/PDF 용, q80) · `.webp`(크게 보기 원본). PDF 용량 때문에 일부러 둔 것이라 한쪽만 지우지 않고, 새 이미지를 넣을 때도 둘 다 만듭니다(CLAUDE.md 8장) |
+| `index.html` | 본판 뼈대. 내용은 `assets/data.js` 에서 읽어 그린다. `#nojs` 칸은 자바스크립트가 꺼졌을 때의 글 요약(도구가 찍음) |
+| `en.html` | 영문 한 장 요약 — 같은 스타일 토큰, 내용은 직접 적는다 |
+| `resume-pdf.html` | 이력서 PDF 미리 보기 · 내려받기 |
+| `404.html` | 없는 주소로 들어왔을 때의 안내. 링크는 모두 `/` 로 시작하는 절대 경로 |
+| `*-demo.html` | 데모 8종(아래) |
+| `topics.html` · `toggle.html` · `hero3d.html` · `space3d.html` | 옛 시안 · 시험 페이지. 본판에서 잇지 않는다 |
+
+### 데모 8종
+
+모두 **숫자는 임의 값**이고 품목 · 상품 이름은 코드로 적은 화면 견본입니다.
+
+| 경로 | 내용 |
+|---|---|
+| `dashboard-demo.html` | 퍼포먼스 대시보드 |
+| `briefing-demo.html` | 브리핑룸 |
+| `stock-demo.html` | 재고 신호판 |
+| `insight-demo.html` | 쇼핑 인사이트 |
+| `pmc-demo.html` | 판매가 트래커 |
+| `promo-demo.html` | 경쟁사 이슈 대시보드 |
+| `sa-demo.html` | 검색광고 브랜드 비교 |
+| `guide-demo.html` | 대시보드 설명서 |
+
+### 자산 · 파일
+
+| 경로 | 내용 |
+|---|---|
+| `assets/data.js` | **문구 · 수치** — 내용을 고칠 때는 보통 이 파일만 바꾼다 |
+| `assets/series.js` | 성과 차트용 월별 시계열(비율 · 지수). 자동 생성 — 손으로 고치지 않는다 |
+| `assets/app.js` · `assets/style.css` | 화면 구성 · 디자인 |
+| `assets/motion.js` · `assets/fx.js` | 모션 영상 · 시각 효과(`?fx=0` 이면 효과 끔) |
+| `assets/topics.*` · `assets/paged.css` · `assets/paged-guide.js` · `assets/mode-toggle.js` | 장 넘김 보기와 넘기는 법 안내, 보기 전환 단추 |
+| `assets/track.js` | 방문 분석 — 설정은 `tools/analytics/` |
+| `files/` | 가로 PDF 두 벌(`sjpark_portfolio.pdf` 전체 · `sjpark_portfolio_summary.pdf` 요약) · 이력서 PDF(`sjpark_resume.pdf`)와 쪽 그림(`resume-p*.webp`) |
+| `archive/` | 참고 자료 이미지 — 같은 이름으로 두 벌: `.jpg`(목록 칸 · 인쇄용) · `.webp`(크게 보기). 새 이미지도 둘 다 만든다(CLAUDE.md 8장) |
 | `videos/` | 직접 녹화한 영상을 넣는 곳 |
-| `CLAUDE.md` | 편집 가이드 — 사람과 AI 모두 이 문서를 보고 이어서 고칠 수 있습니다 |
+| `favicon.ico` | 페이지 안에 아이콘이 없는 데모가 쓰는 탭 아이콘 |
+| `robots.txt` · `LICENSE` | AI 학습용 수집기 차단 · 저작권 표시 |
+
+### 관리 도구
+
+| 경로 | 내용 |
+|---|---|
+| `tools/demo-wash.js` · `demo-wash.json` | 데모 · 본문 정리와 게시 전 점검. `--check` 는 검사만 |
+| `tools/static-summary.js` | `data.js` 에서 `index.html` 의 `#nojs` 요약을 찍는다. `--check` 는 검사만 |
+| `tools/resume-pages.py` | 이력서 PDF 에서 쪽 그림과 `resume-pdf.html` 의 쪽 목록을 만든다 |
+| `tools/analytics/` | 방문 분석 설정 문서와 GTM 컨테이너 파일 |
+| `tools/claude-setup/` · `.claude/skills/` | Claude Code 스킬 설치 도구 · 이 저장소에서 쓰는 스킬 |
+| `.githooks/pre-commit` | 커밋 전에 `demo-wash.js --staged` 를 돌린다. 저장소마다 한 번 `git config core.hooksPath .githooks` 로 켠다 |
+| `.github/workflows/demo-wash.yml` | main 에 올라온 파일을 같은 도구로 한 번 더 점검한다 |
+| `CLAUDE.md` · `DESIGN.md` · `RECOVERY.md` | 편집 가이드 · 디자인 기준 · 다른 곳에 다시 올리는 법 |
 
 ## 고치고 다시 올리기
 
-1. `assets/data.js` 에서 문장을 찾아 고친 뒤, `index.html` 을 더블클릭해 브라우저에서 확인합니다.
-2. GitHub 저장소 화면에서 **Add file → Upload files** 로 바뀐 파일을 끌어다 놓고 **Commit changes** 를 누릅니다.
-3. 1~2분 뒤 사이트 주소에 반영됩니다. (반영이 안 보이면 Ctrl+F5 로 새로고침)
+1. `assets/data.js` 에서 문장을 찾아 고친 뒤 `index.html` 을 브라우저로 열어 확인합니다.
+2. `node tools/demo-wash.js` 를 돌려 `#nojs` 요약을 다시 찍고, `node tools/demo-wash.js --check` 가 모두 ✓ 인지 봅니다.
+3. 훅을 켠 저장소에서 커밋하고 main 에 올립니다. GitHub 웹 화면의 「Upload files」는 훅을 건너뛰므로 쓰지 않습니다.
+4. 1~2분 뒤 사이트에 반영됩니다(안 보이면 Ctrl+F5).
 
-> **주의 — 웹 「Upload files」는 pre-commit 훅을 건너뜁니다.** 데모 3종이나 본문(data.js · motion.js · index · en)을 웹으로 올리면
-> 가림 훅이 돌지 않아, GitHub Actions 「데모 가림」이 가려서 다시 올리기 전 **1~2분 동안 실명이 공개될 수 있습니다.**
-> 이 파일들은 PC 저장소에서 훅을 켠 채 `git commit` 으로 올리거나, 올리기 전에 `node tools/demo-wash.js --check` 가 「가릴 것 없음」인지 봅니다.
+본문이 바뀌면 `files/` 의 가로 PDF 두 벌도 다시 만들어야 상단 「요약 PDF」 · 「전체 PDF」가 새 내용을 엽니다.
 
-## 공고별 링크 (`?for=`)
+## 주소 뒤에 붙이는 값
 
-주소 끝에 붙이면 첫 화면 세 줄(kicker · thesis · lede)만 공고 성격에 맞게 바뀝니다. 나머지 내용은 같습니다.
-
-| 공고 성격 | 보낼 링크 |
+| 값 | 동작 |
 |---|---|
-| 기본 | https://sjpark-growth.github.io/ |
-| 퍼포먼스 마케팅 | https://sjpark-growth.github.io/?for=performance |
-| 온라인 MD | https://sjpark-growth.github.io/?for=md |
-| 그로스 | https://sjpark-growth.github.io/?for=growth |
-| 팀장 · 리더 | https://sjpark-growth.github.io/?for=leader |
-
-모르는 값이면 기본 화면이 나옵니다. 문구는 `assets/data.js` 의 `angles` 에서 고칩니다.
-
-검색엔진에는 노출되지 않도록 `noindex` 가 설정되어 있습니다 — 링크를 받은 사람만 열어 볼 수 있습니다.
+| `?for=performance` · `md` · `growth` · `leader` | 첫 화면 소개 문구와 요약 줄 차례만 바뀐다(`data.js` 의 `angles`). 모르는 값이면 기본 화면 |
+| `?share` | 연락처를 뺀 보기 |
+| `?fx=0` | 시각 효과 끔 |
+| `#dash` · `#p-cp1` … | 그 절 · 그 카드로 바로 |
