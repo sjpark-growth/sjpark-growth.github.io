@@ -75,7 +75,12 @@
   .mast .iconbtn.go { text-decoration: none; gap: 0; }
   .mast .iconbtn.go.hot { background: var(--ink); color: var(--paper); border-color: var(--ink); }
   .mast .tools .iconbtn span.lg { font: inherit; padding: 0; background: none; color: inherit; border-radius: 0; transform: none !important; white-space: pre; }
-  @media (max-width: 600px) { .mast .iconbtn .lg { display: none; } }
+  /* (2026-12-23) 휴대폰은 짧은 말로 — 앞말만 숨기면 「(KO) ↗」 「demo ↗」만 남아 뜻이 안 보였다 */
+  .mast .tools .iconbtn span.sm { display: none; font: inherit; padding: 0; background: none; color: inherit; border-radius: 0; transform: none !important; white-space: pre; }
+  @media (max-width: 600px) { .mast .tools .iconbtn span.lg { display: none; } .mast .tools .iconbtn span.sm { display: inline; } }
+  /* (2026-12-23) 넓은 화면 카드 줄 — KPI 4+2 → 3+3, What I do 3+1 → 2+2(화면만 · 인쇄 3장 그대로) */
+  @media screen { .en-do { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); } }
+  @media screen and (min-width: 700px) { .en-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   /* (2026-11-22) 휴대폰 보조 글자 12px — 본판 10-31 「작은 글자」 규칙과 같게(머리 꼬리표 11.5 → 12) */
   @media screen and (max-width: 600px) { .en-eyebrow { font-size: 12px; } }
   /* (2026-11-23) 공유판(?share) — 메일 · 전화 칩을 숨긴다(화면 · 인쇄 모두) */
@@ -121,8 +126,8 @@
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11" /><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></svg>
         <span id="themeLabel">Dark</span>
       </button>
-      <a class="iconbtn go hot" href="./" hreflang="ko" title="Full report in Korean — charts, projects, live demo"><span class="lg">Full report </span>(KO) ↗</a>
-      <a class="iconbtn go" href="dashboard-demo.html?video&amp;explore" target="_blank" rel="noopener" title="Live demo of the performance dashboard (numbers are dummy values)"><span class="lg">Live </span>demo ↗</a>
+      <a class="iconbtn go hot" href="./" hreflang="ko" title="Full report in Korean — charts, projects, live demo"><span class="lg">Full report (KO) </span><span class="sm">Korean </span>↗</a>
+      <a class="iconbtn go" href="dashboard-demo.html?video&amp;explore" target="_blank" rel="noopener" title="Live demo of the performance dashboard (numbers are dummy values)"><span class="lg">Live demo </span><span class="sm">Demo </span>↗</a>
       <button class="iconbtn" id="printBtn" type="button" title="Save this page as PDF or print">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6V2h8v4"/><rect x="2" y="6" width="12" height="6" rx="1.5"/><path d="M4.5 10h7v4h-7z"/></svg>
         PDF
@@ -153,12 +158,12 @@
   <ul class="en-kpis">
     <li><span class="v">+₩1.02<small>B</small></span><span class="k">Same-marketplace July revenue</span><span class="d">₩3.08B → ₩4.10B (Jul 2025 → Jul 2026) · 28.4% less spend for the same revenue</span></li>
     <li><span class="v">+370<small>%p</small></span><span class="k">Blended ROAS across 9 channels</span><span class="d">962% → 1,332% · H1 2026 vs H1 2025</span></li>
-    <li><span class="v">+83.6<small>%</small></span><span class="k">Conversion revenue</span><span class="d">on +32.6% ad spend — 27.8% less spend for the same conversion revenue</span></li>
-    <li><span class="v">+467<small>%p</small></span><span class="k">Coupang 1P (Rocket) ROAS</span><span class="d">1,426% → 1,893% · 11 straight months above the pre-hire peak</span></li>
+    <li><span class="v">+83.6<small>%</small></span><span class="k">Conversion revenue</span><span class="d">H1 2026 YoY · on +32.6% ad spend — 27.8% less spend for the same conversion revenue</span></li>
+    <li><span class="v">+467<small>%p</small></span><span class="k">Coupang 1P (Rocket) ROAS</span><span class="d">1,426% → 1,893% (H1 2025 → H1 2026) · 11 straight months above the pre-hire peak</span></li>
     <li><span class="v">−21.5<small>%p</small></span><span class="k">Brand-keyword dependency</span><span class="d">38.0% → 16.5% (H1 2025 → Oct 2026) · budget moved to new demand</span></li>
-    <li><span class="v">+36.6<small>%</small></span><span class="k">Total revenue</span><span class="d">with paid share held flat — growth from outside the ad</span></li>
+    <li><span class="v">+36.6<small>%</small></span><span class="k">Total revenue</span><span class="d">H1 2026 YoY, key marketplaces · with paid share held flat — growth from outside the ad</span></li>
   </ul>
-  <p class="en-note">ROAS = conversion revenue ÷ ad spend, before VAT and marketplace fees; period figures are spend-weighted. All numbers come from the performance dashboard, as of 2026-10-31 (full October). ₩1B here means one billion Korean won (about USD 750K).</p>
+  <p class="en-note">ROAS = conversion revenue ÷ ad spend, before VAT and marketplace fees; period figures are spend-weighted. Ad figures come from the performance dashboard, as of 2026-10-31 (full October); total and same-marketplace revenue and profit from internal sales records. ₩1B here means one billion Korean won (about USD 750K).</p>
 
   <h2 class="en-h" id="do">What I actually do</h2>
   <ul class="en-do">
@@ -174,8 +179,9 @@
     <div><div class="co">Current company</div><div class="meta">Jul 2025 – present · Channel Sales / Performance Marketing<br>HMR division — Brands A · B</div></div>
     <ul>
       <li>Own ad and visibility strategy for every marketplace outside the brand's own store — <strong>9 channels</strong>, mostly without agencies.</li>
-      <li>Same marketplace, July revenue <strong>₩3.08B → ₩4.10B</strong> while spend fell 4.7% — <strong>28.4% less spend</strong> for the same revenue.</li>
-      <li>Blended ROAS <strong>962% → 1,332%</strong>; Coupang 1P <strong>1,426% → 1,893%</strong>; Naver GFA <strong>304% → 629%</strong> (H1 2025 → Aug–Oct 2026).</li>
+      <li>Same marketplace, July revenue <strong>₩3.08B → ₩4.10B</strong> while total ad spend fell 4.7%.</li>
+      <li>External marketplaces I manage: revenue <strong>+26.1%</strong> (Korea's online food &amp; beverage market: about +9%, official statistics) and contribution profit after ad spend <strong>+40.7%</strong>, Jul–Oct 2026 YoY.</li>
+      <li>Blended ROAS <strong>962% → 1,332%</strong> and Coupang 1P <strong>1,426% → 1,893%</strong> (H1 2025 → H1 2026); Naver GFA <strong>304% → 629%</strong> (H1 2025 → Aug–Oct 2026).</li>
       <li>Non-chicken-breast items' share of product-level ad spend <strong>25.7% → 39.8%</strong> (H1 2025 → H1 2026), with core-product spend roughly flat.</li>
       <li>Built the team's <strong>unified performance dashboard</strong> — product-level drill-down, price-matching-cost monitoring — plus eight workflow automations.</li>
     </ul>
@@ -204,10 +210,10 @@
   <section class="en-job">
     <div><div class="co">Geosung Digital</div><div class="meta">Jul 2020 – Mar 2022 · Marketing Manager → Team Lead<br>Melkin Sports, Badra</div></div>
     <ul>
-      <li>The company's record year — revenue <strong>₩56.65B</strong>, operating profit <strong>₩10.4B</strong> (audited financials).</li>
+      <li>The company's record year — revenue <strong>₩56.65B</strong>, operating profit <strong>₩10.4B</strong> (per company financial statements).</li>
       <li>Designed the marketing team's structure and grew it from <strong>2 people to 19</strong>.</li>
       <li>Ran ₩150–200M of monthly ad spend; category-specific strategy cut spend <strong>41%</strong> at equal revenue.</li>
-      <li>Naver Brand Day: 10+ events, peak daily revenue <strong>₩379M</strong>; live commerce peak audience 350,000.</li>
+      <li>Naver Brand Day: 10 events tracked, peak daily revenue <strong>₩379M</strong>; live commerce peak audience 350,000.</li>
     </ul>
   </section>
 
@@ -236,7 +242,7 @@
 
   <p class="en-foot">
     This one-page summary is written for English-speaking readers. The full report — performance charts, project write-ups and a live demo of the dashboard I built — is in Korean at <a href="./">sjpark-growth.github.io</a>.<br>
-    © Seongjoon Park · 2026
+    © Seongjoon Park · <span data-year>2026</span>
   </p>
 
 </main>
@@ -250,6 +256,7 @@
       m.addEventListener('blur', function () { m.removeAttribute('tabindex'); }, { once: true });
     });
   })();
+  document.querySelector('[data-year]').textContent = new Date().getFullYear();   // (2026-12-23) 저작권 연도
   /* 테마 버튼 · PDF 버튼 — 본판(app.js wireChrome)과 같은 동작 */
   (function () {
     var root = document.documentElement, label = document.getElementById('themeLabel');
