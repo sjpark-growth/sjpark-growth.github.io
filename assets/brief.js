@@ -40,7 +40,7 @@
       ]
     }
   };
-  var SEC = { perf: '성과 추이', results: '주요 성과', dash: '대시보드', career: '경력' };
+  var SEC = { perf: '성과 추이', results: '주요 성과', dash: '대시보드 · 데모', career: '경력' };
 
   var missing = [];
   var miss = function (key) { missing.push(key); if (window.console) console.warn('brief: data.js 에서 찾지 못함 — ' + key); return null; };

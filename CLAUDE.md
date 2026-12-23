@@ -376,15 +376,6 @@ v136 자동 동기화(`_work/sync/sync-demo.js`)가 앞서 가려 둔 품목 · 
 - **fx-audit**: 기본이 다크가 된 뒤(11-28) 「라이트」도 다크를 재고 있었다 → 저장값으로 테마를 정하고, 마우스를 가만히 두면 루프가 멈추는지도 본다.
 - 재 보고 안 한 것: 절 나눠 그리기(새로고침 뒤 스크롤 자리가 어긋남) · `content-visibility`(# 링크 자리가 크게 빗나감) · topics.js 를 빌드로 줄이기(빌드 없음 원칙).
 
-## 5-11. 대시보드 데모 정비 중 (2026-12-23)
-
-본인 「데모를 정비 중으로 바꿔」. `dashboard-demo.html` 은 안내 쪽(파일 안 `<!-- psj-paused` 주석), `assets/dash-poster.webp` 는 흐린 그림, `data.js` 대시보드 카드에 `paused: true` · pill 「데모 정비 중」. 첫 화면 칸은 대시보드 절로 잇고, 대시보드 절은 데모를 받지 않으며 「크게 보기 · 새 창 · 축소판 · 영상」 단추를 뺀다(app.js `off`). en.html 「Live demos」는 기타 대시보드 절로 잇는다.
-
-- **주간 동기화로 되살리지 않는다** — 새 데모가 덮어써져 `paused` 와 어긋나면 `tools/demo-wash.js`(커밋 전 훅 · `--check`)가 ✗ 로 멈춘다. 훅이 꺼진 PC 에서 그대로 올라가면 Actions 「데모 가림」이 안내 쪽을 되돌려 올린다(1~2분은 보일 수 있다 — `git config core.hooksPath .githooks` 를 켠다). 다른 데모만 동기화할 때는 이 파일을 커밋에서 뺀다.
-- **가로 PDF 두 개**(`files/sjpark_portfolio*.pdf`)는 그림 2곳을 「데모 정비 중」 그림으로, 3쪽 데모 링크를 `?share#dash` 로 바꿔 두었다(pikepdf). 글자 「라이브 데모」 「크게 보기 · 직접 조작」은 남아 있다 — PC 에서 다시 만들면 풀린다. 이력서 PDF 2쪽 「웹 포트폴리오에서 직접 눌러 볼 수 있습니다」도 다시 만들 때 뺀다.
-- `topics.js` 의 대시보드 설명 · 항목 이름(「대시보드 화면」)을 바꿨다 — 데모가 돌아와도 맞는 말이라 되돌리지 않는다. 프리랜서판에도 같은 파일을 복사한다.
-- **되돌리는 순서(한 커밋에)**: 다시 만든 데모를 `dashboard-demo.html` 로 → data.js `paused` 줄 지우고 pill 을 `{ t: '라이브 데모', c: 'live' }` 로 → 썸네일 다시 찍기(5-1 표 `dash-poster.webp`) → README 표 · en.html 링크 되돌리기 → 가로 PDF 두 개 다시 만들기(6절 7) → `node tools/demo-wash.js` · `--check`.
-
 ## 6. 확인 방법
 
 1. `index.html` 을 브라우저로 열어 콘솔 에러가 없는지 본다(F12 → Console).

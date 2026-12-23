@@ -323,7 +323,6 @@ function fixText(name, src) {
 }
 function fixReport(name, out) {                                 // { left: 남으면 안 되는 꼴, miss: 원본이 바뀌어 못 찾은 것 }
   const left = [], miss = [];
-  if (isPaused(out)) return { left, miss };
   for (const [id, from, to, never] of FIX[name] || []) {
     if (never) { if (never.test(out)) left.push(id); } else if (!out.includes(to)) miss.push(id);
   }
@@ -383,21 +382,8 @@ function addKit(name, src) {
   return at >= 0 ? src.slice(0, at) + kit + src.slice(at) : src.replace(/\s*$/, '') + kit + '\n';
 }
 
-/* 데모 정비 중(2026-12-23) — 데모 자리에 안내 쪽을 둘 때 그 파일 안에 PAUSE_MARK 주석을 둔다. 방문 분석 · 출처 표시 · 공유판 이어 가기만 붙이고 화면 보정(FIX · 머리 · 돌아가기 링크)은 하지 않는다.
-   대시보드는 data.js 의 paused 와 짝이다 — 한쪽만 바뀌면(주간 동기화가 새 데모를 덮어쓴 경우 등) 커밋 전 훅 · 검사가 멈춘다. 되돌릴 때는 둘을 같이(CLAUDE.md 5-11) */
-const PAUSE_MARK = '<!-- psj-paused';
-const isPaused = (src) => src.includes(PAUSE_MARK);
-function pauseMismatch(staged) {                                // 훅에서는 작업 폴더가 아니라 커밋에 들어갈 판(스테이징)을 본다
-  const read = (f) => { try { return staged ? require('child_process').execFileSync('git', ['show', ':' + f], { cwd: ROOT, maxBuffer: 1 << 26 }).toString() : fs.readFileSync(path.join(ROOT, f), 'utf8'); } catch (e) { return ''; } };
-  const flag = /^\s*paused:\s*true\b/m.test(read('assets/data.js')), page = isPaused(read('dashboard-demo.html'));
-  if (flag === page) return '';
-  return flag ? 'dashboard-demo.html 은 데모인데 data.js 는 정비 중(paused) — 새 데모를 올리는 것이면 paused 줄과 pill 을 되돌리고, 아니면 안내 쪽을 그대로 둔다(CLAUDE.md 5-11)'
-    : 'dashboard-demo.html 은 정비 중 안내인데 data.js 에 paused 가 없음(CLAUDE.md 5-11)';
-}
-
 function washFile(name, src) {
   const f = conf.files[name] || {};
-  if (isPaused(src)) return addKit(name, fixLang(addTrack(addNotice(src))));
   if (f.head) src = fixHead(src);
   else if (!hasDoctype(src)) src = DOCTYPE + src;
   let out = addKit(name, fixText(name, fixLang(addTrack(addNotice(src)))));
@@ -519,7 +505,6 @@ function main() {
   for (const v of Object.values(conf.cats).concat(Object.values(conf.remap))) usedCat.delete(v);   // 우리가 붙인 코드는 「이미 있음」에서 뺀다
   for (const v of Object.values(conf.flavors)) usedFlavor.delete(v);
   let bad = 0;
-  { const pm = pauseMismatch(staged); if (pm) { console.error('✗ ' + pm); bad = 1; } }
   const outs = {}, written = [];
   /* (2026-12-13) JS 없이 읽는 요약(index.html #nojs)을 data.js 에서 다시 찍는다 — tools/static-summary.js. 가림보다 먼저(찍은 글도 아래 가림 · 검사를 거치게).
      data.js 나 index.html 을 다룰 때만: --check 는 다르면 실패(덮어쓰지 않음), 그 밖(훅 --staged · Actions · 손으로)은 찍고 index.html 을 커밋 · 스테이징 대상에 넣는다 */
@@ -571,7 +556,7 @@ function main() {
   } else if (confDirty && check) { console.error('✗ 대응표에 없는 새 품목 · 맛 · 낱말이 있음'); bad = 1; }
   if (ssWrote && !written.includes('index.html')) written.push('index.html');   // 가릴 것이 없어도 요약을 새로 찍었으면 스테이징
   if (staged && written.length) require('child_process').execFileSync('git', ['add', '--'].concat(written), { cwd: ROOT });
-  if (staged && bad) console.error('demo-wash: 위 ✗ 때문에 커밋을 멈췄다 — 위 줄을 고친 뒤 다시 커밋한다(CLAUDE.md 4 · 5-3)');
+  if (staged && bad) console.error('demo-wash: 실명이 남아 커밋을 멈췄다 — 위 줄을 고친 뒤 다시 커밋한다(CLAUDE.md 4 · 5-3)');
   process.exit(bad);
 }
 if (require.main === module) main();

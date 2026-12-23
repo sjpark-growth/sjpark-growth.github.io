@@ -26,7 +26,7 @@
 
 | 경로 | 내용 |
 |---|---|
-| `dashboard-demo.html` | 퍼포먼스 대시보드 — 지금은 「정비 중」 안내(2026-12-23) |
+| `dashboard-demo.html` | 퍼포먼스 대시보드 |
 | `briefing-demo.html` | 브리핑룸 |
 | `stock-demo.html` | 재고 신호판 |
 | `insight-demo.html` | 쇼핑 인사이트 |

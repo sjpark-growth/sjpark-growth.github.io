@@ -3392,8 +3392,3 @@ main > section:focus { outline: none; }
   .fx-stage, .fx-spot, .fx-spot-stage { display: none; }
   button[aria-pressed="true"], .mast nav a[aria-current="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
 }
-
-/* ==== (2026-12-23) 대시보드 데모 정비 중(data.js paused) — 배지는 빨강 대신 차분한 색, 숨긴 칸은 정말로 숨김 ==== */
-.is-paused [hidden] { display: none !important; }
-a.mp-shot { display: block; text-decoration: none; color: inherit; }
-.is-paused .dash-badge, a.mp-shot .mp-badge { background: #33445a; }
