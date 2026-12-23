@@ -44,6 +44,7 @@
 | `assets/app.js` · `assets/style.css` | 화면 구성 · 디자인 |
 | `assets/motion.js` · `assets/fx.js` | 모션 영상 · 시각 효과(`?fx=0` 이면 효과 끔) |
 | `assets/topics.*` · `assets/paged.css` · `assets/paged-guide.js` · `assets/mode-toggle.js` | 장 넘김 보기와 넘기는 법 안내, 보기 전환 단추 |
+| `brief.html` · `assets/brief.js` | 한 장 요약 시안(연락처 제외). 본판에서 잇지 않는다 |
 | `assets/track.js` | 방문 분석 — 설정은 `tools/analytics/` |
 | `files/` | 가로 PDF 두 벌(`sjpark_portfolio.pdf` 전체 · `sjpark_portfolio_summary.pdf` 요약) · 이력서 PDF(`sjpark_resume.pdf`)와 쪽 그림(`resume-p*.webp`) |
 | `archive/` | 참고 자료 이미지 — 같은 이름으로 두 벌: `.jpg`(목록 칸 · 인쇄용) · `.webp`(크게 보기). 새 이미지도 둘 다 만든다(CLAUDE.md 8장) |

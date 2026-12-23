@@ -42,8 +42,8 @@ git push --mirror https://github.com/<새계정>/<새계정>.github.io.git
 ## 4. 올린 뒤 확인할 것
 
 - `index.html` 과 `404.html` 이 **루트**에 있고, `.nojekyll` 이 있다
-- 아래 열여섯 파일의 `<meta name="robots" content="noindex, nofollow">` 가 그대로다(일부러 넣은 검색 차단)
-  - `index.html` · `en.html` · `resume-pdf.html` · `404.html`
+- 아래 열일곱 파일의 `<meta name="robots" content="noindex, nofollow">` 가 그대로다(일부러 넣은 검색 차단)
+  - `index.html` · `en.html` · `resume-pdf.html` · `404.html` · `brief.html`
   - `dashboard-demo.html` · `briefing-demo.html` · `stock-demo.html` · `insight-demo.html` · `pmc-demo.html` · `promo-demo.html` · `sa-demo.html` · `guide-demo.html`
   - `topics.html` · `toggle.html` · `hero3d.html` · `space3d.html`
 - 처음 열면 스크롤판이고, 「장으로 보기」 ↔ 「스크롤로 보기」가 오간다

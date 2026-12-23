@@ -1638,7 +1638,7 @@
         if (e.key !== 'Escape') return;
         const t = e.target;
         busy = !!(t && t.closest && t.closest('input, textarea, select, [contenteditable="true"]')) || d.documentElement.classList.contains('calfull-lock') ||
-          Array.from(d.querySelectorAll('[role="dialog"], [aria-modal="true"]')).some(shown);
+          Array.from(d.querySelectorAll('[role="dialog"]:not(#updPanel), [aria-modal="true"]')).some(shown);
       }, true);
       w.addEventListener('keydown', e => { if (e.key === 'Escape' && !busy && !e.defaultPrevented) closeDemo(); });
     } catch (err) {}

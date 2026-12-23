@@ -50,6 +50,7 @@
      ?share 주소로 처음 연 탭(헤드헌터가 보낸 링크를 받은 쪽)은 html.share-lock — 단추를 숨겨 받는 쪽이 연락처를 되살리지 않게 */
   (function () { var m = /[?&]share(?:=([^&#]*))?(?:&|#|$)/.exec(location.search), on = !!m && m[1] !== '0', by = false;
     try { if (m) { if (on) sessionStorage.setItem('psj-share', '1'); else { sessionStorage.removeItem('psj-share'); sessionStorage.removeItem('psj-share-by'); } } on = on || (!m && sessionStorage.getItem('psj-share') === '1'); by = sessionStorage.getItem('psj-share-by') === 'btn'; } catch (e) {}
+    if (on && !m) try { history.replaceState(history.state, '', location.pathname + (location.search ? location.search + '&' : '?') + 'share' + location.hash); } catch (e) {}   // (2026-12-23) 이 탭 기억으로만 공유판이면 주소에도 — 새 탭으로 연 데모가 이어받게
     if (on) { document.documentElement.classList.add('share-view'); if (!by) document.documentElement.classList.add('share-lock'); } })();
   /* (2026-12-03 본인 「둘 다 고쳐줘」 — 클래리티 CLS 0.45 · 할일 T-52) 부팅 가림: app.js 가 내용을 다 채울 때까지 본문 · 띠배너를 숨겨
      빈 뼈대가 먼저 보였다가 밀리지 않게 한다(상단 바는 처음부터 보임). 떼는 곳 = app.js 부팅 끝(rAF), 스크립트가 늦거나 멈추면 3초 · 오류 때.
@@ -134,7 +135,7 @@
   <li><b>네이버</b> GFA ROAS <b>304% → 629% (+325%p)</b> · 네이버 전환매출 <b>+64.9%</b></li>
   <li><b>메타</b> ROAS <b>+50%p</b> (212% → 262%, 1일 클릭) · 동일 전환매출 대비 지출 <b>19.1% 절감</b></li>
   <li><b>MD</b> 위수탁 채널 <b>30여 개</b> 직접 관리 · 월 매출 <b>50배</b>(YoY) · 담당 몰 연 매출 <b>~570억</b></li>
-  <li><b>그로스</b> 광고비 뺀 공헌이익 <b>+40.7%</b>(26.7–10) · 노출 · 쿠폰으로 전체 매출 <b>+36.6%</b></li>
+  <li><b>그로스</b> 담당 외부몰 공헌이익 <b>+40.7%</b>(26.7–10) · 주요몰 전체 매출 <b>+36.6%</b></li>
   <li><b>종합</b> 대시보드 직접 구축 · 자동화 <b>8건</b> · 모니터링 시간 <b>30%+ 단축</b></li>
 </ul>
 <ul>
