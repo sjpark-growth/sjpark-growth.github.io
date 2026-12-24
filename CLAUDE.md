@@ -172,7 +172,7 @@
 2. 데모 · 본문: `node tools/demo-wash.js --check` 가 「가릴 것 없음」 12줄.
 3. 숫자: `node tools/check-facts.js` 와 작업 폴더 `check-numbers.js` ✗ 0. 화면: 스킬 `resume-publish` 의 `site-gate.js` 6개.
 4. Ctrl+P 세로 인쇄: 전체 **15장** · 요약 **7장** · 영문 3장(Noto · 맑은 고딕 모두). 꼬리말만 있는 장 · 반쯤 빈 장이 없는지.
-5. 상단 「요약 · 전체 PDF」는 미리 만든 **가로 PDF**(`files/sjpark_portfolio*.pdf`)를 연다. **본문 · CSS · 썸네일을 바꿔 게시할 때마다 두 파일을 다시 만든다**(`node tools/make-pdf-deck.js` · 이 PC 는 작업 폴더 도구 — `6_확인.md`). 이력서 PDF 를 바꾸면 `tools/resume-pages.py` 도.
+5. 상단 「요약 · 전체 PDF」는 미리 만든 **가로 PDF**(`files/sjpark_portfolio*.pdf`)를 연다. **본문 · CSS · 썸네일을 바꿔 게시할 때마다 두 파일을 다시 만든다**(`node tools/make-pdf-deck.js` — `6_확인.md`). 이력서 PDF 를 바꾸면 `tools/resume-pages.py` 도.
 6. 첫 로드: 요청 15개 · 전송 약 400KB(2026-12-21 실측, GTM 제외).
 
 잰 값의 기록 · 클라우드 컨테이너에서 재는 법 · 가로 PDF 만드는 명령은 `docs/guide/6_확인.md`.

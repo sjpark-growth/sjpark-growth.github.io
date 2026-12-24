@@ -3,7 +3,7 @@
    공유판(연락처 제외) · 라이트 · 효과 끔. 본문을 바꾸면 다시 돌린다.
      node tools/make-pdf-deck.js            → files/sjpark_portfolio.pdf · files/sjpark_portfolio_summary.pdf
      node tools/make-pdf-deck.js --out 폴더  → 그 폴더에(견줘 볼 때)
-   필요한 것: Playwright(크롬) · python3 + pikepdf(tools/pdf-slim.py 가 용량을 줄인다) · 글꼴 Noto Sans KR
+   필요한 것: Playwright(크롬) · python3 + pikepdf 또는 PyMuPDF(tools/pdf-slim.py 가 용량을 줄인다) · poppler(pdftotext) · 글꼴 Noto Sans KR
    (컨테이너에서는 CLAUDE.md 6절 7 「클라우드 컨테이너에서 잴 때」대로 글꼴을 먼저 받는다)
    장마다 body 를 복제해 한 문서로 찍는다 — 글꼴이 한 벌만 들어가고 읽기용 태그도 남는다. */
 const fs = require('fs'), path = require('path'), http = require('http'), { execFileSync } = require('child_process');
@@ -110,7 +110,7 @@ const server = http.createServer((q, r) => {
       const tmp = path.join(OUT, file + '.tmp');
       await q.pdf({ path: tmp, width: W + 'px', height: H + 'px', printBackground: true, tagged: true, margin: { top: 0, right: 0, bottom: 0, left: 0 } });
       await q.close();
-      try { console.log(execFileSync('python3', ['-I', path.join(__dirname, 'pdf-slim.py'), tmp, path.join(OUT, file), String(list.length), FONTS ? 'font' : 'any'], { encoding: 'utf8' }).trim()); } finally { fs.unlinkSync(tmp); }
+      try { console.log(execFileSync('python3', ['-I', '-X', 'utf8', path.join(__dirname, 'pdf-slim.py'), tmp, path.join(OUT, file), String(list.length), FONTS ? 'font' : 'any'], { encoding: 'utf8' }).trim()); } finally { fs.unlinkSync(tmp); }
     };
     fs.mkdirSync(OUT, { recursive: true });
     await make(() => true, 'sjpark_portfolio.pdf', '박성준 포트폴리오 — 전체 (가로판 · 연락처 제외)', 'pdf_full');
