@@ -85,6 +85,7 @@ GTM 은 **공개 주소에서만** 받는다(로컬 · 워크트리 · 아티팩
 ## 7. 지원처별 링크
 
 `?src=` 에 영문 · 숫자 · `_` `-` 만(40자) — 사람 이름 · 회사 실명 · 메일은 넣지 않는다(코드로).
+(2026-12-23) PDF 속 링크: `src=pdf_full`(전체 가로 PDF) · `src=pdf_short`(요약 가로 PDF) — `make-pdf-deck.js` 가 붙인다 · `src=resume_pdf`(이력서 PDF).
 예: `?src=wanted` · `?src=saramin` · `?src=jobkorea` · `?src=remember` · `?src=hh01`(헤드헌터는 번호로, 대응표는 내 메모에).
 다른 표시와 같이: `?for=performance&src=wanted` · `?share&src=hh01`. `utm_source` 도 같은 칸으로 읽는다. 한 번 들어오면 그 탭에서는 이어 간다 — (2026-11-29) 사이트 안에서 연 새 탭(이력서 보기)까지 30분 안이면 이어 감(localStorage `psj-src-last` · 추적 거부 · 본인 브라우저에서는 쓰지 않음). `?for` 도 같은 규칙.
 

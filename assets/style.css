@@ -3343,6 +3343,11 @@ main > section:focus { outline: none; }
 .lightbox .lb-x kbd { font: inherit; opacity: .65; }
 @media (pointer: coarse) { .lightbox .lb-x kbd { display: none; } }
 @media screen and (max-width: 600px) { #contact2 > .chip.copy.shown { grid-column: 1 / -1; } }
+/* (2026-12-23) 공유판 연락처 절 「추천 요약 복사」 — 휴대폰 격자에서는 한 줄을 다 쓴다. 눌러야 쓰는 단추라 인쇄에서는 숨긴다 */
+.chip.brief { cursor: pointer; font: inherit; color: var(--accent-ink); border-color: color-mix(in srgb, var(--accent) 35%, var(--rule)); }
+.chip.brief:hover { border-color: var(--accent); }
+@media screen and (max-width: 600px) { #contact2 > .chip.brief { grid-column: 1 / -1; } }
+@media print { .chip.brief { display: none !important; } }
 @media print { .sr-live { display: none !important; } }
 
 /* ============================================================ 화면 다듬기 묶음 (2026-12-23 전체 점검)

@@ -64,7 +64,9 @@
 | `tools/claude-setup/` · `.claude/skills/` | Claude Code 스킬 설치 도구 · 이 저장소에서 쓰는 스킬 |
 | `.githooks/pre-commit` | 커밋 전에 `demo-wash.js --staged` 를 돌린다. 저장소마다 한 번 `git config core.hooksPath .githooks` 로 켠다 |
 | `.github/workflows/demo-wash.yml` | main 에 올라온 파일을 같은 도구로 한 번 더 점검한다 |
-| `CLAUDE.md` · `DESIGN.md` · `RECOVERY.md` | 편집 가이드 · 디자인 기준 · 다른 곳에 다시 올리는 법 |
+| `tools/make-pdf-deck.js` · `tools/pdf-slim.py` | 가로 PDF 두 벌을 만든다 |
+| `CLAUDE.md` · `docs/guide/` | 편집 가이드(늘 지킬 규칙) · 장치별 까닭과 실측 기록 |
+| `DESIGN.md` · `RECOVERY.md` | 디자인 기준 · 다른 곳에 다시 올리는 법 |
 
 ## 고치고 다시 올리기
 

@@ -141,7 +141,7 @@
   <div class="en-top">
     <img class="en-photo" src="assets/profile.jpg" alt="Seongjoon Park" width="104" height="139">
     <div class="en-id">
-      <p class="en-eyebrow">Growth Marketer · MD × Performance × Automation · <span data-career>9 yrs 1 mo</span></p>
+      <p class="en-eyebrow">Growth Marketer · MD × Performance × Automation · <span data-career>9 yrs</span></p>
       <h1>Seongjoon Park</h1>
       <p class="en-thesis">I push ad efficiency to its limit — and grow <em>what sits outside the ad</em>.</p>
       <p class="en-lede">I run <b>9 ad channels in-house</b> for a Korean HMR (home meal replacement) brand, mostly without agencies. My background is marketplace <b>merchandising</b> — assortment, visibility and pricing — so when efficiency stalls I fix the product page, the category and the coupon structure, not just the bid. I built our unified performance dashboard myself with Claude Code.</p>
@@ -268,6 +268,8 @@
       var next = { dark: 'light', light: 'system', system: 'dark' }[cur()];   // (2026-11-28) 기본 다크 — 다크 → 라이트 → 자동(바탕 밝기는 본판 테마 창에서 고른 값을 따름)
       if (next === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', next);
       try { localStorage.setItem('psj-theme', next); } catch (e) {}   // 「자동」도 적는다 — 안 적으면 다음에 다크로 시작
+      var pc = { 0: '#05080d', 2: '#131b27', 3: '#1b2431' }[root.getAttribute('data-dim')] || '#0a1019';   // 휴대폰 브라우저 위 막대 색도 함께(본판 syncMeta 와 같은 값)
+      [].forEach.call(document.querySelectorAll('meta[name="theme-color"]'), function (m) { m.content = next === 'dark' || (next === 'system' && /dark/.test(m.media)) ? pc : '#f3f5f9'; });
       label.textContent = names[next]; nameBtn(next);
     });
     /* (2026-11-05) 저장되는 PDF 파일 이름 — 크롬은 문서 제목을 기본 파일 이름으로 쓴다. 인쇄하는 동안만 「Seongjoon_Park_Portfolio_EN_YYYYMM」(2026-11-17 Resume → Portfolio) */

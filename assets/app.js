@@ -217,6 +217,18 @@
      넓은 화면은 첫 화면 배율이 커지고 휴대폰은 핵심 성과가 올라와, 가리기 ↔ 보기를 오갈 때 첫 화면이 들썩였고 연락처 절은 칩 두 개만 남아 비어 보였다.
      지역 칩은 .loc — 첫 화면에서 휴대폰 · 인쇄 표지는 뺀다(style.css — 예전 nth-child(3) 규칙과 같은 뜻, 공유판에서는 둘째 칩이라 클래스로) */
   const ORIG = {};
+  /* (2026-12-23) 공유판 「추천 요약 복사」 — 헤드헌터가 고객사 메일에 그대로 붙일 글. 새 숫자 · 문구를 적지 않고 data.js 의 핵심 성과 · 경력 · 찾는 자리를 엮는다(기간은 늘 함께).
+     메일 · 전화는 넣지 않는다. 연락처 단추가 아니라 data-copy 를 달지 않는다(그 속성은 방문 분석 가림 대상) */
+  function briefText() {
+    const P = R.profile, plain = h => h.replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    const j = R.jobs, ym = s => s || '재직 중';
+    return [`${P.name} · ${P.role} · ${P.career}`, '',
+      `[${j[0].co}] ${j[0].role} (${j[0].from} – ${ym(j[0].to)})`,
+      ...R.kpis.map(k => `- ${k.k} ${k.v}${k.u} (${k.s}) : ${plain(k.d)}`), '',
+      '[이전 경력]', ...j.slice(1).map(x => `- ${x.co} · ${x.role} (${x.from} – ${ym(x.to)})`), '',
+      ...R.facts.seeking.map(([a, b]) => `${a} : ${plain(b)}`), '',
+      '포트폴리오(연락처 제외) : https://sjpark-growth.github.io/?share'].join('\n');
+  }
   function paintContact() {
     const P = R.profile;
     const pin = `<span class="chip loc">${ICON.pin}<span>${P.location}</span></span>`;
@@ -229,7 +241,8 @@
     const copyChip = SHARE ? '' : `<button class="chip copy" type="button" data-copy="${P.email}">${ICON.copy}<span>이메일 복사</span></button>`;
     /* (2026-12-03 T-53) 연락처 절에도 이력서 PDF 칩 — 첫 화면은 「핵심 성과」 제목 줄 링크(index.html .hk-cv). 둘 다 보기 페이지를 새 창으로 · 인쇄에선 숨김 */
     const cvChip = `<a class="chip cv" href="${shareQ('resume-pdf.html')}" target="_blank" rel="noopener nofollow" title="이력서 PDF — 새 창에서 보고 내려받기">${ICON.doc}<span>이력서 PDF</span></a>`;
-    $('#contact2').innerHTML = (SHARE ? off('이메일 · 전화 비공개') : mailTel) + pin + copyChip + cvChip;   // 안내 문장(아래)이 「담당자를 통해」를 말하므로 칩은 짧게
+    const briefChip = SHARE ? `<button class="chip brief" type="button" title="핵심 성과 · 경력 · 찾는 자리를 글로 복사합니다 — 이메일 · 전화는 들어가지 않습니다">${ICON.copy}<span>추천 요약 복사</span></button>` : '';
+    $('#contact2').innerHTML = (SHARE ? off('이메일 · 전화 비공개') : mailTel) + pin + copyChip + cvChip + briefChip;   // 안내 문장(아래)이 「담당자를 통해」를 말하므로 칩은 짧게
     const tg = $('#contact .tag'), pn = $('.printnote b');
     if (tg) { if (ORIG.tag == null) ORIG.tag = tg.textContent; tg.textContent = SHARE ? 'Facts' : ORIG.tag; }
     if (pn) { if (ORIG.pn == null) ORIG.pn = pn.textContent; pn.textContent = SHARE ? ORIG.pn + '/?share' : ORIG.pn; }
@@ -1745,6 +1758,12 @@
         if (!card) return;
         g.classList.add('go'); g.setAttribute('role', 'link'); g.setAttribute('tabindex', '0'); g.setAttribute('aria-label', `${g.dataset.co} 경력 보기${g.dataset.role ? ' — ' + g.dataset.role : ''}`);
         const go = () => {
+          /* (2026-12-23) 장 넘김에서는 창이 스크롤되지 않아 눌러도 아무 일이 없었다 — topics.js 가 받는 # 링크로 넘긴다 */
+          if (document.documentElement.classList.contains('tabmode')) {
+            if (!card.id) card.id = 'job-' + ($$('#jobs .job').indexOf(card) + 1);
+            const a = document.createElement('a'); a.href = '#' + card.id; a.hidden = true;
+            document.body.appendChild(a); a.click(); a.remove(); return;
+          }
           const mastH = $('.mast').offsetHeight;
           scrollTo({ top: card.getBoundingClientRect().top + scrollY - mastH - 12, behavior: reduceMotion ? 'auto' : 'smooth' });
           card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
@@ -2010,6 +2029,14 @@
       // (2026-11-23) 고른 칸에서 원이 퍼지며 바뀐다(assets/fx.js themeSwap — View Transitions 가 없거나 효과를 끄면 바로 바뀜)
       if (window.FX && window.FX.themeSwap) window.FX.themeSwap(apply, b); else apply();
     });
+    /* (2026-12-23) 뒤로 가기로 되살아난 화면(bfcache)은 머리 스크립트가 다시 돌지 않는다 — EN 에서 바꾼 테마 · 밝기를 다시 읽는다 */
+    addEventListener('pageshow', e => {
+      if (!e.persisted) return;
+      let t = null, d = null; try { t = localStorage.getItem('psj-theme'); d = localStorage.getItem('psj-dim'); } catch (err) { return; }
+      if (t === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
+      if (/^[023]$/.test(d || '')) root.setAttribute('data-dim', d); else root.removeAttribute('data-dim');
+      sync();
+    });
     range.addEventListener('input', () => {
       const v = +range.value;
       if (v === 1) root.removeAttribute('data-dim'); else root.setAttribute('data-dim', String(v));
@@ -2066,6 +2093,14 @@
       const off = () => { document.body.classList.remove('print-short'); removeEventListener('afterprint', off); };
       addEventListener('afterprint', off);
       printAll(off);
+    });
+    document.addEventListener('click', async e => {
+      const b = e.target.closest('.chip.brief'); if (!b) return;
+      const span = b.querySelector('span'), v = briefText(); let ok = false;
+      try { await navigator.clipboard.writeText(v); ok = true; } catch (err) { ok = copyOld(v); }
+      const t = ok ? '복사했습니다' : '복사가 막혔습니다';
+      span.textContent = t; say(ok ? '추천 요약을 복사했습니다' : t);
+      clearTimeout(b._t); b._t = setTimeout(() => { span.textContent = '추천 요약 복사'; }, 1800);
     });
     document.addEventListener('click', async e => {
       const b = e.target.closest('[data-copy]'); if (!b) return;

@@ -25,7 +25,8 @@
   const anchorInScroll = () => {
     const y = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--mast-h')) || 60) + 30;
     const hit = n => { const r = n.getBoundingClientRect(); return r.top <= y && r.bottom > y; };
-    return $$('.proj[id], .xd[id]').find(hit) || $$('main > section[id]').find(hit) || null;
+    // (2026-12-23) 첫 화면은 id 가 없어 못 찾았고, 그러면 주소에 남은 #career 같은 옛 메뉴 자리의 장으로 열렸다 — 그 지점을 지난 마지막 절, 없으면 첫 화면
+    return $$('.proj[id], .xd[id]').find(hit) || $$('main > section').filter(n => n.offsetParent !== null && n.getBoundingClientRect().top <= y).pop() || document.querySelector('.hero');
   };
   const save = v => { try { store().setItem(KEY, v); } catch (e) {} };
   const tell = v => { try { document.dispatchEvent(new CustomEvent('psj:view', { detail: v })); } catch (e) {} };

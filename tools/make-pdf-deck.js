@@ -24,7 +24,7 @@ const server = http.createServer((q, r) => {
 (async () => {
   await new Promise(ok => server.listen(0, '127.0.0.1', ok));
   const base = `http://127.0.0.1:${server.address().port}/`;
-  const b = await chromium.launch();
+  const b = await chromium.launch(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {});   // PW_CHANNEL=chrome 이면 설치된 크롬으로
   try {
     const ctx = await b.newContext({ viewport: { width: W, height: H }, colorScheme: 'light', reducedMotion: 'reduce' });
     await ctx.addInitScript(() => { try { localStorage.setItem('psj-theme', 'light'); localStorage.setItem('psj-guide-1', '1'); } catch (e) {} });
@@ -67,7 +67,7 @@ const server = http.createServer((q, r) => {
 
     // t = 주제 이름(#work-3 → work) · k = 그 주제 안 몇째 장
     const T = {}; pages.forEach(s => { const k = s.hash.replace(/^#|-\d+$/g, '') || 'intro'; s.t = k; s.k = (T[k] = (T[k] || 0) + 1); });
-    const make = async (pick, file, title) => {
+    const make = async (pick, file, title, src) => {
       const list = pages.filter(pick), where = {};
       list.forEach((s, i) => { s.ids.forEach(id => { if (!(id in where)) where[id] = i + 1; }); });
       [...new Set(pages.map(s => s.t))].forEach(t => { const i = list.findIndex(s => s.t === t); if (i >= 0) where[t] = i + 1; else delete where[t]; });   // 메뉴 = 그 주제의 남은 첫 장(하나도 없으면 공개 사이트로)
@@ -79,10 +79,10 @@ const server = http.createServer((q, r) => {
         <style>@page{size:${W}px ${H}px;margin:0}html,body{height:auto!important;width:${W}px!important;overflow:visible!important;margin:0!important;position:static!important}
         .pdfp{position:relative;width:${W}px;height:${H}px;overflow:hidden;contain:strict;transform:translate(0);break-after:page;break-inside:avoid;background:var(--paper)}.pdfp:last-child{break-after:auto}
         .pdfp *{animation:none!important;transition:none!important}.tm-stage{contain:strict}
-        .tm-edge,.totop,.rail,.skip,.sec-stick,.tm-pull,.tm-hint,.tm-drop,.gnb-fold,.mast .tools,.mast .tm-pager{display:none!important}</style></head>
+        .chip.brief,.tm-edge,.totop,.rail,.skip,.sec-stick,.tm-pull,.tm-hint,.tm-drop,.gnb-fold,.mast .tools,.mast .tm-pager{display:none!important}</style></head>
         <body class="${pages[0].body}">${list.map((s, i) => `<div class="pdfp" id="pdf-p${i + 1}">${s.html}</div>`).join('')}</body></html>` }));
       await q.goto(base + '__deck.html', { waitUntil: 'load' });
-      await q.evaluate(async ({ where, SITE }) => {
+      await q.evaluate(async ({ where, SITE, src }) => {
         await document.fonts.ready;
         await Promise.all([...document.images].filter(i => i.src).map(i => i.decode().catch(() => {})));
         document.querySelectorAll('a[href]').forEach(a => {
@@ -93,6 +93,9 @@ const server = http.createServer((q, r) => {
             if (/\.html$/.test(u.pathname) && !u.searchParams.has('share')) u.search += (u.search ? '&' : '?') + 'share';
             a.setAttribute('href', u.href);
           }
+          // PDF 에서 온 방문을 가리게 우리 사이트 링크에 ?src= (tools/analytics/GTM_설정.md 7절)
+          const s = a.getAttribute('href');
+          if (s.startsWith(SITE)) { const u = new URL(s); if (!/\.pdf$/i.test(u.pathname) && !u.searchParams.has('src')) { const i = s.indexOf('#'), x = i < 0 ? s : s.slice(0, i); a.setAttribute('href', x + (u.search ? '&' : '?') + 'src=' + src + (i < 0 ? '' : s.slice(i))); } }
         });
         // 큰 webp · png 는 jpg 로(크롬이 PDF 에 무손실로 풀어 넣는다)
         const memo = new Map();
@@ -102,7 +105,7 @@ const server = http.createServer((q, r) => {
           i.removeAttribute('srcset'); i.src = memo.get(i.src);
         });
         await Promise.all([...document.images].filter(i => i.src).map(i => i.decode().catch(() => {})));
-      }, { where, SITE });
+      }, { where, SITE, src });
       await q.emulateMedia({ media: 'screen', colorScheme: 'light', reducedMotion: 'reduce' });
       const tmp = path.join(OUT, file + '.tmp');
       await q.pdf({ path: tmp, width: W + 'px', height: H + 'px', printBackground: true, tagged: true, margin: { top: 0, right: 0, bottom: 0, left: 0 } });
@@ -110,8 +113,8 @@ const server = http.createServer((q, r) => {
       try { console.log(execFileSync('python3', ['-I', path.join(__dirname, 'pdf-slim.py'), tmp, path.join(OUT, file), String(list.length), FONTS ? 'font' : 'any'], { encoding: 'utf8' }).trim()); } finally { fs.unlinkSync(tmp); }
     };
     fs.mkdirSync(OUT, { recursive: true });
-    await make(() => true, 'sjpark_portfolio.pdf', '박성준 포트폴리오 — 전체 (가로판 · 연락처 제외)');
+    await make(() => true, 'sjpark_portfolio.pdf', '박성준 포트폴리오 — 전체 (가로판 · 연락처 제외)', 'pdf_full');
     // 요약 = 소개 · 주요 성과 · 대시보드 · 성과 추이 첫 장 · 역량 · 경력(참고 자료 빼고) · 핵심 요약 · 연락처
-    await make(s => ['intro', 'results', 'dash', 'pillars'].includes(s.t) || (s.t === 'perf' && s.k === 1) || (s.t === 'career' && !s.ids.includes('archive')) || (s.t === 'contact' && !s.ids.includes('beliefs')), 'sjpark_portfolio_summary.pdf', '박성준 포트폴리오 — 요약 (가로판 · 연락처 제외)');
+    await make(s => ['intro', 'results', 'dash', 'pillars'].includes(s.t) || (s.t === 'perf' && s.k === 1) || (s.t === 'career' && !s.ids.includes('archive')) || (s.t === 'contact' && !s.ids.includes('beliefs')), 'sjpark_portfolio_summary.pdf', '박성준 포트폴리오 — 요약 (가로판 · 연락처 제외)', 'pdf_short');
   } finally { await b.close(); server.close(); }
 })().catch(e => { console.error('✗ ' + e.message); process.exit(1); });

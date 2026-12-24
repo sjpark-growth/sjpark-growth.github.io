@@ -1,6 +1,11 @@
 #!/bin/sh
-# 커밋하기 전에 데모 3종 · 본문 파일(모션 영상 · data.js · index · en)의 품목 · 상품 실명을 가린다(tools/demo-wash.js).
+# 커밋하기 전에 데모 · 본문 파일(모션 영상 · data.js · index · en)의 품목 · 상품 실명을 가린다(tools/demo-wash.js).
 # 공개 사이트에 실명이 한순간도 나가지 않게. 켜는 법(이 저장소에서 한 번): git config core.hooksPath .githooks
+# CLAUDE.md 는 대화마다 통째로 실린다 — 40KB 를 넘으면 알린다(커밋은 막지 않음). 기록은 docs/guide/ 에.
+size=$(git cat-file -s :CLAUDE.md 2>/dev/null || echo 0)
+if [ "$size" -gt 40960 ]; then
+  echo "CLAUDE.md 가 $((size / 1024))KB — 40KB 를 넘었다. 기록 · 실측값은 docs/guide/ 의 해당 문서로 옮길 것(CLAUDE.md 0절)" >&2
+fi
 if ! command -v node >/dev/null 2>&1; then
   echo "demo-wash: node 가 없어 가림을 건너뜀 — 올린 뒤 GitHub Actions 「데모 가림」이 가린다" >&2
   exit 0

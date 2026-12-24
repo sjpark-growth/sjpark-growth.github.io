@@ -8,7 +8,7 @@
  *   2) results.saveDefs 의 「동일 매출 대비 지출 절감」 셈
  *   3) data.js 의 대표 숫자 = series.js 의 기간 값(통합 · 쿠팡 1P · 브랜드 의존도 · 네이버)
  *   4) en.html 의 「A% → B%」 짝이 data.js 에도 있는지, ₩ 매출 = 억 원 값
- *   5) 경력 개월 기본값(index.html · en.html · 공유 카드 대체 글) = 오늘 기준 계산 (△ — 달이 바뀌면 고칠 때가 된 것)
+ *   5) 경력 햇수 기본값(index.html · en.html · 공유 카드 대체 글) = 오늘 기준 계산 (△ — 햇수가 바뀌면 고칠 때가 된 것)
  *   6) 사이트 페이지마다 noindex · 이력서 PDF 문서 제목
  * 원천(세일즈 시트 · 대시보드)과의 대조는 하지 않는다 — 그건 PC 작업 폴더 도구가 한다.
  */
@@ -76,11 +76,12 @@ const seg = read('en.html').match(/\[\[2017[\s\S]*?\]\]/);
 if (seg) {
   const now = new Date(Date.now() + 9 * 3600e3), M = now.getUTCFullYear() * 12 + now.getUTCMonth() + 1;
   const n = JSON.parse(seg[0]).reduce((s, j) => s + (j[2] ? j[2] * 12 + j[3] : M) - (j[0] * 12 + j[1]) + 1, 0);
-  const y = Math.floor(n / 12), m = n % 12, ko = `${y}년` + (m ? ` ${m}개월` : ''), e = `${y} yrs` + (m ? ` ${m} mo` : '');
+  const y = Math.floor(n / 12), m = n % 12, yr = `${y}년`, ko = yr + (m ? ` ${m}개월` : ''), e = `${y} yrs`;
   const idx = read('index.html');
-  const old = [...idx.matchAll(/data-auto="career"[^>]*>([^<]+)</g)].map((x) => x[1]).filter((t) => !t.includes(ko));
+  // (2026-12-24) 기본값 · 공유 카드는 햇수만(「경력 9년」) — 달마다 다시 찍지 않게. 화면 글자는 스크립트가 개월까지 계산한다
+  const old = [...idx.matchAll(/data-auto="career"[^>]*>([^<]+)</g)].map((x) => x[1]).filter((t) => !t.includes(yr));
   if (old.length) tip(`index.html 경력 기본값 「${old[0]}」 ${old.length}곳 — 오늘은 ${ko}`);
-  const alt = idx.match(/og:image:alt" content="([^"]*)"/); if (alt && !alt[1].includes(ko)) tip(`공유 카드 대체 글에 「${ko}」 없음 — assets/og-card.png 그림도 다시 찍을 때(CLAUDE.md 5-1)`);
+  const alt = idx.match(/og:image:alt" content="([^"]*)"/); if (alt && !alt[1].includes('경력 ' + yr)) tip(`공유 카드 대체 글에 「경력 ${yr}」 없음 — assets/og-card.png 그림도 다시 찍을 때(CLAUDE.md 5-1)`);
   if (!read('en.html').includes(e)) tip(`en.html 경력 기본값이 「${e}」 가 아님`);
 }
 

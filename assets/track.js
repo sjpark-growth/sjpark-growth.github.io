@@ -330,7 +330,7 @@
       leaves++;
       clarity('set', 'exit_section', id);
       push({ event: 'psj_leave', psj_section: id, psj_section_index: r[1] + 1, psj_section_total: n, psj_depth: Math.round(100 / n), psj_seen: 1,
-        psj_engaged_sec: Math.round(dwell / 1000), psj_section_sec: 0, psj_leave_n: leaves, psj_view: view() });
+        psj_engaged_sec: Math.round(dwell / 1000), psj_section_sec: 0, psj_leave_n: leaves, psj_via: leaveVia(t), psj_view: view() });
       return;
     }
     if (!cur) return;
@@ -340,10 +340,12 @@
     // 이 파일의 pagehide 듣개가 Clarity 보다 먼저 붙어 먼저 돈다). 탭을 오가면 값이 여럿 — 녹화 끝을 보면 마지막이 진짜 나간 곳
     clarity('set', 'exit_section', cur);
     push({ event: 'psj_leave', psj_section: cur, psj_section_index: curIdx + 1, psj_section_total: curN, psj_depth: depth(), psj_seen: nSeen,
-      psj_engaged_sec: Math.round(dwell / 1000), psj_section_sec: secSec(), psj_leave_n: leaves, psj_view: view() });
+      psj_engaged_sec: Math.round(dwell / 1000), psj_section_sec: secSec(), psj_leave_n: leaves, psj_via: leaveVia(t), psj_view: view() });
   }
+  // (2026-12-23) 새 탭으로 여는 링크를 누른 직후 숨은 것은 떠난 게 아니다 — psj_via=newtab 으로 나눈다(보통 나감은 빈 값을 분명히 실어 앞 이벤트의 nav 가 따라가지 않게)
+  var newTabAt = 0, leaveVia = function (t) { return newTabAt && t - newTabAt < 1500 ? 'newtab' : ''; };
   D.addEventListener('visibilitychange', function () {
-    if (D.visibilityState === 'hidden') { hidden(); return; }
+    if (D.visibilityState === 'hidden') { hidden(); newTabAt = 0; return; }
     if (!visAt) visAt = now();
     if (cur && !secAt) secAt = now();
     // 쉬는 중에 돌아옴 — 숨기 전에 걸어 둔 멈춤 확인(두 프레임)은 무르고(navSeq) 이어지는 스크롤을 처음부터 본다 · 멈추면 도착한 절 하나만
@@ -373,6 +375,10 @@
     }
     if (!el) return;
     var h = el.getAttribute('href') || '', m;
+    if (el.tagName === 'A' && h && !/^#/.test(h) && (el.target === '_blank' || e.ctrlKey || e.metaKey)) {
+      newTabAt = now();
+      if (framed) { try { W.parent.PSJTrack.newTab(); } catch (err) {} }   // 본판 속 데모(크게 보기)에서 누른 새 탭 — 나감을 보내는 것은 부모 페이지
+    }
     // 사이트 안 새 탭(이력서 보기 등)으로 유입 표시 넘기기 — 보낼 때만 · (direct) 여도 덮어써 옛 값이 새 탭에 붙지 않게
     if (live && el.tagName === 'A' && el.target === '_blank' && el.host === location.host) store('localStorage', LAST, JSON.stringify({ s: src, a: angle, t: now() }));
     // (2026-12-07) 본판 「전체 · 요약 PDF」는 미리 만든 가로 PDF 링크(<a> — 인쇄 창 없음, beforeprint 가 안 옴)라 Clarity print 를 여기서. en.html 은 아직 인쇄 단추(beforeprint 가 보냄)
@@ -393,7 +399,7 @@
     // (2026-11-30) 테마 창(app.js wireChrome — 11-28 다크 기본) 안 고르기 — theme_dark · theme_light · theme_system. 창 열기는 아래 theme
     if (el.tagName === 'BUTTON' && el.hasAttribute('data-t') && el.closest('#themePop')) return ui('ui', 'theme_' + el.getAttribute('data-t'));
     // (2026-12-06) 상단 「연락처 가리기 ↔ 보기」(app.js wireShareBtn) — 이 듣개가 먼저(capture) 돌아 누르기 전 상태로 이름을 정한다 · 가린 뒤 알림의 「주소 복사」
-    var u = el.tagName !== 'BUTTON' ? '' : el.id === 'shareBtn' ? (root.classList.contains('share-view') ? 'contact_show' : 'contact_hide') : el.classList.contains('sv-copy') ? 'share_link_copy'
+    var u = el.tagName !== 'BUTTON' ? '' : el.id === 'shareBtn' ? (root.classList.contains('share-view') ? 'contact_show' : 'contact_hide') : el.classList.contains('sv-copy') ? 'share_link_copy' : el.classList.contains('brief') ? 'brief_copy'   // (2026-12-23) 공유판 「추천 요약 복사」
       : el.id === 'themeBtn' ? 'theme' : el.id === 'labelBtn' ? 'perf_labels' : el.id === 'tableBtn' ? 'perf_table'
       : el.getAttribute('data-view') ? 'perf_view_' + el.getAttribute('data-view') : el.id === 'toolMoreBtn' ? 'tools_more'
       : el.classList.contains('how-tg') ? 'how_toggle' : el.classList.contains('tip-chip') ? 'tip_chip' : el.classList.contains('sk-more') ? 'skills_more'
@@ -480,6 +486,7 @@
   // 시험 · 진단용(콘솔에서 PSJTrack.state())
   W.PSJTrack = {
     // 포트폴리오 안 iframe 데모가 누른 단추 · 탭을 넘길 때(같은 출처만 부를 수 있음) — 대상 = 「데모이름_단추」
+    newTab: function () { newTabAt = now(); },
     relay: function (name, k) { if (live && clean(name) && clean(k)) ui('demo_ui', clean(name) + '_' + clean(k)); },
     state: function () { return { live: live, framed: framed, gtm: gtm, optout: optout, page: page, view: view(), src: src, angle: angle, share: share, cur: cur, depth: depth(), seen: nSeen, nav: !!nav, entry: entry, clarity: Object.keys(tagged) }; } };
 })();

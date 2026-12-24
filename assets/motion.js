@@ -574,7 +574,7 @@
       g.alpha(E.out(seg(t, 8.8, 9.3)), () => {
         const p = E.inOut(seg(t, 9.1, 10.8));
         const base = 520, maxH = 320;
-        [['입사 전 6개월', 304, C.before], ['최근 3개월', lerp(304, 629, p), C.cnv]].forEach(([lb, v, col], k) => {
+        [['입사 전 6개월', 304, C.before], ['26.8–10', lerp(304, 629, p), C.cnv]].forEach(([lb, v, col], k) => {
           const x = 170 + k * 220, h = maxH * v / 650;
           g.box(x, base - h, 150, h, { fill: col, r: 8 });
           g.text(fmt(v) + '%', x + 75, base - h - 16, { size: 34, weight: 600, font: 'num', align: 'center' });
