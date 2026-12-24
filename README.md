@@ -48,6 +48,7 @@
 | `assets/track.js` | 방문 분석 — 설정은 `tools/analytics/` |
 | `files/` | 가로 PDF 두 벌(`sjpark_portfolio.pdf` 전체 · `sjpark_portfolio_summary.pdf` 요약) · 이력서 PDF(`sjpark_resume.pdf`)와 쪽 그림(`resume-p*.webp`) |
 | `archive/` | 참고 자료 이미지 — 같은 이름으로 두 벌: `.jpg`(목록 칸 · 인쇄용) · `.webp`(크게 보기). 새 이미지도 둘 다 만든다(CLAUDE.md 8장) |
+| `assets/*.webp` · `*.png` · `profile.*` | 썸네일 · 공유 카드 · 사진 |
 | `videos/` | 직접 녹화한 영상을 넣는 곳 |
 | `favicon.ico` | 페이지 안에 아이콘이 없는 데모가 쓰는 탭 아이콘 |
 | `robots.txt` · `LICENSE` | AI 학습용 수집기 차단 · 저작권 표시 |
@@ -63,7 +64,7 @@
 | `tools/analytics/` | 방문 분석 설정 문서와 GTM 컨테이너 파일 |
 | `tools/claude-setup/` · `.claude/skills/` | Claude Code 스킬 설치 도구 · 이 저장소에서 쓰는 스킬 |
 | `.githooks/pre-commit` | 커밋 전에 `demo-wash.js --staged` 를 돌린다. 저장소마다 한 번 `git config core.hooksPath .githooks` 로 켠다 |
-| `.github/workflows/demo-wash.yml` | main 에 올라온 파일을 같은 도구로 한 번 더 점검한다 |
+| `.github/workflows/` | main 에 올라온 파일을 한 번 더 점검한다(`demo-wash.yml` · 숫자 점검 `check-facts.yml`) |
 | `tools/make-pdf-deck.js` · `tools/pdf-slim.py` | 가로 PDF 두 벌을 만든다 |
 | `CLAUDE.md` · `docs/guide/` | 편집 가이드(늘 지킬 규칙) · 장치별 까닭과 실측 기록 |
 | `DESIGN.md` · `RECOVERY.md` | 디자인 기준 · 다른 곳에 다시 올리는 법 |

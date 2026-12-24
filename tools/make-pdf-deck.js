@@ -4,7 +4,7 @@
      node tools/make-pdf-deck.js            → files/sjpark_portfolio.pdf · files/sjpark_portfolio_summary.pdf
      node tools/make-pdf-deck.js --out 폴더  → 그 폴더에(견줘 볼 때)
    필요한 것: Playwright(크롬) · python3 + pikepdf 또는 PyMuPDF(tools/pdf-slim.py 가 용량을 줄인다) · poppler(pdftotext) · 글꼴 Noto Sans KR
-   (컨테이너에서는 CLAUDE.md 6절 7 「클라우드 컨테이너에서 잴 때」대로 글꼴을 먼저 받는다)
+   (컨테이너에서는 docs/guide/6_확인.md 7번 「클라우드 컨테이너에서 잴 때」대로 글꼴을 먼저 받는다)
    장마다 body 를 복제해 한 문서로 찍는다 — 글꼴이 한 벌만 들어가고 읽기용 태그도 남는다. */
 const fs = require('fs'), path = require('path'), http = require('http'), { execFileSync } = require('child_process');
 const { chromium } = require('playwright');

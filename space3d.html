@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- 3D 공간 구도 시험판 — index.html 에서 _work/hero3d/make-space3d.py 로 만듦(손으로 고치지 않음). 안: ?s3=on · deep · world · flat -->
-<html lang="ko" data-tm-flow="on">
+<html lang="ko" data-tm-flow="on" data-s3-page>
 <!-- (2026-11-23 본인 「스크롤이 메인 페이지로 노출되게 — 처음에 장이 나오고 스크롤로 바뀌는 데 오래 걸린다」) 기본은 스크롤판 — html.tabmode 없이 시작한다.
      장 넘김(페이지네이션)은 상단 「장으로 보기」(#modeBtn · assets/mode-toggle.js)를 누르면 topics.js 가 그 자리에서 켠다(data-tm-flow="on" — 좁은 화면도 판 끝에서 한 번 더 스크롤 · ↓ · 밀어 올리기로 다음 주제).
      넘기는 법 안내(assets/paged-guide.js · paged.css)는 장 넘김을 처음 켤 때 뜬다. (2026-11-20 ~ 11-22 에는 장 넘김으로 시작했다 — 안 C.) 세부 CLAUDE.md 5-5 -->
@@ -18,7 +18,7 @@
 <meta property="og:image" content="https://sjpark-growth.github.io/assets/og-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="박성준 · 그로스 마케터 · MD × 퍼포먼스 · 경력 9년 1개월 — 동일 몰 7월 매출 +33.1%(동일 매출 대비 지출 28.4% 절감) · 통합 ROAS +370%p(962% → 1,332%) · 브랜드 키워드 의존도 −21.5%p(38.0% → 16.5%)">
+<meta property="og:image:alt" content="박성준 · 그로스 마케터 · MD × 퍼포먼스 · 경력 9년 — 동일 몰 7월 매출 +33.1%(동일 매출 대비 지출 28.4% 절감) · 통합 ROAS +370%p(962% → 1,332%) · 브랜드 키워드 의존도 −21.5%p(38.0% → 16.5%)">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="박성준 · 그로스 마케터 — Growth Report 2026">
@@ -52,6 +52,7 @@
      ?share 주소로 처음 연 탭(헤드헌터가 보낸 링크를 받은 쪽)은 html.share-lock — 단추를 숨겨 받는 쪽이 연락처를 되살리지 않게 */
   (function () { var m = /[?&]share(?:=([^&#]*))?(?:&|#|$)/.exec(location.search), on = !!m && m[1] !== '0', by = false;
     try { if (m) { if (on) sessionStorage.setItem('psj-share', '1'); else { sessionStorage.removeItem('psj-share'); sessionStorage.removeItem('psj-share-by'); } } on = on || (!m && sessionStorage.getItem('psj-share') === '1'); by = sessionStorage.getItem('psj-share-by') === 'btn'; } catch (e) {}
+    if (on && !m) try { history.replaceState(history.state, '', location.pathname + (location.search ? location.search + '&' : '?') + 'share' + location.hash); } catch (e) {}   // (2026-12-23) 이 탭 기억으로만 공유판이면 주소에도 — 새 탭으로 연 데모가 이어받게
     if (on) { document.documentElement.classList.add('share-view'); if (!by) document.documentElement.classList.add('share-lock'); } })();
   /* (2026-12-03 본인 「둘 다 고쳐줘」 — 클래리티 CLS 0.45 · 할일 T-52) 부팅 가림: app.js 가 내용을 다 채울 때까지 본문 · 띠배너를 숨겨
      빈 뼈대가 먼저 보였다가 밀리지 않게 한다(상단 바는 처음부터 보임). 떼는 곳 = app.js 부팅 끝(rAF), 스크립트가 늦거나 멈추면 3초 · 오류 때.
@@ -60,7 +61,8 @@
     h.classList.add('booting'); setTimeout(off, 3000); addEventListener('error', off); })();
 </script>
 <!-- (2026-12-13) 자바스크립트가 꺼진 브라우저에서만 본문 앞 글 요약(#nojs — tools/static-summary.js 가 data.js 에서 찍음)을 보인다. 켜진 브라우저 · 인쇄에서는 style.css 가 숨김 -->
-<noscript><style>#nojs { display: block !important; }</style></noscript>
+<!-- (2026-12-23) 꺼졌을 때 빈 뼈대(본문 · 띠배너)와 눌러도 반응 없는 메뉴 · 단추도 숨긴다 — 요약 · EN · PDF 링크 · 바닥글만 -->
+<noscript><style>#nojs { display: block !important; } main, .ticker, .skip, .mast nav, .mast .tools button { display: none !important; }</style></noscript>
 </head>
 <body>
 <!-- (2026-11-26) 키보드로 들어오면 첫 Tab 에 보이는 「본문 바로가기」 — 상단 메뉴를 건너뛴다. 주소(#)는 바꾸지 않는다(app.js wireSkip — 장 넘김 · 방문 분석이 #영문 주소를 읽어서) -->
@@ -73,6 +75,7 @@
     <nav aria-label="섹션 바로가기">
       <a href="#top">소개</a>
       <a href="#summary">요약</a>
+      <a href="#results" class="nav-m">주요 성과</a>
       <a href="#dash" class="nav-hot">대시보드</a>
       <a href="#perf">성과</a>
       <a href="#growth">그로스</a>
@@ -101,7 +104,7 @@
         <span class="sb-l"><span class="sb-hide">연락처 가리기</span><span class="sb-show">연락처 보기</span></span>
       </button>
       <!-- (2026-12-07 본인 「가로형 페이지인데 세로형 PDF 는 문제 — 진행해」) 요약 · 전체 PDF 는 인쇄 창을 열지 않고 미리 만든 가로 PDF(「장으로 보기」 화면 그대로 · 연락처 제외)를 새 창으로 연다.
-           파일 files/sjpark_portfolio(_summary).pdf 는 작업 폴더 _work/pdf/make-pdf-deck.js 로 만든다 — 본문을 바꾸면 다시 만든다(CLAUDE.md 6절 7). id 는 방문 분석(print_click full · short)이 읽어 그대로 둔다 -->
+           파일 files/sjpark_portfolio(_summary).pdf 는 tools/make-pdf-deck.js 로 만든다 — 본문을 바꾸면 다시 만든다(CLAUDE.md 6절 5). id 는 방문 분석(print_click full · short)이 읽어 그대로 둔다 -->
       <a class="iconbtn" id="shortBtn" href="files/sjpark_portfolio_summary.pdf" target="_blank" rel="noopener nofollow" title="핵심만 담은 요약 PDF를 새 창으로 엽니다 — 장으로 보기 화면 그대로 · 가로 · 연락처 제외 (소개 · 주요 성과 · 대시보드 · 역량 · 경력 · 핵심 요약)">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 4h11"/><path d="M2.5 8h7"/><path d="M2.5 12h4"/></svg>
         요약 PDF
@@ -471,9 +474,9 @@
     <div class="shell">
       <div class="sec-h">
         <span class="tag">Performance · 현 직장 25.1 – 26.10</span>
-        <h2 id="perf-h"><span data-auto="tenure">17개월</span>, 네 단계로 본 성과</h2>
+        <h2 id="perf-h"><span data-auto="span">16개월</span>, 네 단계로 본 성과</h2>
         <span class="aside" id="perf-basis"></span>
-        <p><b>광고비는 효율을 확인한 뒤에 늘렸습니다.</b> 예산이 새는 곳부터 막고 나서 월 광고비를 <b>1.0억 → 1.9억</b>으로 늘렸습니다. 아래 버튼으로 같은 기간을 다른 지표로 볼 수 있습니다.</p>
+        <p><b>광고비는 효율을 확인한 뒤에 늘렸습니다.</b> 예산이 새는 곳부터 막고 나서 월 광고비를 <b>1.0억 → 최대 1.9억(26.7–8)</b>으로 늘렸습니다. 아래 버튼으로 같은 기간을 다른 지표로 볼 수 있습니다.</p>
       </div>
       <div class="perf">
         <div class="panel">
@@ -542,8 +545,8 @@
   <section class="sec" id="career" aria-labelledby="career-h">
     <div class="shell">
       <div class="sec-h">
-        <span class="tag">Career · <span data-auto="career">9년 1개월</span></span>
-        <h2 id="career-h">상품 매칭 · 가격비교에서 그로스까지 <span data-auto="career">9년 1개월</span></h2>
+        <span class="tag">Career · <span data-auto="career">9년</span></span>
+        <h2 id="career-h">상품 매칭 · 가격비교에서 그로스까지 <span data-auto="career">9년</span></h2>
         <span class="aside">최신순</span>
       </div>
       <div class="gantt" id="gantt"></div>

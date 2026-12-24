@@ -65,5 +65,5 @@ git push --mirror https://github.com/<새계정>/<새계정>.github.io.git
 
 ## 6. 고칠 때
 
-문구와 수치는 `assets/data.js` 한 곳에 모여 있습니다. 편집 규칙 · 수치 원칙 · 같은 숫자가 나오는 곳 목록은
-[`CLAUDE.md`](CLAUDE.md) 에, 폴더 구성은 [`README.md`](README.md) 에 있습니다.
+문구와 수치는 `assets/data.js` 한 곳에 모여 있습니다. 편집 규칙 · 수치 원칙은
+[`CLAUDE.md`](CLAUDE.md) 에, 같은 숫자가 나오는 곳 목록은 [`docs/guide/3_수치.md`](docs/guide/3_수치.md) 에, 폴더 구성은 [`README.md`](README.md) 에 있습니다.
