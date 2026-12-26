@@ -110,7 +110,7 @@ window.RESUME = {
     { id: 'dash',  group: 'LIVE DEMO', title: '퍼포먼스 대시보드 직접 구축', tag: '26 → 1', sub: '광고 채널 26개를 <b>한 화면</b>으로 · 원본 대조 검증', poster: 'assets/dash-poster.webp', span: 'Claude Code 로 직접 설계 · 구축' },
     { id: 'roas',  group: 'ROAS 개선', title: '통합 ROAS 개선',              tag: '+370%p',    from: '962', to: '1,332', unit: '%', sub: '전환매출 ÷ 광고비 · 9개 매체 통합', span: '입사 전 6개월(25.1–6) → 26년 상반기' },
     { id: 'brand', group: '체질 개선', title: '브랜드 키워드 의존도 축소', tag: '−22.1%p',   from: '38.0', to: '15.9', unit: '%', sub: '검색 광고비 중 브랜드 비중 · <b>품목 확장</b>으로 대체', span: '입사 전 6개월 → 26.11' },
-    { id: 'mix',   group: '체질 개선', title: '매체 믹스 재설계',       tag: '−5.2%p',    from: '39', to: '34', unit: '%', sub: '쿠팡 1P 쏠림을 <b>윙 · 네이버</b>로 분산', span: '입사 첫 달(25.7) → 26.11 · 광고비 비중' },
+    { id: 'mix',   group: '체질 개선', title: '매체 믹스 재설계',       tag: '−5.2%p',    from: '39.2', to: '34.0', unit: '%', sub: '쿠팡 1P 쏠림을 <b>윙 · 네이버</b>로 분산', span: '입사 첫 달(25.7) → 26.11 · 광고비 비중' },
     { id: 'multi', off: true, group: 'ROAS 개선', title: '다중 매체 개선',          tag: '4개 매체',  from: '', to: '+467', unit: '%p', sub: '쿠팡 1P <b>1,426% → 1,893%</b> 최대 개선<br>윙 +222%p · GFA +290%p · 비마트 3.1배 등', span: '매체별 개선 전 → 후' },
   ],
   boardMulti: [
@@ -547,7 +547,7 @@ window.RESUME = {
       id: 'naver', motion: 'naver', video: null,
       meta: ['2025.07 –', '네이버 SA · GFA'], pill: { t: '체질 개선', c: '' },
       title: '네이버 브랜드 의존도 축소 및 GFA 효율 개선',
-      hook: '브랜드 키워드를 줄이고 광고 위치별 효율 차이를 좁혀 <b>예산을 다시 나눴습니다</b>.<br>네이버 합계 ROAS <b>592% → 599% (+7%p)</b>.',
+      hook: '브랜드 키워드를 줄이고 광고 위치별 효율 차이를 좁혀 <b>예산을 다시 나눴습니다</b>.<br>네이버 합계 ROAS <b>592% → 599% (+7%p)</b>(26.11 단월).',
       facts: [
         { from: '304', v: '594', u: '%', d: '+290%p', k: 'GFA(성과형 디스플레이 광고) ROAS', s: '입사 전 6개월 → 26.9–11' },
         { v: '+64.9', u: '%', k: '전환매출 (동일 전환매출 대비 지출 4.9% 절감)', s: '광고비 +56.9% · 26년 상반기 YoY', save: 'naver' },

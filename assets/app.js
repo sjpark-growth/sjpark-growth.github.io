@@ -581,9 +581,9 @@
       const a1 = p1[tenureIdx], z1 = p1[lastIdx];
       s('circle', { cx: a1[0], cy: a1[1], r: 3.5, style: 'fill:var(--surface);stroke:var(--ink);stroke-width:2' }, svg);
       s('circle', { cx: z1[0], cy: z1[1], r: 4, style: 'fill:var(--ink);stroke:var(--surface);stroke-width:2' }, svg);
-      txt(svg, a1[0] + 5, a1[1] - 5, `1P ${nf(S.mix.cp1[tenureIdx], 0)}%`, 'dlab', 'start', 'font-size:11px');
+      txt(svg, a1[0] + 5, a1[1] - 5, `1P ${nf(S.mix.cp1[tenureIdx], 1)}%`, 'dlab', 'start', 'font-size:11px');
       const endY = Math.max(z1[1], p1[lastIdx - 1][1]) + 14;   // 앞 달이 더 낮으면 그 선 아래로(2026-12-26)
-      txt(svg, z1[0] - 3, endY, `${nf(S.mix.cp1[lastIdx], 0)}%`, 'dlab', 'end', 'font-size:11px');
+      txt(svg, z1[0] - 3, endY, `${nf(S.mix.cp1[lastIdx], 1)}%`, 'dlab', 'end', 'font-size:11px');
       // 최신 달 윙·네이버 비중 — 각 칸의 가운데 높이, 마지막 막대 바로 왼쪽
       // 첫 화면 칸이 낮아 끝 라벨(1P %)과 겹치는 라벨은 뺀다 — 색 설명(범례)과 말풍선에 그대로 있다
       const lx = m.l + lastIdx * step - 1;
@@ -946,7 +946,7 @@
         { id: 'nv', name: '네이버 합계', color: 'var(--c-nv)', values: S.roas.naver },
       ],
       ref: { v: 1635, label: '1P 입사 전 최고 1,635%' },
-      caption: '쿠팡 1P 는 <b>25년 12월부터 12개월 연속 입사 전 최고치(1,635%) 위</b>. 윙은 25년 9월 이후 입사 전 저점(474%)을 다시 밟지 않았고, 네이버는 브랜드 키워드 비중을 크게 낮추면서도 26년 11월 599%로 입사 전 평균(592%) 위를 지켰습니다.',
+      caption: '쿠팡 1P 는 <b>25년 12월부터 12개월 연속 입사 전 최고치(1,635%) 위</b>. 윙은 25년 9월 이후 입사 전 저점(474%)을 다시 밟지 않았고, 네이버는 브랜드 키워드 비중을 크게 낮추면서도 26년 11월 599%로 입사 전 평균(592%) 보다 높았습니다.',
       cmp: { cols: [['통합', p => p.roas.total], ['1P', p => p.roas.cp1], ['윙', p => p.roas.cp3], ['네이버', p => p.roas.naver]], dec: 0, suffix: '', note: '순수 ROAS %' } },
     { id: 'brand', label: '브랜드 의존도', title: '브랜드 키워드 의존도', unit: '광고비 중 브랜드 키워드 비중 %',
       type: 'line', min: 0, max: 100, dec: 1, suffix: '%',
