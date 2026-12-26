@@ -582,7 +582,7 @@
       s('circle', { cx: a1[0], cy: a1[1], r: 3.5, style: 'fill:var(--surface);stroke:var(--ink);stroke-width:2' }, svg);
       s('circle', { cx: z1[0], cy: z1[1], r: 4, style: 'fill:var(--ink);stroke:var(--surface);stroke-width:2' }, svg);
       txt(svg, a1[0] + 5, a1[1] - 5, `1P ${nf(S.mix.cp1[tenureIdx], 0)}%`, 'dlab', 'start', 'font-size:11px');
-      const endY = z1[1] + 14;
+      const endY = Math.max(z1[1], p1[lastIdx - 1][1]) + 14;   // 앞 달이 더 낮으면 그 선 아래로(2026-12-26)
       txt(svg, z1[0] - 3, endY, `${nf(S.mix.cp1[lastIdx], 0)}%`, 'dlab', 'end', 'font-size:11px');
       // 최신 달 윙·네이버 비중 — 각 칸의 가운데 높이, 마지막 막대 바로 왼쪽
       // 첫 화면 칸이 낮아 끝 라벨(1P %)과 겹치는 라벨은 뺀다 — 색 설명(범례)과 말풍선에 그대로 있다
@@ -590,7 +590,7 @@
       [['윙', 'cp3', S.mix.cp1[lastIdx]], ['네이버', 'naver', S.mix.cp1[lastIdx] + S.mix.cp3[lastIdx]]].forEach(([n, k, base]) => {
         const v = S.mix[k][lastIdx], ly = Y(base + v / 2) + 4;
         if (Math.abs(ly - endY) < 12 || ly < 9) return;
-        txt(svg, lx, ly, `${n} ${nf(v, 0)}%`, 'dlab', 'end', 'font-size:11px');
+        txt(svg, lx, ly, `${n} ${nf(v, 1)}%`, 'dlab', 'end', 'font-size:11px');
       });
       const tx = m.l + step * tenureIdx; s('line', { x1: tx, x2: tx, y1: 0, y2: H - m.b, style: 'stroke:var(--accent);stroke-width:1.5' }, svg);
       txt(svg, 0, H - 3, '25.1', 'tick'); txt(svg, tx, H - 3, '입사', 'tick strong', 'middle', 'fill:var(--accent-ink)'); txt(svg, W, H - 3, LAST, 'tick', 'end');
@@ -636,8 +636,8 @@
       s('line', { x1: X(h0) - step / 2, x2: X(h1) + step / 2, y1: hy, y2: hy, style: 'stroke:var(--good);stroke-width:2.2;stroke-dasharray:4 3' }, svg);
       // 값은 바로 위 큰 숫자에 있다 — 라벨에 붙이면 「입사」 세로선이 글자를 가른다(2026-12-23)
       txt(svg, 4, hy - 5, '26 상반기 평균', 'tick strong', 'start', 'fill:var(--good);font-size:10.5px');
-      // 「입사 전 평균」 라벨과 겹치거나 끝이 오르막이면(앞 달 → 끝 달 선이 점 아래 라벨을 지나감 — 26.10 1,195%) 점 위로
-      let ly = Y(S.roas.total[lastIdx]) + 16; if (Math.abs(ly - (ry + 13)) < 12 || S.roas.total[lastIdx] > S.roas.total[lastIdx - 1]) ly = Y(S.roas.total[lastIdx]) - 9;
+      // 「입사 전 평균」 라벨과 겹치거나 끝 값이 최근 석 달의 낮은 달보다 낮지 않으면(그 선이 점 아래 라벨을 지나감 — 26.10 = 26.11 1,195% 처럼 같아도, 2026-12-26) 점 위로
+      let ly = Y(S.roas.total[lastIdx]) + 16; if (Math.abs(ly - (ry + 13)) < 12 || S.roas.total[lastIdx] >= Math.min(...S.roas.total.slice(lastIdx - 3, lastIdx))) ly = Y(S.roas.total[lastIdx]) - 9;
       txt(svg, X(lastIdx) - 2, ly, `${LAST} ${nf(S.roas.total[lastIdx], 0)}%`, 'tick', 'end', 'font-size:10px;paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round');
       const tx = m.l + step * tenureIdx; s('line', { x1: tx, x2: tx, y1: 0, y2: H - m.b, style: 'stroke:var(--accent);stroke-width:1.5' }, svg);
       txt(svg, 0, H - 3, '25.1', 'tick'); txt(svg, tx, H - 3, '입사', 'tick strong', 'middle', 'fill:var(--accent-ink)'); txt(svg, W, H - 3, LAST, 'tick', 'end');
@@ -967,7 +967,7 @@
         { id: 'nv', name: '네이버', color: 'var(--c-nv)', values: S.mix.naver },
         { id: 'sm', name: '소액 4채널', color: 'var(--c-sm)', values: S.mix.small4 },
       ],
-      caption: '입사 후 1P 에 몰려 있던 집행(25.10 56.8%)을 네이버와 윙으로 분산했습니다. 26년 11월 기준 <b>1P 34% · 윙 24% · 네이버 37%</b> — 한 채널의 정책 변화에 흔들리지 않는 구성입니다.',
+      caption: '입사 후 1P 에 몰려 있던 집행(25.10 56.8%)을 네이버와 윙으로 분산했습니다. 26년 11월 기준 <b>1P 34.0% · 윙 24.5% · 네이버 37.3%</b> — 한 채널의 정책 변화에 흔들리지 않는 구성입니다.',
       cmp: { cols: [['1P', p => p.mix.cp1], ['윙', p => p.mix.cp3], ['네이버', p => p.mix.naver]], dec: 1, suffix: '', note: '광고비 비중 %' } },
     /* (2026-11-23 본인 「문맥, 기능상 시각화 추가로 찾아서 개선해줘」) 「효율 경로」 — 다른 다섯 보기는 모두 시간축이라 절 머리 「광고비는 효율을 확인한 뒤에 늘렸습니다」의
        핵심(비슷한 광고비 수준에서 ROAS 가 어디에 있었나)이 안 보였다. 가로 = 월 광고비 지수 · 세로 = 통합 ROAS, 점 하나 = 한 달(series.js 값 그대로 — 새 숫자 없음).
