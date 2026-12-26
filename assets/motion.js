@@ -553,7 +553,7 @@
           g.box(140, y, 800, 70, { fill: 'rgba(255,255,255,.05)', r: 10 });
           g.box(140, y, 800 * cur / 100, 70, { fill: 'rgba(239,107,107,.75)', r: 10 });
           g.box(140 + 800 * cur / 100 + 4, y, 800 - 800 * cur / 100 - 4, 70, { fill: 'rgba(34,185,133,.35)', r: 10 });
-          g.text(`브랜드 ${fmt(cur, 1)}%`, 160, y + 45, { size: 22, weight: 700 });
+          g.text(`${cur < 22 ? '' : '브랜드 '}${fmt(cur, 1)}%`, 160, y + 45, { size: 22, weight: 700 });
           g.text('일반·경쟁 키워드', 925, y + 45, { size: 18, color: C.ink, align: 'right', weight: 600 });
           g.text(`${fmt(a, 1)}% → ${fmt(b, 1)}%`, 1180, y + 46, { size: 26, weight: 600, font: 'num', align: 'right', alpha: seg(t, 2.6 + k * .4, 3.2 + k * .4) });
         });
