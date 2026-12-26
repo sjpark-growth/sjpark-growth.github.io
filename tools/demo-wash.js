@@ -292,7 +292,22 @@ function fixLang(src) {                                         // addNotice 뒤
 
 /* 화면 글 · 코드 치환(2026-12-23) — [이름, 바꿀 꼴(글자 · 정규식), 새 꼴]. 모두 한 줄(Windows 체크아웃의 CRLF 와 상관없게).
    새 꼴이 이미 있으면 그대로. 둘 다 없으면 원본 코드가 바뀐 것이라 --check 가 실패하고, 덮어쓰기 · 훅은 알리기만 한다(주간 동기화의 커밋을 막지 않게).
-   넷째 칸이 있으면 「없어야 하는 꼴」 — 남으면 어디서나 실패, 바꿀 꼴이 없는 것은 괜찮다 */
+   넷째 칸이 있으면 「없어야 하는 꼴」 — 남으면 어디서나 실패, 바꿀 꼴이 없는 것은 괜찮다.
+   새 꼴이 함수면 그 데모의 자료로 만든 글이다(못 만들면 null — 그대로 두고 「못 찾음」으로 알린다) */
+/* 머리 글의 채널 수(2026-12-26 본인 「채널 수 맞춰줘」) — 본문의 「외부몰 16」 과 데모의 「13」 은 세는 범위가 다르다(전체 / 마지막 달 합계에 든 채널).
+   숫자를 임의 값으로 바꾸는 코드가 단위 없는 숫자를 바꿔 「목표 범위 29 + 카카오 4」 로 보였다 → 숫자마다 「채널」 을 붙인다.
+   세는 법은 화면 표의 「목표 범위 N채널」(chanCountAt)과 같다: 그 달 광고비 > 0, 브랜드검색은 기본 제외. 달이 바뀌면 저절로 다시 센다 */
+function chanHead(src) {
+  const val = (n) => { const m = new RegExp('\\bvar ' + n + '\\s*=\\s*([\\[{].*?[\\]}])\\s*;\\s*$', 'm').exec(src); try { return m && JSON.parse(m[1]); } catch (e) { return null; } };
+  const nets = val('NETWORKS'), mon = val('MONTHLY'), months = val('MONTHS');
+  if (!Array.isArray(nets) || !mon || !Array.isArray(months)) return null;
+  const ext = nets.filter((n) => !/^자사몰/.test(n.name)), all = ext.flatMap((n) => n.keys), base = ext.filter((n) => n.name !== '브랜드검색').flatMap((n) => n.keys);
+  const at = (i) => base.filter((k) => mon[k] && mon[k].cost && mon[k].cost[i] > 0);
+  let i = months.length - 1; while (i >= 0 && !at(i).length) i--;
+  if (i < 0) return null;
+  const on = at(i), kakao = on.filter((k) => k === 'kko' || k === 'kts').length;
+  return `외부몰 ${all.length}채널 중 ${+months[i].slice(5)}월 집계 ${on.length}채널(목표 범위 ${on.length - kakao}채널${kakao ? ` + 카카오 ${kakao}채널` : ''}) · 내부 기준 성과`;
+}
 const FIX = {
   'dashboard-demo.html': [
     ['쇼핑 인사이트 단추 배지', '<span class="brl">쇼핑 인사이트</span><span class="inbadge">사내</span>', '<span class="brl">쇼핑 인사이트</span>', /<span class="inbadge">사내<\/span>/],
@@ -301,6 +316,7 @@ const FIX = {
     ['자료 경과일 풍선', ': m[0] + " 실적까지 반영";', ': "데모는 " + m[0] + " 자료의 사본으로 고정되어 있습니다. 실제 화면은 경과일을 세어 늦으면 색으로 알립니다.";'],
     ['자료 경과일 글자', 'if (stale) { f = document.createElement("span"); f.className = "fresh"; f.textContent = lag + "일 전 자료"; a.appendChild(f); }',
       'f = document.createElement("span"); f.className = "fresh"; f.textContent = "데모 고정 자료"; a.appendChild(f);'],
+    ['머리 글 채널 수', /외부몰 (?:\d+채널 중 \d+월 집계 )?\d+채널\(목표 범위 \d+(?:채널)?(?: \+ 카카오 \d+(?:채널)?)?\) (?:· )?내부 기준 성과/g, chanHead],
   ],
   'stock-demo.html': [
     ['자료 경과일 판정', 'const stale=lag>=8;', 'const stale=false;'],
@@ -318,13 +334,17 @@ const FIX = {
   ],
 };
 function fixText(name, src) {
-  for (const [, from, to] of FIX[name] || []) src = from instanceof RegExp ? src.replace(from, () => to) : src.split(from).join(to);
+  for (const [, from, to] of FIX[name] || []) {
+    const t = typeof to === 'function' ? to(src) : to;
+    if (t != null) src = from instanceof RegExp ? src.replace(from, () => t) : src.split(from).join(t);
+  }
   return src.replace(/(--ink-3:\s*)#7b8798\b/g, '$1#5f6b7c');    // 보조 글자색 — 흰 바탕 3.65 → 5.41:1. 선언만(그래프 선 · 기본값의 같은 색은 그대로)
 }
 function fixReport(name, out) {                                 // { left: 남으면 안 되는 꼴, miss: 원본이 바뀌어 못 찾은 것 }
   const left = [], miss = [];
   for (const [id, from, to, never] of FIX[name] || []) {
-    if (never) { if (never.test(out)) left.push(id); } else if (!out.includes(to)) miss.push(id);
+    const t = typeof to === 'function' ? to(out) : to;
+    if (never) { if (never.test(out)) left.push(id); } else if (t == null || !out.includes(t)) miss.push(id);
   }
   if (!out.includes(KIT_OPEN)) miss.push('보정 묶음 자리');
   if (BACK[name] && !out.includes('<psj-back')) miss.push('안내 띠(.demo-strip)');
