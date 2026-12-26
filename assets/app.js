@@ -394,14 +394,14 @@
         // 대시보드 칸 — 가벼운 썸네일만 먼저 보이고, 누르면 실제 데모(약 3MB)를 연다
         a.innerHTML = `${head}
           <p class="mp-sub">${b.sub}</p>
-          <button class="mp-shot" type="button" aria-label="숫자는 모두 임의 값 클릭해서 직접 조작 — 퍼포먼스 대시보드 데모 크게 열기">
+          <button class="mp-shot" type="button" aria-label="${feat.demoOff ? '숫자는 모두 임의 값 설명 보기 ↓ — 퍼포먼스 대시보드' : '숫자는 모두 임의 값 클릭해서 직접 조작 — 퍼포먼스 대시보드 데모 크게 열기'}">
             <img src="${b.poster}" alt="" width="800" height="450" loading="lazy" decoding="async">
             <span class="mp-badge">숫자는 모두 임의 값</span>
-            <span class="mp-open">${ICON.expand}클릭해서 직접 조작</span>
+            <span class="mp-open">${feat.demoOff ? '설명 보기 ↓' : ICON.expand + '클릭해서 직접 조작'}</span>
           </button>
           <p class="mp-span">${b.span || ''}<a href="#dash">자세히 보기 ↓</a></p>`;
         host.appendChild(a);
-        $('.mp-shot', a).addEventListener('click', () => openDemo(feat.demo || 'dashboard-demo.html?video&explore'));
+        $('.mp-shot', a).addEventListener('click', () => { if (feat.demoOff) return $('.mp-span a', a).click(); openDemo(feat.demo || 'dashboard-demo.html?video&explore'); });
         return;
       }
       a.innerHTML = `${head}
@@ -755,13 +755,13 @@
     /* (2026-11-21) 소개 · 보기 방식 · 버튼 · 숫자 3칸을 .dash-intro 한 칸으로 묶는다 — 넓은 화면 2×2 배치에서 데모 오른쪽 한 칸(style.css 「03 대시보드 2×2」) */
     side.innerHTML = `
       <div class="dash-intro">
-      <div class="proj-meta">${p.pill ? `<span class="pill ${p.pill.c}">${p.pill.t}</span>` : ''}${p.meta.map(x => `<span>${x}</span>`).join('<span aria-hidden="true">·</span>')}</div>
+      <div class="proj-meta">${p.pill ? `<span class="pill ${p.demoOff ? '' : p.pill.c}">${p.demoOff ? '데모 새 버전 준비 중' : p.pill.t}</span>` : ''}${p.meta.map(x => `<span>${x}</span>`).join('<span aria-hidden="true">·</span>')}</div>
       <p class="hook">${p.hook}</p>
-      <div class="modesw" role="group" aria-label="보기 방식">
+      <div class="modesw"${p.demoOff ? ' hidden' : ''} role="group" aria-label="보기 방식">
         <button type="button" data-mode="mini" aria-pressed="true">${ICON.grid}축소판</button>
         <button type="button" data-mode="video" aria-pressed="false">${ICON.play}영상으로 보기</button>
       </div>
-      <div class="actions"><button class="btn" type="button" data-big>${ICON.expand}크게 보기 · 직접 조작</button><a class="btn ghost" href="${p.demo}" target="_blank" rel="noopener">${ICON.ext}새 창</a>${(Array.isArray(p.demo2) ? p.demo2 : p.demo2 ? [p.demo2] : []).map(d => `<a class="btn ghost" href="${d.href}" target="_blank" rel="noopener">${ICON.ext}${d.label}</a>`).join('')}</div>
+      <div class="actions"><button class="btn" type="button" data-big${p.demoOff ? ' hidden' : ''}>${ICON.expand}크게 보기 · 직접 조작</button><a class="btn ghost"${p.demoOff ? ' hidden' : ''} href="${p.demo}" target="_blank" rel="noopener">${ICON.ext}새 창</a>${(Array.isArray(p.demo2) ? p.demo2 : p.demo2 ? [p.demo2] : []).map(d => `<a class="btn ghost" href="${d.href}" target="_blank" rel="noopener">${ICON.ext}${d.label}</a>`).join('')}</div>
       <ul class="facts">${facts}</ul>
       </div>
       ${howTips(p.how, 'dtip')}`;
@@ -779,6 +779,7 @@
     let frameLoaded = false;
     const loadFrame = () => { if (frameLoaded || !ifr.dataset.src) return; frameLoaded = true; showPoster(); ifr.src = ifr.dataset.src; };
     addEventListener('beforeprint', showPoster);
+    if (p.demoOff) { ifr.removeAttribute('data-src'); showPoster(); frame.classList.add('is-off'); }   // (2026-12-26) 데모를 바꾸는 동안 — loadFrame 이 아무 일도 하지 않고 썸네일만 남는다
     /* (2026-09-26) 첫 화면에 대시보드 썸네일이 올라오면서 이 구역이 위로 당겨져, 700px 여유로는 첫 로드 때 데모 본체(약 3MB)까지 받았다.
        이제 페이지 로드가 끝난 뒤에, 구역이 200px 앞으로 다가왔을 때만 받는다(그 전에는 뒤에 깐 썸네일이 보인다) */
     /* (2026-10-11) 휴대폰(폭 600px 이하) · 데이터 절약 모드에서는 데모 본체(약 3MB)를 저절로 받지 않는다 — 썸네일만 깔아 두고

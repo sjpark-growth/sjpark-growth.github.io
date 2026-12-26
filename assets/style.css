@@ -3397,3 +3397,7 @@ main > section:focus { outline: none; }
   .fx-stage, .fx-spot, .fx-spot-stage { display: none; }
   button[aria-pressed="true"], .mast nav a[aria-current="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
 }
+
+/* (2026-12-26) 데모를 새 버전으로 바꾸는 동안(data.js demoOff) — 대시보드 칸은 화면 그림만, 누르는 단추 · 재생 막대 없음 */
+#dash .dash-frame.is-off .dash-bar, #dash .dash-frame.is-off .dash-shield, #dash .modesw[hidden], #dash .actions [hidden] { display: none !important; }
+#dash .dash-frame.is-off iframe { visibility: hidden; }

@@ -556,6 +556,8 @@ function main() {
       const left = residue(out);
       const fx = fixReport(n, out);
       if (fx.left.length) { console.error(`✗ ${n}: 데모에 두지 않는 글이 남음(${fx.left.join(' · ')}) — tools/demo-wash.js 의 FIX 를 고친다`); bad = 1; }
+      /* (2026-12-26) 「새 버전 준비 중」 안내 페이지(psj-paused · 자료 없음 · 40KB 아래)는 보정할 화면이 없다 — 이 알림만 뺀다. 실명 검사 · 출처 · 방문 분석 태그는 그대로 본다 */
+      if (out.includes('<!-- psj-paused') && out.length < 40000 && !blocks(out).length) fx.miss = [];
       if (fx.miss.length) { console.error(`${check ? '✗' : '△'} ${n}: 원본 코드가 바뀌어 보정할 자리를 못 찾음(${fx.miss.join(' · ')}) — tools/demo-wash.js 의 FIX · psj-kit 을 고친다`); if (check) bad = 1; }
       if (left.size) { console.error(`✗ ${n}: 가린 뒤에도 실명 의심 ${[...left.values()].reduce((a, b) => a + b, 0)}곳 (해시 ${[...left.keys()].slice(0, 5).join(', ')}…)`); bad = 1; }
     }
