@@ -18359,7 +18359,46 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
     var n;
     while ((n = tw.nextNode())) { if (n.nodeType === 3) doText(n); else doAttrs(n); }
   }
-  walk(document.body);
+
+  function setT(n, v) { if (!n || n.nodeValue === v) return; if (done) done.add(n); n.__v = v; n.nodeValue = v; }
+  function num(x) { return parseFloat(String(x).replace(/,/g, "")); }
+  function texts(el) { var a = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null), n; while ((n = w.nextNode())) a.push(n); return a; }
+  function fitWords() {
+    if (!VIDEO || !done) return;
+    var el = document.getElementById("todayLine"), t, m, i;
+    if (el && !el.hidden) {
+      t = texts(el);
+      for (i = 0; i < t.length; i++) {
+        m = /효율 ([\d,]+)% — 목표 ([\d,]+)% 대비 [▲▼]?[\d,]+%p/.exec(t[i].nodeValue);
+        if (m) {
+          var d = num(m[1]) - num(m[2]);
+          setT(t[i], t[i].nodeValue.replace(m[0], "효율 " + m[1] + "% — 목표 " + m[2] + "% 대비 " + (d > 0 ? "▲" : d < 0 ? "▼" : "") + Math.abs(d).toLocaleString("ko-KR") + "%p"));
+          for (var j = 0; j < i; j++) if (/^목표 ROAS(를 넘겼습니다|에 못 미칩니다)\.$/.test(t[j].nodeValue)) setT(t[j], "목표 ROAS" + (d >= 0 ? "를 넘겼습니다." : "에 못 미칩니다."));
+          if (d < 0 && el.className === "todayline") el.className = "todayline warn";
+        }
+        var p = /^([\d,]+)%$/.exec(t[i].nodeValue), q = t[i + 1];
+        if (p && q && /^(로 예산을 넘습니다|에 그칩니다)\./.test(q.nodeValue)) setT(q, q.nodeValue.replace(/^(로 예산을 넘습니다|에 그칩니다)/, num(p[1]) > 100 ? "로 예산을 넘습니다" : "에 그칩니다"));
+      }
+    }
+    [["premBrand", "낮아지는 중입니다", "높아지는 중입니다", -1], ["premProd", "올라왔습니다", "내려왔습니다", 1]].forEach(function (c) {
+      var e = document.getElementById(c[0]); if (!e || e.hidden) return;
+      var x = texts(e), b = -1, k; for (k = 0; k < x.length; k++) if (/^[\d.]+%$/.test(x[k].nodeValue)) { b = k; break; }
+      if (b < 0 || !x[b + 1]) return;
+      var now = num(x[b].nodeValue), s = x[b + 1].nodeValue;
+      var g = /^\(가공육 ([\d.]+) · 밥류 ([\d.]+) · 그 외 ([\d.]+) — 밥류 \+ 그 외 [\d.]+%\)/.exec(s);
+      if (g) {
+        var sum = num(g[1]) + num(g[2]) + num(g[3]), a = Math.round(now * num(g[1]) / sum * 10) / 10, r = Math.round(now * num(g[2]) / sum * 10) / 10;
+        if (sum > 0) { s = s.replace(g[0], "(가공육 " + a.toFixed(1) + " · 밥류 " + r.toFixed(1) + " · 그 외 " + Math.max(0, now - a - r).toFixed(1) + " — 밥류 + 그 외 " + (now - a).toFixed(1) + "%)"); setT(x[b + 1], s); }
+      }
+      var o = /(?:3개월 전|1년 전) ([\d.]+)%/.exec(s), wd = x[b + 2];
+      if (!o || !wd || (wd.nodeValue !== c[1] && wd.nodeValue !== c[2])) return;
+      var df = (now - num(o[1])) * c[3];
+      if (df === 0) return;
+      setT(wd, df > 0 ? c[1] : c[2]);
+      e.className = "premline " + (df > 0 ? "good" : "bad");
+    });
+  }
+  walk(document.body); fitWords();
   var mo = new MutationObserver(function (list) {
     for (var i = 0; i < list.length; i++) {
       var r = list[i];
@@ -18367,6 +18406,7 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
       else if (r.type === "attributes") doAttrs(r.target);
       else for (var j = 0; j < r.addedNodes.length; j++) walk(r.addedNodes[j]);
     }
+    fitWords();
   });
   mo.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["title", "aria-label"] });
   try { document.title = "퍼포먼스 대시보드 — DEMO"; } catch (e) {}
