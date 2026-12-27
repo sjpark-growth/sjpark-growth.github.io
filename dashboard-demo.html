@@ -18461,6 +18461,7 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
     if (/(good|crit)-ink/.test(el.getAttribute("fill"))) el.setAttribute("fill", INK[up ? 0 : 1]);
   }
   function fitText(s, el) {
+    var bx = VIDEO && s && /\d/.test(s) && el && el.closest && el.closest("#go-brand, #modalBody"); if (bx) { BDIRTY = true; if (bx.id === "go-brand") el.__m = maskText(s); }
     var P = VIDEO && s && /\d/.test(s) ? place(el) : null, D = P && P.d; if (!D) return maskText(s);
     var hit = [], t = s.replace(/[▲▼]?\d[\d,]*(?:\.\d+)?(?:억|만|%p|%)?/g, function (x) {
       if (!Object.prototype.hasOwnProperty.call(D, x)) return x;
@@ -18521,9 +18522,181 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
       v = d.title.replace(/^목표 대비 [\d,.]+% — (?:좋음|보통|주의)/, "목표 대비 " + (q * 100).toFixed(1) + "% — " + ["좋음", "보통", "주의"][w]).replace(/목표 [\d,.]+%는(.*)× [\d.]+ = [\d,.]+%/, function (m, x) { return "목표 " + comma(g) + "%는" + x + "× 1.1 = " + comma(b) + "%"; }); if (v !== d.title) { (d.__ma || (d.__ma = {})).title = v; d.title = v; }
     });
   }
+
+  var BDIRTY = false, BM = null, BFULL = [], BSEED = false, BHEAT = ["#0d4a95", "#1668cf", "#4083d4", "#5d7d9c", "#b06a6a", "#d63434", "#b81d1d", "#8f1414"];
+  function f1(v) { return v.toFixed(1); }
+  function part(raw, mod) { return (num(maskText(comma(raw))) % mod) / mod; }
+  function solve(r, cost) {
+    var T = r.T, o = { a: {}, b: {}, N: 0, B: 0, T: T }, ks = Object.keys(r.a).filter(function (k) { return r.a[k] > 0 && r.m[k] > 0; }); if (T === null || !ks.length) return r.B > 0 ? null : o;
+    var B = cost && cost.c > 0 && r.B <= cost.t.cost * 1.0001 ? cost.c * (0.86 + 0.12 * part(r.B, 997)) : num(maskText(comma(r.B))), s = {}, w = {}, t = 0, e = null;
+    ks.forEach(function (k) { s[k] = T > 80 && r.m[k] < T ? T + (100 - T) * r.m[k] / 100 : r.m[k]; w[k] = num(maskText(comma(r.a[k]))); t += w[k]; });
+    var q = 0, u = 1 - T / 100, lo = r.N > 0 ? 0.5 : 1, hi = r.N > 0 ? 1 - Math.min(0.1, 0.3 * u) : 1; ks.forEach(function (k) { w[k] /= t; q += w[k] * T / s[k]; });
+    if (q > hi || q < lo) {
+      var up = q > hi, g = up ? hi : lo, W = 0, c = 0, z; ks.forEach(function (k) { if (e === null || (up ? s[k] > s[e] : s[k] < s[e])) e = k; });
+      ks.forEach(function (k) { if (k !== e) { W += w[k]; c += w[k] * T / s[k]; } });
+      z = W ? (g - T / s[e]) / (c - W * T / s[e]) : 0;
+      if (!(z >= 0.1 && z <= 1)) { z = W ? Math.min(1, up ? Math.min(0.4 * u, 0.35) / c : 0.4 / W) : 0; s[e] = (1 - z * W) * T / (g - z * c); }
+      ks.forEach(function (k) { w[k] = k === e ? 1 - z * W : w[k] * z; });
+    }
+    t = 0; ks.forEach(function (k) { o.a[k] = w[k] * T / 100 * B; o.b[k] = o.a[k] / s[k] * 100; t += o.b[k]; });
+    for (e in r.a) if (r.a[e] === 0) o.a[e] = 0;
+    o.N = r.N > 0 ? B - t : 0; o.B = o.N + t; return o;
+  }
+  function sums(L) {
+    var o = { a: {}, b: {}, N: 0, B: 0, T: null }, x = 0; L.forEach(function (m) { if (!m) return; o.N += m.N; o.B += m.B; for (var k in m.a) { o.a[k] = (o.a[k] || 0) + m.a[k]; o.b[k] = (o.b[k] || 0) + (m.b[k] || 0); x += m.a[k]; } });
+    if (o.B > 0) o.T = L.length === 1 && L[0] ? L[0].T : x / o.B * 100; return o;
+  }
+  function brandAll(m) { var x = 0; for (var k in m.a) x += m.a[k]; return x; }
+  function shareOf(m, k) { return m && m.b[k] > 0 ? f1(m.a[k] / m.b[k] * 100) : m && m.a[k] === 0 ? "0.0" : null; }
+  function readBrand() {
+    var tb = document.querySelector("#brandData table"); if (!tb) return null;
+    var h = [].map.call(tb.rows[0].cells, function (c) { return c.textContent; }), ks = h.slice(1, -3), full = ks.length === 4, rows = [], ok, wing = ks.indexOf("쿠팡 3P 윙") >= 0;
+    [].forEach.call(tb.tBodies[0].rows, function (tr) {
+      var c = tr.cells, r = { a: {}, m: {} }, n = c.length, val = function (td) { var x = td.querySelector(".mn"); return x ? +x.getAttribute("data-w") : 0; };
+      ks.forEach(function (k, j) { var p = c[j + 1].querySelector(".cp"); if (p) { r.a[k] = val(c[j + 1]); r.m[k] = num(p.__m || maskText(p.textContent)); } });
+      r.N = val(c[n - 3]); r.B = val(c[n - 2]); r.T = /\d/.test(c[n - 1].textContent) ? num(c[n - 1].__m || maskText(c[n - 1].textContent)) : null; rows.push(r);
+    });
+    ok = full ? null : BFULL.filter(function (F) { return F.rows.every(function (f, i) { return f.B >= rows[i].B && ks.every(function (k) { return f.a[k] === rows[i].a[k]; }); }); })[0];
+    if (!full && !ok && ks.length && !BSEED) {
+      var leg = function (i) { return document.querySelector('#brandLegend button[data-si="' + i + '"]'); }, off = [0, 1, 2, 3].filter(function (i) { return leg(i) && leg(i).getAttribute("aria-pressed") === "false"; });
+      BSEED = true; try { off.forEach(function (i) { leg(i).click(); }); readBrand(); } finally { off.forEach(function (i) { leg(i).click(); }); BSEED = false; }
+      return null;
+    }
+    var out = { ks: ks, m: rows.map(function (r, i) {
+      if (!ok) return solve(r, SH.s[i]);
+      var f = ok.rows[i], g = ok.m[i], o = { a: {}, b: {}, N: 0, B: 0, T: null }, t = 0; if (!g || r.T === null) return null;
+      ks.forEach(function (k) { if (g.a[k] > 0) { o.a[k] = g.a[k]; o.b[k] = g.b[k]; t += g.b[k]; } else if (g.a[k] === 0) o.a[k] = 0; });
+      if (r.N > 0) { var p = 0.2 + 0.6 * part(wing ? r.N : f.N - r.N, 97); o.N = r.N === f.N ? g.N : g.N * (wing ? p : 1 - p); }
+      o.B = t + o.N; o.T = o.B > 0 ? brandAll(o) / o.B * 100 : 0; if (!o.B) o.B = num(maskText(comma(r.B))); return o;
+    }) };
+    if (full) { BFULL.unshift({ rows: rows, m: out.m }); BFULL.length = Math.min(BFULL.length, 9); }
+    return out;
+  }
+  function brandTable(tb) {
+    var sw = document.querySelector('#gUnit [data-u="short"]'), mon = sw && sw.getAttribute("aria-pressed") === "true" ? short : comma, n = BM.ks.length, col = [], put = function (el, v) { var x = el && texts(el)[0]; if (x) setT(x, v); };
+    [].forEach.call(tb.tBodies[0].rows, function (tr, i) {
+      var m = BM.m[i], c = tr.cells; if (!m) return;
+      BM.ks.forEach(function (k, j) { var td = c[j + 1], p = td.querySelector(".cp"), s = shareOf(m, k); if (!p) return; put(td.querySelector(".mn"), mon(m.a[k] || 0)); put(p, (s || "0.0") + "%"); (col[j] = col[j] || []).push([td, +s]); });
+      put(c[n + 1].querySelector(".mn"), mon(m.N)); put(c[n + 2].querySelector(".mn"), mon(m.B));
+      if (m.T !== null) { put(c[n + 3], f1(m.T) + "%"); (col[n] = col[n] || []).push([c[n + 3], m.T]); }
+    });
+    col.forEach(function (L) { var v = L.map(function (x) { return x[1]; }), a = Math.min.apply(null, v), z = Math.max.apply(null, v); if (z > a) L.forEach(function (x) { x[0].style.color = BHEAT[Math.min(7, Math.floor((x[1] - a) / (z - a) * 8))]; }); });
+  }
+  function monthOf(s) {
+    var x = /^(?:(?:20)?(\d\d)[.년]\s?)?(\d+)월/.exec(s), P = SH.p.months, i; if (!x) return -1;
+    if (x[1]) return P.indexOf("20" + x[1] + "-" + ("0" + x[2]).slice(-2));
+    for (i = P.length - 1; i >= 0; i--) if (+P[i].slice(5) === +x[2]) return i;
+    return -1;
+  }
+  function at(e, a) { return +e.getAttribute(a); }
+  function attr(e, o) { for (var k in o) e.setAttribute(k, o[k]); }
+  function show(e, on) { e.style.display = on ? "" : "none"; }
+  function word(e, s) { var n = e && texts(e)[0]; if (n) setT(n, s); }
+  function brandHeat(svg, X) {
+    var key = "", CH = ["#eef4fb", "#d3e3f5", "#a9c8ea", "#7aa8dc", "#4d86cb", "#2a63ad", "#14335c"], SU = ["#f2f8ff", "#dceaf8", "#bcd6ee", "#f3b9b9", "#e57373", "#d32f2f", "#a01515"];
+    [].forEach.call(svg.querySelectorAll("text"), function (t) {
+      if (!t.querySelector("tspan")) { if (!t.classList.contains("tick")) key = t.textContent; return; }
+      var m = BM.m[X[t.getAttribute("x")]], sum = key === "합 계", s = m && (sum ? m.T !== null && f1(m.T) : shareOf(m, key)), v, r = t.previousElementSibling; if (!s) return;
+      word(t, String(Math.round(+s))); t.style.letterSpacing = +s >= 99.5 ? "-0.08em" : ""; v = sum ? Math.min(1, Math.max(0, (s / 100 - 0.12) / 0.33)) : Math.min(1, s / 60);
+      if (r && r.nodeName === "rect") r.setAttribute("fill", (sum ? SU : CH)[Math.round(v * 6)]);
+      t.setAttribute("fill", v > 0.7 ? "#ffffff" : "var(--ink)");
+    });
+  }
+  function brandBar(svg, X, name) {
+    var ax = [].filter.call(svg.querySelectorAll("text.tick"), function (t) { return t.getAttribute("text-anchor") === "end"; }), n = ax.length - 1, max = 0, col = {}, segs = [], st, mag, y0, h; if (n < 1) return;
+    Object.keys(X).forEach(function (x) { var m = BM.m[X[x]]; if (m) max = Math.max(max, brandAll(m)); }); if (!max) return;
+    mag = Math.pow(10, Math.floor(Math.log10(max / n))); st = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].filter(function (k) { return k * mag * n >= max * 0.999; })[0] * mag;
+    ax.forEach(function (t, i) { word(t, i ? short(i * st) : "0"); }); y0 = at(ax[0], "y") - 7; h = (y0 - (at(ax[n], "y") - 7)) / (st * n);
+    [].forEach.call(svg.querySelectorAll("rect:not(.stackhit)"), function (r) {
+      var k = name(r.getAttribute("fill")), x = String(at(r, "x") + at(r, "width") / 2), c = Object.keys(X).filter(function (z) { return Math.abs(z - x) < 0.01; })[0], m = BM.m[X[c]], l = r.nextElementSibling; if (!k || !m) return;
+      var v = (m.a[k] || 0) * h, y = y0 - (col[c] || 0) - v; col[c] = (col[c] || 0) + v; attr(r, { y: y, height: Math.max(1, v - 2) });
+      l = l && l.classList.contains("seglabel") ? l : null; if (l) { word(l, Math.round(shareOf(m, k)) + "%"); l.setAttribute("y", y + v / 2 + 6); show(l, v >= 22); }
+      segs.push({ x: +c, k: k, y: y, z: y + v, e: r, l: l });
+    });
+    var px = -99, py = -99;
+    [].forEach.call(svg.querySelectorAll("text.dlabel"), function (t) { var x = t.getAttribute("x"), m = BM.m[X[x]], y = y0 - (col[x] || 0) - 10; if (m && m.T !== null) { word(t, f1(m.T) + "%"); if (x - px < 76 && Math.abs(y - py) < 24) y = py - 24; px = +x; py = y; attr(t, { y: y, fill: m.T > 25 ? "var(--crit-ink)" : "var(--ink)" }); } });
+    svg.__segs = segs; if (svg.__hov) return; svg.__hov = true;
+    svg.addEventListener("mousemove", function (ev) {
+      if (!ev.target.classList.contains("stackhit")) return;
+      var p = svg.createSVGPoint(), hit = ev.target, x = at(hit, "x") + at(hit, "width") / 2, b = null, d = 1e9; p.x = ev.clientX; p.y = ev.clientY; p = p.matrixTransform(svg.getScreenCTM().inverse());
+      svg.__segs.forEach(function (s) { if (Math.abs(s.x - x) > 1) return; var g = Math.max(s.y - p.y, p.y - s.z, 0); if (g < d) { d = g; b = s.k; } });
+      if (b) svg.__segs.forEach(function (s) { s.e.setAttribute("opacity", s.k === b ? 1 : 0.42); s.e.style.transform = s.k === b ? "scaleX(1.12)" : ""; if (s.l) s.l.setAttribute("opacity", s.k === b ? 1 : 0.3); });
+    });
+  }
+  function sides() {
+    var idx = function (p) { var o = []; if (p.charAt(0) === "y") SH.p.months.forEach(function (m, i) { if (m.slice(0, 4) === p.slice(1)) o.push(i); }); else o = [+p.slice(1)]; return o; };
+    var p = document.getElementById("brandPie").value, c = document.getElementById("brandCmp").value, b = idx(p), a = c === "yoy" ? b.map(function (i) { return i - 12; }) : idx(c);
+    return [a, b].map(function (L) { return sums(L.map(function (i) { return BM.m[i]; })); });
+  }
+  function brandPie(svg, name) {
+    var S = sides(), ang = {}, nm = function (f) { return name(f) || (/b9c2cf/i.test(f) ? "N" : /e3e8ef/i.test(f) ? "G" : ""); }, first = [].filter.call(svg.querySelectorAll("text"), function (t) { return t.textContent === "브랜드 의존도"; });
+    [].forEach.call(svg.querySelectorAll("path[data-mid]"), function (p) {
+      var cx = at(p, "data-cx"), cy = at(p, "data-cy"), m = S[cx > 370 ? 1 : 0], k = nm(p.getAttribute("fill")), l = p.nextElementSibling, all = 0, v, a, z; if (!k || !(m.B > 0)) return;
+      for (v in m.b) all += m.b[v]; v = (k === "N" ? m.N : k === "G" ? Math.max(0, all - brandAll(m)) : m.a[k] || 0) / m.B;
+      a = ang[cx] === undefined ? -Math.PI / 2 : ang[cx]; z = ang[cx] = a + Math.min(v, 0.9999) * Math.PI * 2;
+      var pt = function (r, t) { return (cx + r * Math.cos(t)).toFixed(2) + " " + (cy + r * Math.sin(t)).toFixed(2); }, big = z - a > Math.PI ? 1 : 0, mid = (a + z) / 2;
+      attr(p, { d: "M" + pt(126, a) + " A126 126 0 " + big + " 1 " + pt(126, z) + " L" + pt(78, z) + " A78 78 0 " + big + " 0 " + pt(78, a) + " Z", "data-mid": mid.toFixed(4) });
+      if (l && l.nodeName === "text" && /%$/.test(l.textContent)) { word(l, (v >= 0.1 ? Math.round(v * 100) : f1(v * 100)) + "%"); attr(l, { x: cx + 102 * Math.cos(mid), y: cy + 102 * Math.sin(mid) + 6 }); show(l, v >= 0.06); }
+    });
+    first.forEach(function (t) { var m = S[at(t, "x") > 370 ? 1 : 0], v = t.nextElementSibling; if (m.T !== null && v) { word(v, f1(m.T) + "%"); v.setAttribute("fill", m.T > 25 ? "var(--crit-ink)" : "var(--ink)"); } });
+    [].forEach.call(svg.querySelectorAll("g.prow"), function (g) {
+      var t = g.querySelectorAll("text"), k = t[0].textContent, sum = k === "합 계", v = S.map(function (m) { return sum ? (m.T === null ? null : f1(m.T)) : shareOf(m, k); }), d;
+      if (/^비검색/.test(k)) { [0, 1].forEach(function (i) { if (/\d/.test(t[i + 1].textContent)) word(t[i + 1], "0%"); }); word(t[4], short(S[1].N)); return; }
+      v.forEach(function (x, i) { if (x !== null) word(t[i + 1], x + "%"); }); word(t[4], short(sum ? brandAll(S[1]) : S[1].a[k] || 0));
+      if (v[0] !== null && v[1] !== null) { d = v[1] - v[0]; word(t[3], (Math.abs(d) < 0.05 ? "0.0" : (d > 0 ? "+" : "−") + f1(Math.abs(d))) + "%p"); t[3].setAttribute("fill", Math.abs(d) < 0.5 ? "var(--ink-3)" : d < 0 ? "var(--good-ink)" : "var(--crit-ink)"); t[3].style.fontWeight = sum || Math.abs(d) >= 0.5 ? "700" : ""; }
+    });
+  }
+  function brandCap(first) {
+    var el = document.getElementById("brandCaption"), L = el ? texts(el) : [], last = BM.m.length - 1, T = function (i) { return BM.m[i] && BM.m[i].T !== null ? f1(BM.m[i].T) : null; };
+    L.forEach(function (n, i) {
+      var s = n.nodeValue, x = /^[\d.]+%(?:\((\d\d년 \d+월)\))? → [\d.]+%$/.exec(s), a, b, d, y, p = L[i + 1]; if (/브랜드 \d\)/.test(s)) setT(n, s.replace(/브랜드 \d\)/, "브랜드 0)")); if (!x || !p) return;
+      y = !x[1] && /합계 $/.test(L[i - 1].nodeValue); a = T(x[1] ? monthOf(x[1]) : y ? last - 12 : first); b = T(last); if (a === null || b === null) return;
+      setT(n, a + "%" + (x[1] ? "(" + x[1] + ")" : "") + " → " + b + "%"); d = b - a;
+      if (/^로 (?:내려왔|올라왔|같)습니다/.test(p.nodeValue)) setT(p, p.nodeValue.replace(/^로 (?:내려왔|올라왔|같)습니다/, "로 " + (+f1(d) === 0 ? "같" : d < 0 ? "내려왔" : "올라왔") + "습니다"));
+      if (y) p = L[i + 2]; if (p && /%p/.test(p.nodeValue)) { setT(p, p.nodeValue.replace(/[+-]?[\d.]+%p/, (+f1(d) > 0 ? "+" : "") + (+f1(d) === 0 ? "0.0" : f1(d)) + "%p")); if (y && p.parentNode.nodeName === "B") p.parentNode.className = d < 0 ? "up" : "down"; }
+    });
+  }
+  function fitBrand() {
+    if (!BDIRTY) return; BDIRTY = false;
+    BM = readBrand(); if (!BM) return;
+    var svg = document.querySelector("#brandChart svg"), X = {}, C = {}, first = BM.m.length - 9, name = function (f) { return C[(/--s\d+/.exec(f || "") || [])[0]]; };
+    brandTable(document.querySelector("#brandData table"));
+    var mt = document.querySelector("#modalBody table"); if (mt && mt.rows[0].textContent === document.querySelector("#brandData table").rows[0].textContent) brandTable(mt);
+    [].forEach.call(document.querySelectorAll("#brandLegend button[data-si]"), function (b) { var s = b.querySelector(".swatch"), v = s && /--s\d+/.exec(s.getAttribute("style")); if (v) C[v[0]] = b.textContent; });
+    if (svg) {
+      [].forEach.call(svg.querySelectorAll("text.tick"), function (t) { var i = monthOf(t.textContent); if (i >= 0) { if (!Object.keys(X).length) first = i; X[t.getAttribute("x")] = i; } });
+      if (svg.classList.contains("heatsvg")) brandHeat(svg, X); else if (svg.classList.contains("piesvg")) brandPie(svg, name); else brandBar(svg, X, name);
+    }
+    brandCap(first);
+    yoyWord("brand");
+  }
+  function yoyWord(id) {
+    var o = document.querySelector("#" + id + 'Cmp option[value="yoy"]'), p = document.getElementById(id + "Pie"), v = p && p.value, m; if (!o || !v || !/\(/.test(o.textContent)) return;
+    if (/^m\d/.test(v)) { m = SH.p.months[v.slice(1) - 12]; if (m) word(o, "전년 동월 (" + m.slice(2, 4) + "." + +m.slice(5) + ")"); }
+    else if (/^y\d{4}$/.test(v)) word(o, o.textContent.replace(/\([\d.,]*\.?합계\)/, "(" + String(v.slice(1) - 1).slice(2) + ".합계)"));
+  }
+  function brandTip(tt) {
+    var box = tt.parentNode, f = box.querySelector(".t-foot"), s = tt.textContent, rows = [].map.call(box.querySelectorAll(".t-row"), function (r) { return [r.querySelector(".k").textContent, r.querySelector(".v")]; }), m, S, k, pc = function (v, z) { return z > 0 ? f1(v / z * 100) + "%" : "—"; }; if (!BM) return;
+    if (f && /^합계 .* · 브랜드 .*원 \/ 전체/.test(f.textContent)) {
+      m = BM.m[monthOf(s)]; if (!m || m.T === null) return;
+      rows.forEach(function (r) { var v = shareOf(m, r[0]), a = comma(m.a[r[0]] || 0) + "원"; word(r[1], /원 · /.test(r[1].textContent) ? a + " · " + (v ? v + "%" : "—") : (v ? v + "%" : "—") + " · " + a); });
+      k = texts(f); if (k.length === 3) { setT(k[1], f1(m.T) + "%"); setT(k[2], " · 브랜드 " + comma(brandAll(m)) + "원 / 전체 " + comma(m.B) + "원"); } return;
+    }
+    var pie = document.querySelector("#brandChart svg.piesvg"); if (!pie || !rows.length) return;
+    if (/ — 채널 안 브랜드 비중$/.test(s)) { S = sides(); k = s.replace(/ — .*/, ""); rows.forEach(function (r, i) { var v = shareOf(S[i], k); if (v) word(r[1], v + "%"); }); return; }
+    if (/^비검색 \(윙/.test(s)) { S = sides(); rows.forEach(function (r, i) { word(r[1], comma(S[i].N) + "원"); }); if (f) word(f, f.textContent.replace(/브랜드 \d/, "브랜드 0")); return; }
+    k = / — (.*)$/.exec(s); if (!k || !/^(?:브랜드 키워드 집행비|브랜드 외 집행비|윙 NCA|네이버 GFA)$/.test(rows[0][0])) return;
+    S = sides(); k = k[1]; m = [].filter.call(pie.querySelectorAll("text"), function (t) { return t.textContent.indexOf(s.split(" — ")[0]) === 0; })[0]; m = S[m && at(m, "x") < 370 ? 0 : 1];
+    var g = -brandAll(m); for (var j in m.b) g += m.b[j];
+    rows.forEach(function (r, i) {
+      var v = r[0] === "브랜드 키워드 집행비" ? comma(m.a[k] || 0) + "원" : r[0] === "채널 안 브랜드 비중" ? (shareOf(m, k) || "0.0") + "%" : r[0] === "전체 광고비 대비" ? pc(m.a[k] || 0, m.B) : r[0] === "브랜드 외 집행비" ? comma(Math.max(0, g)) + "원" :
+        r[0] === "비중" ? pc(/^일반/.test(k) ? Math.max(0, g) : m.N, m.B) : /NCA|GFA/.test(r[0]) ? comma(rows.length < 3 ? m.N : i ? m.N - Math.round(m.N * 0.6) : m.N * 0.6) + "원" : null; if (v) word(r[1], v);
+    });
+    if (f) word(f, f.textContent.replace(/브랜드 키워드는 \d/, "브랜드 키워드는 0"));
+  }
   function fitCards() {
     var box = document.getElementById("kpis"), line = document.getElementById("todayLine"); if (!box || !dict()) return;
-    fitTable();
+    fitTable(); fitBrand(); yoyWord("mix");
     var q = SH, df = q.now && q.pre ? q.now.r - q.pre.r : null;
     if (line && !line.hidden) texts(line).forEach(function (n) {
       var s = n.nodeValue;
@@ -18541,7 +18714,7 @@ window.__dashThemeCfg = {"host":".masthead .stamp"};
       var P = /^전월/.test(t.textContent) && place(t); if (!P || typeof P.g !== "boolean") return;
       var v = INK[P.g ? 1 : 0]; if (t.getAttribute("fill") !== v) t.setAttribute("fill", v);
     });
-    var tt = document.querySelector("#tip .t-title"); if (tt) fitTip(tt);
+    var tt = document.querySelector("#tip .t-title"); if (tt) { fitTip(tt); brandTip(tt); }
 
     if (tt) [].some.call(box.querySelectorAll(".kpi"), function (k) {
       var lb = k.querySelector(".label"); if (!lb || lb.textContent.trim() !== tt.textContent.trim()) return false;
