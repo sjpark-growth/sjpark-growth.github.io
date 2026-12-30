@@ -639,7 +639,7 @@ var CH = (function () {
 </script>
 <script>
 
-/* split b1d4f926 */
+/* split 6945d275 */
 var SalesSplit = (function () {
   "use strict";
   function lm(a, b) { return Math.abs(a - b) <= 1e-9 * Math.max(a, b) ? (a + b) / 2 : (a - b) / Math.log(a / b); }
@@ -973,7 +973,7 @@ var E = (function () {
     var follow = /^(그럼|그러면|그 중|그중|거기서|이 중|이중|그건|그거|같은 걸|같은걸|이번엔|그리고)/.test(raw) || !anyCue;
     var salesQ = /매출|전환\s*금액|판매액|판매량/.test(raw) && !/roas|로아스|효율|수익률/i.test(raw), whyW = /왜|이유|원인|요인|분해|까닭/.test(raw), whyQ = whyW || /증감/.test(raw);
     var listQ = salesQ && !!askList(raw), showQ = /추이|흐름|추세|트렌드|그래프|월별|일별|주별|매일|비교|vs|차이|순위|상위|하위|top/i.test(raw), causeQ = salesQ && /(?:^|\s)(?:는|준)\s*(?:거|건|것|게)|(?:빠진|떨어진|줄어든|줄은|늘어난|늘은|오른)\s*(?:거|건|것|게)/.test(raw);
-    if (salesQ || ctx.intent === "whysales") { var more = spMore(raw, period); if (more) { period = more; explicitP = true; } }
+    if (salesQ || ctx.intent === "whysales") { if (prod && prod.by === "name" && !findProducts(raw.replace(SP_WORD, " "), malls, cats)) prod = null; var more = spMore(raw, period); if (more) { period = more; explicitP = true; } }
     var cmp = /작년|전년|지난해|(?:1|일)\s*년\s*전/.test(raw) && /대비|보다|비교|견주|견줘|같은|동월|동기|때/.test(raw) || /yoy|전년비/i.test(raw) ? "yoy" : "";
     var yo = /작년|전년|지난해|년\s*전/.test(raw), other = /roas|로아스|효율|수익률|광고비|비용|예산|클릭|노출|전환율|객단가|cpc|cvr|ctr|aov/i.test(raw);
     var short = follow || (raw.length <= 16 && /(?:은|는|도)\s*\?*$/.test(raw)), by = /(?:상품|품목|제품|몰|매체|채널|종류|날짜|일)\s*별|몰마다/.test(raw);
@@ -1348,6 +1348,7 @@ var E = (function () {
     return null;
   }
   var SP_MISS = /오늘|내일|주말|평일|연말|연초|월초|월말|추석|설\s*(?:연휴|때)|설날|명절|연휴|블랙\s*프라이데이|행사\s*(?:때|기간)|재작년/;
+  var SP_WORD = new RegExp(SP_MISS.source + "|여름|가을|겨울", "g");
   function askDir(q) {
     q = q.replace(/오늘/g, "");
     var way = function (s) {
